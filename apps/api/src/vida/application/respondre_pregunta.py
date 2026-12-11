@@ -69,6 +69,7 @@ TEXT_FORA_ABAST = (
     "Aquesta pregunta queda fora de les dades obertes que conec. "
     "Pregunta'm per població, territori o altres dades públiques de Catalunya."
 )
+TEXT_BLOQUEJADA = "No puc respondre aquesta pregunta. Pregunta'm sobre dades obertes de Catalunya."
 TEXT_SENSE_DADES = (
     "No he trobat dades que responguin aquesta pregunta. "
     "Prova de canviar el lloc, l'any o la manera de preguntar-ho."
@@ -280,6 +281,11 @@ class RespondrePregunta:
             await self._publicar(
                 p, Event(tipus="transcripcio", dades=EventTranscripcio(text=p.pregunta))
             )
+
+        veredicte = self.guarda.revisar_pregunta(p.pregunta, p.consulta_id)
+        if not veredicte.permesa:
+            text = veredicte.motiu or TEXT_BLOQUEJADA
+            return self._resposta(p, temps, estat="bloquejada", text=text), [], None
 
         await self._fase(p, "pensant")
         t = time.perf_counter()

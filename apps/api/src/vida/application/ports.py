@@ -95,10 +95,26 @@ class CatalegPort(Protocol):
         ...
 
 
+class VeredictePregunta(Protocol):
+    """Lo que el caso de uso lee del veredicto de la guarda de la pregunta (Enric, P8)."""
+
+    @property
+    def permesa(self) -> bool: ...
+
+    @property
+    def motiu(self) -> str | None:
+        """Motivo en catalán, para el usuario."""
+        ...
+
+
 class GuardaSQLPort(Protocol):
     """sqlglot (Enric). Lanza `SqlBloquejada` y la registra."""
 
     def validar(self, sql: str, consulta_id: str | None = None) -> SqlValidada: ...
+
+    def revisar_pregunta(self, text: str, consulta_id: str | None = None) -> VeredictePregunta:
+        """Guarda de la pregunta, antes de catdecide. Si bloquea, la apunta en el registro."""
+        ...
 
     def bloquejades(self) -> list[ConsultaBloquejada]: ...
 
