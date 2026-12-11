@@ -408,8 +408,11 @@ export interface components {
             consulta_ids?: string[];
             titol?: string | null;
         };
-        /** @enum {string} */
-        EstatResposta: "ok" | "aclariment" | "fora_abast" | "sense_dades";
+        /**
+         * @description `bloquejada`: la guarda de la pregunta (P8) la ha rebutjat abans de catdecide (idioma, codi, injecció, intenció destructiva o contingut inadequat). El motiu, en català, va a `text_resposta`.
+         * @enum {string}
+         */
+        EstatResposta: "ok" | "aclariment" | "fora_abast" | "sense_dades" | "bloquejada";
         Resposta: {
             consulta_id: string;
             conversa_id: string;

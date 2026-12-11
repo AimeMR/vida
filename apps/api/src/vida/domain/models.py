@@ -31,7 +31,7 @@ TipusGrafic = Literal[
     "taula",
 ]
 TipusCamp = Literal["text", "enter", "decimal", "percentatge", "data", "any", "codi_geo"]
-EstatResposta = Literal["ok", "aclariment", "fora_abast", "sense_dades"]
+EstatResposta = Literal["ok", "aclariment", "fora_abast", "sense_dades", "bloquejada"]
 FaseConsulta = Literal["transcrivint", "pensant", "consultant", "dibuixant", "parlant"]
 CodiError = Literal[
     "PETICIO_INVALIDA",
