@@ -1,4 +1,4 @@
-import { Compass, Globe2, MapPin } from 'lucide-react';
+import { Compass, Globe2, Layers, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CapaGeo, ChartSpec, ModeMapa } from '@/api/types';
@@ -13,6 +13,7 @@ import {
   crearEscala,
   PALETA_MAPA_NORMAL,
   RAMPA_MAPA_CALOR,
+  RAMPA_RELLEU_3D,
   rangsLlegenda,
   TERRA_CALOR,
   TERRA_SENSE_DADA,
@@ -30,9 +31,9 @@ import {
 import { type CameraCommand, MapaCapa } from './MapaCapa';
 
 // Mapa territorial (Aimé, P11): MapLibre GL JS 100 % vectorial sobre TopoJSON locals de `public/geo/`.
-// Àmbit dual (Catalunya i Espanya completa amb illes, Ceuta i Melilla) i 4 modes:
-// normal (coropleta), relleu 3D (extrusió amb ombres), calor (groc→vermell amb llegenda) i
-// comparativa (2 capes amb zoom i navegació independents).
+// Àmbit dual (Catalunya i Espanya completa amb CC. AA., províncies, comarques, municipis i Canàries
+// aproximades per convenció cartogràfica) i 4 modes: normal (coropleta), relleu 3D (extrusió amb
+// degradat continu), calor (groc→vermell amb llegenda) i comparativa (2 capes independents).
 
 export interface MapaCatalunyaProps {
   consultaId: string;
@@ -56,10 +57,20 @@ const ENQUADRAMENTS_ORDRE: readonly EnquadramentEspanya[] = [
 
 const AMBITS_ORDRE: readonly AmbitMapa[] = ['catalunya', 'espanya'];
 
+const CAPES_PER_AMBIT: Record<AmbitMapa, readonly CapaGeografica[]> = {
+  catalunya: ['catalunya_comarques', 'catalunya_municipis'],
+  espanya: ['espanya_ccaa', 'espanya_provincies', 'espanya_comarques', 'espanya_municipis'],
+};
+
 const GRADIENT_CALOR_CSS = `linear-gradient(to right, ${RAMPA_MAPA_CALOR.join(', ')})`;
+const GRADIENT_RELLEU_CSS = `linear-gradient(to right, ${RAMPA_RELLEU_3D.join(', ')})`;
 
 function valorsNumerics(capa: CapaGeo): number[] {
   return Object.values(capa.valors).filter((v): v is number => typeof v === 'number');
+}
+
+function ambitDeCapa(capa: CapaGeografica): AmbitMapa {
+  return capa.startsWith('espanya_') ? 'espanya' : 'catalunya';
 }
 
 export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) {
@@ -76,19 +87,37 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const teComparativa = capes.length >= 2;
 
   const deteccio = useMemo(() => detectarTerritori(geo), [geo]);
+  const capaInicial = useMemo(
+    () => resoldreCapaGeografica(deteccio.ambit, nivell, deteccio.agregatEspanya),
+    [deteccio.agregatEspanya, deteccio.ambit, nivell],
+  );
+
   const [ambitManual, setAmbitManual] = useState<AmbitMapa | null>(null);
+  const [capaManual, setCapaManual] = useState<CapaGeografica | null>(null);
   const [enquadrament, setEnquadrament] = useState<EnquadramentEspanya>('estat');
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const seqRef = useRef(0);
 
-  // Reinicia el selector manual quan canvia la consulta o el spec geogràfic.
+  // Reinicia els selectors manuals quan canvia la consulta o el spec geogràfic.
   useEffect(() => {
     setAmbitManual(null);
+    setCapaManual(null);
     setEnquadrament('estat');
   }, [consultaId, spec.id, geo]);
 
   const ambitActiu: AmbitMapa = ambitManual ?? deteccio.ambit;
-  const capaGeografica = resoldreCapaGeografica(ambitActiu, nivell, deteccio.agregatEspanya);
+  const capaGeografica: CapaGeografica = useMemo(() => {
+    if (capaManual && ambitDeCapa(capaManual) === ambitActiu) {
+      return capaManual;
+    }
+    if (ambitActiu === deteccio.ambit) {
+      return capaInicial;
+    }
+    if (ambitActiu === 'espanya') {
+      return nivell === 'municipi' ? 'espanya_municipis' : 'espanya_comarques';
+    }
+    return nivell === 'municipi' ? 'catalunya_municipis' : 'catalunya_comarques';
+  }, [ambitActiu, capaInicial, capaManual, deteccio.ambit, nivell]);
 
   const [geometria, setGeometria] = useState<EstatGeometria>({
     carregant: true,
@@ -98,16 +127,29 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   });
 
   const capaEfectiva = geometria.capaCarregada ?? capaGeografica;
-  const ambitEfectiu: AmbitMapa = capaEfectiva.startsWith('espanya_') ? 'espanya' : 'catalunya';
+  const ambitEfectiu: AmbitMapa = ambitDeCapa(capaEfectiva);
 
-  // Si les dades són explícitament comarques catalanes (codi_comarca 01..43) i l'usuari commuta
-  // manualment a Espanya per inspeccionar el mapa estatal, evitem pintar províncies amb codis
-  // coincidents però territoris diferents (p. ex. 13 = Barcelonès vs Ciudad Real).
+  // Evita encreuaments falsos entre codis de 2 dígits d'àmbits o nivells diferents
+  // (p. ex. comarca catalana 13 = Barcelonès vs província 13 = Ciudad Real, o províncies vs CC. AA.).
   const evitarEncreuamentComarca =
-    ambitEfectiu === 'espanya' &&
-    deteccio.ambit === 'catalunya' &&
-    nivell === 'comarca' &&
-    deteccio.esComarcaCatalanaExplicita;
+    (deteccio.esComarcaCatalanaExplicita &&
+      (capaEfectiva === 'espanya_provincies' || capaEfectiva === 'espanya_ccaa')) ||
+    (deteccio.ambit === 'espanya' &&
+      nivell !== 'municipi' &&
+      (deteccio.agregatEspanya === 'provincies' || deteccio.agregatEspanya === 'ccaa') &&
+      capaEfectiva === 'catalunya_comarques') ||
+    (deteccio.ambit === 'espanya' &&
+      nivell !== 'municipi' &&
+      deteccio.agregatEspanya === 'ccaa' &&
+      capaEfectiva === 'espanya_provincies') ||
+    (deteccio.ambit === 'espanya' &&
+      nivell !== 'municipi' &&
+      deteccio.agregatEspanya === 'provincies' &&
+      capaEfectiva === 'espanya_ccaa');
+
+  // Permet projectar les 43 comarques catalanes (01..43) al seu lloc dins `espanya_comarques`.
+  const permetreComarcaCatalanaEnEspanya =
+    deteccio.esComarcaCatalanaExplicita && capaEfectiva === 'espanya_comarques';
 
   const emetreCamera = useCallback(
     (ambitDesti: AmbitMapa, enquadramentDesti: EnquadramentEspanya = 'estat', animate = true) => {
@@ -175,6 +217,18 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const comparativa = activeMode === 'comparativa';
   const capesVisibles = comparativa ? capes.slice(0, 2) : capes.slice(0, 1);
 
+  // En entrar o sortir de Comparativa canvia l'amplada del contenidor (2 cols ↔ 1 col):
+  // reenquadrem suaument un cop actualitzat el layout perquè el mapa quedi centrat.
+  const prevComparativaRef = useRef<boolean>(comparativa);
+  useEffect(() => {
+    if (prevComparativaRef.current === comparativa) return;
+    prevComparativaRef.current = comparativa;
+    const raf = requestAnimationFrame(() => {
+      emetreCamera(ambitActiu, ambitActiu === 'espanya' ? enquadrament : 'estat', true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [ambitActiu, comparativa, emetreCamera, enquadrament]);
+
   const escala = useMemo(
     () => crearEscala(capesVisibles.flatMap(valorsNumerics), PALETA_MAPA_NORMAL),
     // capesVisibles depèn només de capes i del mode comparativa
@@ -197,7 +251,13 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const seleccionarAmbit = (nouAmbit: AmbitMapa) => {
     if (nouAmbit === ambitActiu) return;
     setAmbitManual(nouAmbit);
+    setCapaManual(null);
     setEnquadrament('estat');
+  };
+
+  const seleccionarCapaNivell = (novaCapa: CapaGeografica) => {
+    if (novaCapa === capaGeografica) return;
+    setCapaManual(novaCapa);
   };
 
   const seleccionarEnquadrament = (nouEnquadrament: EnquadramentEspanya) => {
@@ -216,12 +276,13 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const primeraCapa = capesVisibles[0];
   const campLlegenda = primeraCapa ? campDe(primeraCapa) : null;
   const alcadaMapa = height ? Math.max(comparativa ? 280 : 320, height) : comparativa ? 320 : 390;
-  const valorMitjaCalor =
+  const valorMitja =
     escala && escala.talls.length > 0
       ? escala.talls[Math.floor(escala.talls.length / 2)]
       : escala
         ? (escala.min + escala.max) / 2
         : null;
+  const capesNivellDisponibles = CAPES_PER_AMBIT[ambitActiu];
 
   return (
     <div className="flex flex-col gap-3 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
@@ -241,32 +302,60 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
         />
       </div>
 
-      {/* Selector discret d'àmbit (Catalunya / Espanya) i accessos ràpids de càmera d'Espanya */}
+      {/* Selector d'àmbit (Catalunya / Espanya), nivell territorial i accessos ràpids d'Espanya */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label={TEXTOS_MAPA.controls.ambitAria}
-          className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
-        >
-          <Globe2 className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-          {AMBITS_ORDRE.map((opcioAmbit) => {
-            const actiu = opcioAmbit === ambitActiu;
-            return (
-              <button
-                key={opcioAmbit}
-                type="button"
-                onClick={() => seleccionarAmbit(opcioAmbit)}
-                className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                  actiu
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                )}
-              >
-                {TEXTOS_MAPA.ambits[opcioAmbit]}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={TEXTOS_MAPA.controls.ambitAria}
+            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
+          >
+            <Globe2 className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
+            {AMBITS_ORDRE.map((opcioAmbit) => {
+              const actiu = opcioAmbit === ambitActiu;
+              return (
+                <button
+                  key={opcioAmbit}
+                  type="button"
+                  onClick={() => seleccionarAmbit(opcioAmbit)}
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                    actiu
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  {TEXTOS_MAPA.ambits[opcioAmbit]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label={TEXTOS_MAPA.controls.nivellAria}
+            className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
+          >
+            <Layers className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
+            {capesNivellDisponibles.map((opcioCapa) => {
+              const actiu = opcioCapa === capaGeografica;
+              return (
+                <button
+                  key={opcioCapa}
+                  type="button"
+                  onClick={() => seleccionarCapaNivell(opcioCapa)}
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                    actiu
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  {TEXTOS_MAPA.nivellsCurts[opcioCapa]}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {ambitActiu === 'espanya' ? (
@@ -333,6 +422,7 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
                   camp={campDe(capa)}
                   etiquetes={etiquetes}
                   evitarEncreuamentComarca={evitarEncreuamentComarca}
+                  permetreComarcaCatalanaEnEspanya={permetreComarcaCatalanaEnEspanya}
                   mode={comparativa ? 'coropleta' : activeMode}
                   escala={escala}
                   palette={palette}
@@ -368,19 +458,21 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
 
       {geometria.territoris && !geometria.error && escala ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[var(--text-secondary)]">
-          {activeMode === 'calor' ? (
+          {activeMode === 'calor' || activeMode === 'extrusio' ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-[var(--text-primary)]">
-                {TEXTOS_MAPA.llegendaCalor}:
+                {activeMode === 'calor' ? TEXTOS_MAPA.llegendaCalor : TEXTOS_MAPA.llegendaRelleu}:
               </span>
               <span className="tabular-nums">{formatValor(escala.min, campLlegenda)}</span>
               <span
                 aria-hidden="true"
-                className="inline-block h-2.5 w-36 rounded-full border border-[var(--border-subtle)]"
-                style={{ background: GRADIENT_CALOR_CSS }}
+                className="inline-block h-2.5 w-40 rounded-full border border-[var(--border-subtle)]"
+                style={{
+                  background: activeMode === 'calor' ? GRADIENT_CALOR_CSS : GRADIENT_RELLEU_CSS,
+                }}
               />
-              {valorMitjaCalor !== null && escala.max > escala.min ? (
-                <span className="sr-only">{formatValor(valorMitjaCalor, campLlegenda)}</span>
+              {valorMitja !== null && escala.max > escala.min ? (
+                <span className="sr-only">{formatValor(valorMitja, campLlegenda)}</span>
               ) : null}
               <span className="tabular-nums">{formatValor(escala.max, campLlegenda)}</span>
             </div>
@@ -404,7 +496,12 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
             />
             {TEXTOS_MAPA.senseValor}
           </span>
-          <span className="ml-auto">{TEXTOS_MAPA.fonts[ambitActiu]}</span>
+          <span className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            {ambitActiu === 'espanya' ? (
+              <span className="italic opacity-90">{TEXTOS_MAPA.notaCanaries}</span>
+            ) : null}
+            <span>{TEXTOS_MAPA.fonts[ambitActiu]}</span>
+          </span>
         </div>
       ) : null}
     </div>

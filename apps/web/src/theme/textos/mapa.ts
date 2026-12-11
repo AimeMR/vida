@@ -14,9 +14,18 @@ export const TEXTOS_MAPA = {
   capes: {
     catalunya_comarques: 'Comarques de Catalunya',
     catalunya_municipis: 'Municipis de Catalunya',
-    espanya_provincies: "Províncies d'Espanya",
     espanya_ccaa: "Comunitats autònomes d'Espanya",
+    espanya_provincies: "Províncies d'Espanya",
+    espanya_comarques: "Comarques d'Espanya",
     espanya_municipis: "Municipis d'Espanya",
+  },
+  nivellsCurts: {
+    catalunya_comarques: 'Comarques',
+    catalunya_municipis: 'Municipis',
+    espanya_ccaa: 'CC. AA.',
+    espanya_provincies: 'Províncies',
+    espanya_comarques: 'Comarques',
+    espanya_municipis: 'Municipis',
   },
   ambits: {
     catalunya: 'Catalunya',
@@ -32,6 +41,7 @@ export const TEXTOS_MAPA = {
     reenquadra: 'Reenquadra el mapa als límits del territori',
     reenquadraCurt: 'Reenquadra',
     ambitAria: 'Àmbit territorial del mapa',
+    nivellAria: 'Nivell territorial del mapa',
     enquadramentAria: 'Enquadrament ràpid del territori espanyol',
   },
   carregant: 'Carregant el mapa…',
@@ -41,6 +51,8 @@ export const TEXTOS_MAPA = {
   senseDadesAmbit:
     'Aquesta consulta té dades de comarques catalanes; vista cartogràfica estatal sense valors assignats.',
   llegendaCalor: 'Intensitat de calor',
+  llegendaRelleu: 'Degradat de relleu',
+  notaCanaries: 'Illes Canàries aproximades per facilitar la lectura',
   font: 'Límits: ICGC',
   fonts: {
     catalunya: 'Límits: ICGC',

@@ -4,18 +4,20 @@ import type { CapaGeo, Geo } from '@/api/types';
 
 // Geometries locals 100 % offline a `public/geo/`:
 // - Catalunya: ICGC divisions administratives (43 comarques, 947 municipis).
-// - Espanya: IGN / INE (52 províncies, 19 CC. AA., 8.131 municipis + 81 territoris compartits),
-//   incloent Península, Illes Balears, Illes Canàries, Ceuta i Melilla.
+// - Espanya: IGN / INE (19 CC. AA., 52 províncies, 334 comarques, 8.131 municipis + 81 territoris
+//   compartits), incloent Península, Illes Balears, Illes Canàries (aproximades per convenció
+//   cartogràfica), Ceuta i Melilla.
 // Totes les capes es carreguen sota demanda i queden en memòria per sessió.
 
 export type Nivell = 'comarca' | 'municipi';
 export type AmbitMapa = 'catalunya' | 'espanya';
-export type AgregatEspanya = 'provincies' | 'ccaa';
+export type AgregatEspanya = 'ccaa' | 'provincies' | 'comarques';
 export type CapaGeografica =
   | 'catalunya_comarques'
   | 'catalunya_municipis'
-  | 'espanya_provincies'
   | 'espanya_ccaa'
+  | 'espanya_provincies'
+  | 'espanya_comarques'
   | 'espanya_municipis';
 export type EnquadramentEspanya = 'estat' | 'peninsula' | 'canaries' | 'ceuta_melilla';
 export type LimitsMapa = [[number, number], [number, number]];
@@ -47,12 +49,29 @@ type Topologia = Parameters<typeof feature>[0];
 const FITXERS_TOPO: Record<CapaGeografica, { fitxer: string; objecte: string }> = {
   catalunya_comarques: { fitxer: 'comarques.topo.json', objecte: 'comarques' },
   catalunya_municipis: { fitxer: 'municipis.topo.json', objecte: 'municipis' },
-  espanya_provincies: { fitxer: 'espanya-provincies.topo.json', objecte: 'provincies' },
   espanya_ccaa: { fitxer: 'espanya-ccaa.topo.json', objecte: 'ccaa' },
+  espanya_provincies: { fitxer: 'espanya-provincies.topo.json', objecte: 'provincies' },
+  espanya_comarques: { fitxer: 'espanya-comarques.topo.json', objecte: 'comarques' },
   espanya_municipis: { fitxer: 'espanya-municipis.topo.json', objecte: 'municipis' },
 };
 
 const PREFIXOS_PROVINCIA_CATALUNYA = new Set(['08', '17', '25', '43']);
+
+/**
+ * Traslació cartogràfica constant aplicada a Illes Canàries sobre totes les capes d'Espanya
+ * (`ccaa`, `provincies`, `comarques`, `municipis`) per situar l'arxipèlag al sud-oest de la
+ * Península (zona golf de Cadis / sud de Portugal) sense solapar-se amb la Península ni Ceuta/Melilla.
+ */
+export const TRASLACIO_CANARIES = {
+  dx: 7.1,
+  dy: 5.9,
+} as const;
+
+/** Requadre cartogràfic discret (en coordenades traslladades) que emmarca Illes Canàries. */
+export const REQUADRE_CANARIES: LimitsMapa = [
+  [-11.35, 33.25],
+  [-6.0, 35.6],
+];
 
 const ISO_CCAA_A_INE: Record<string, string> = {
   'ES-AN': '01',
@@ -127,8 +146,18 @@ const PARAULES_ESPANYA = [
   'alava',
   'balears',
   'baleares',
+  'mallorca',
+  'menorca',
+  'ibiza',
+  'eivissa',
   'palmas',
+  'gran canaria',
+  'fuerteventura',
+  'lanzarote',
   'tenerife',
+  'la palma',
+  'gomera',
+  'hierro',
   'ceuta',
   'melilla',
   'murcia',
@@ -185,13 +214,19 @@ export function resoldreCapaGeografica(
   if (nivell === 'municipi') {
     return 'espanya_municipis';
   }
-  return agregatEspanya === 'ccaa' ? 'espanya_ccaa' : 'espanya_provincies';
+  if (agregatEspanya === 'ccaa') {
+    return 'espanya_ccaa';
+  }
+  if (agregatEspanya === 'comarques') {
+    return 'espanya_comarques';
+  }
+  return 'espanya_provincies';
 }
 
 /**
  * Detecta automàticament si les dades `geo` corresponen a Catalunya (Idescat: comarques de 2 dígits
- * `01..43` o municipis de 6 dígits) o a Espanya (INE: municipis de 5 dígits, províncies `01..52`,
- * CC. AA. `01..19` / `ES-XX` o codis fora del conjunt català).
+ * `01..43` o municipis de 6 dígits) o a Espanya (INE: municipis de 5 dígits, comarques estatals de
+ * 4 dígits `PPCC`, províncies `01..52`, CC. AA. `01..19` / `ES-XX` o codis fora del conjunt català).
  */
 export function detectarTerritori(geo: Geo | null | undefined): DeteccioTerritori {
   if (!geo) {
@@ -212,15 +247,25 @@ export function detectarTerritori(geo: Geo | null | undefined): DeteccioTerritor
 
   const esCampCcaa = /ccaa|comunitat|autonom|(^|_)ca($|_)/.test(camp);
   const esCampProvincia = /prov|cpro/.test(camp);
-  const esCampEspanya = /espanya|estat|cod_?ine|ine_?5/.test(camp);
-  const esCampComarca = camp.includes('comarca');
+  const esCampEspanya = /espanya|estat|cod_?ine|ine_?5|comagr/.test(camp);
+  const esCampComarca = camp.includes('comarca') || camp.includes('comagr');
 
   const teIsoEspanya = codis.some((c) => c.toUpperCase() in ISO_CCAA_A_INE);
   const teEtiquetaCcaa = etiquetesNorm.some((e) => PARAULES_CCAA.some((p) => e.includes(p)));
   const teEtiquetaEspanya = etiquetesNorm.some((e) => PARAULES_ESPANYA.some((p) => e.includes(p)));
 
+  // Codis comarcals estatals de 4 dígits (PPCC, p. ex. 0101..5201) → Espanya · Comarques
+  const teCodi4 = codis.some((c) => /^\d{4}$/.test(c));
+  if (teCodi4) {
+    return { ambit: 'espanya', agregatEspanya: 'comarques', esComarcaCatalanaExplicita: false };
+  }
+
   const agregatEspanya: AgregatEspanya =
-    esCampCcaa || teIsoEspanya || (!esCampProvincia && teEtiquetaCcaa) ? 'ccaa' : 'provincies';
+    esCampCcaa || teIsoEspanya || (!esCampProvincia && !esCampComarca && teEtiquetaCcaa)
+      ? 'ccaa'
+      : esCampComarca && (esCampEspanya || teEtiquetaEspanya)
+        ? 'comarques'
+        : 'provincies';
 
   if (esCampCcaa || esCampProvincia || esCampEspanya || teIsoEspanya) {
     return { ambit: 'espanya', agregatEspanya, esComarcaCatalanaExplicita: false };
@@ -282,14 +327,16 @@ export interface ValorsNormalitzats {
 
 /**
  * Normalitza la cerca de codis entre la capa de dades i la geometria activa, admetent equivalència
- * entre codis municipals Idescat (6 dígits) i INE (5 dígits) i evitant encreuar codis de comarques
- * catalanes (01..43) sobre províncies espanyoles quan l'usuari canvia manualment d'àmbit.
+ * entre codis municipals Idescat (6 dígits) i INE (5 dígits), entre comarques estatals (`PPCC`) i
+ * catalanes (`01..43`), i evitant encreuar codis de comarques catalanes (01..43) sobre províncies
+ * o CC. AA. espanyoles quan l'usuari canvia manualment d'àmbit.
  */
 export function crearIndexValors(
   capa: CapaGeo,
   etiquetes: Record<string, string>,
   capaGeografica: CapaGeografica,
   evitarEncreuamentComarca: boolean,
+  permetreComarcaCatalanaEnEspanya = false,
 ): ValorsNormalitzats {
   if (evitarEncreuamentComarca) {
     return {
@@ -323,11 +370,28 @@ export function crearIndexValors(
       const iso = ISO_CCAA_A_INE[neta.toUpperCase()];
       if (iso) registrarClau(clauOriginal, iso);
       if (/^\d{1,2}$/.test(neta)) registrarClau(clauOriginal, neta.padStart(2, '0'));
-    } else if (
-      capaGeografica === 'catalunya_comarques' ||
-      capaGeografica === 'espanya_provincies'
-    ) {
+    } else if (capaGeografica === 'espanya_provincies') {
       if (/^\d{1,2}$/.test(neta)) registrarClau(clauOriginal, neta.padStart(2, '0'));
+    } else if (capaGeografica === 'catalunya_comarques') {
+      if (/^\d{1,2}$/.test(neta)) {
+        registrarClau(clauOriginal, neta.padStart(2, '0'));
+      } else if (
+        /^\d{4}$/.test(neta) &&
+        PREFIXOS_PROVINCIA_CATALUNYA.has(neta.slice(0, 2))
+      ) {
+        // Equivalent català (01..43) d'una comarca catalana dins el codi estatal de 4 dígits
+        const com2 = neta.slice(2);
+        const num = Number.parseInt(com2, 10);
+        if (num >= 1 && num <= 43) {
+          registrarClau(clauOriginal, com2);
+        }
+      }
+    } else if (capaGeografica === 'espanya_comarques') {
+      if (/^\d{3,4}$/.test(neta)) {
+        registrarClau(clauOriginal, neta.padStart(4, '0'));
+      } else if (permetreComarcaCatalanaEnEspanya && /^\d{1,2}$/.test(neta)) {
+        registrarClau(clauOriginal, `cat:${neta.padStart(2, '0')}`);
+      }
     } else if (capaGeografica === 'espanya_municipis') {
       if (/^\d{4,5}$/.test(neta)) {
         registrarClau(clauOriginal, neta.padStart(5, '0'));
@@ -351,6 +415,14 @@ export function crearIndexValors(
       if (capaGeografica === 'catalunya_municipis' && codiTerritori.length === 6) {
         return valorsIndex.get(codiTerritori.slice(0, 5));
       }
+      if (
+        capaGeografica === 'espanya_comarques' &&
+        permetreComarcaCatalanaEnEspanya &&
+        codiTerritori.length === 4 &&
+        PREFIXOS_PROVINCIA_CATALUNYA.has(codiTerritori.slice(0, 2))
+      ) {
+        return valorsIndex.get(`cat:${codiTerritori.slice(2)}`);
+      }
       return undefined;
     },
     etiquetaDe: (codiTerritori, nomPerDefecte) => {
@@ -360,8 +432,78 @@ export function crearIndexValors(
         const perIne5 = etiquetesIndex.get(codiTerritori.slice(0, 5));
         if (perIne5) return perIne5;
       }
+      if (
+        capaGeografica === 'espanya_comarques' &&
+        permetreComarcaCatalanaEnEspanya &&
+        codiTerritori.length === 4 &&
+        PREFIXOS_PROVINCIA_CATALUNYA.has(codiTerritori.slice(0, 2))
+      ) {
+        const perCat = etiquetesIndex.get(`cat:${codiTerritori.slice(2)}`);
+        if (perCat) return perCat;
+      }
       return nomPerDefecte;
     },
+  };
+}
+
+function requadreGeometria(coords: unknown): [number, number, number, number] {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const visita = (node: unknown): void => {
+    if (!Array.isArray(node)) return;
+    if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+      if (node[0] < minX) minX = node[0];
+      if (node[0] > maxX) maxX = node[0];
+      if (node[1] < minY) minY = node[1];
+      if (node[1] > maxY) maxY = node[1];
+      return;
+    }
+    for (const fill of node) visita(fill);
+  };
+  visita(coords);
+  return [minX, minY, maxX, maxY];
+}
+
+function traslladarCoordenades(node: unknown, dx: number, dy: number): unknown {
+  if (!Array.isArray(node)) return node;
+  if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+    return [Number((node[0] + dx).toFixed(6)), Number((node[1] + dy).toFixed(6))];
+  }
+  return node.map((fill) => traslladarCoordenades(fill, dx, dy));
+}
+
+function esFeatureCanaries(territori: Territori, capa: CapaGeografica): boolean {
+  const codi = territori.properties.codi;
+  if (capa === 'espanya_ccaa' && codi === '05') return true;
+  if (
+    (capa === 'espanya_provincies' ||
+      capa === 'espanya_comarques' ||
+      capa === 'espanya_municipis') &&
+    (codi.startsWith('35') || codi.startsWith('38'))
+  ) {
+    return true;
+  }
+  const [, , maxX, maxY] = requadreGeometria(territori.geometry.coordinates);
+  return Number.isFinite(maxX) && maxX < -11.5 && maxY < 31.0;
+}
+
+function aplicarTraslacioCanaries(territoris: Territoris, capa: CapaGeografica): Territoris {
+  if (!capa.startsWith('espanya_')) return territoris;
+  const { dx, dy } = TRASLACIO_CANARIES;
+  return {
+    type: 'FeatureCollection',
+    features: territoris.features.map((t) => {
+      if (!esFeatureCanaries(t, capa)) return t;
+      return {
+        ...t,
+        geometry: {
+          ...t.geometry,
+          coordinates: traslladarCoordenades(t.geometry.coordinates, dx, dy),
+        },
+      };
+    }),
   };
 }
 
@@ -376,7 +518,8 @@ async function descarregarCapa(capa: CapaGeografica): Promise<Territoris> {
   const topo = (await resposta.json()) as Topologia;
   const geomObj = topo.objects[objecte];
   if (!geomObj) throw new Error(`geo/${fitxer} sense l'objecte ${objecte}`);
-  return feature(topo, geomObj) as unknown as Territoris;
+  const geojson = feature(topo, geomObj) as unknown as Territoris;
+  return aplicarTraslacioCanaries(geojson, capa);
 }
 
 /** TopoJSON → GeoJSON de qualsevol capa (Catalunya o Espanya), sota demanda i en memòria. */
@@ -401,22 +544,7 @@ export function carregarTerritoris(
 
 /** Centre del requadre del polígon (per al mapa de calor, docs/06). */
 export function centreRequadre(t: Territori): [number, number] {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  const visita = (node: unknown): void => {
-    if (!Array.isArray(node)) return;
-    if (typeof node[0] === 'number' && typeof node[1] === 'number') {
-      minX = Math.min(minX, node[0]);
-      maxX = Math.max(maxX, node[0]);
-      minY = Math.min(minY, node[1]);
-      maxY = Math.max(maxY, node[1]);
-      return;
-    }
-    for (const fill of node) visita(fill);
-  };
-  visita(t.geometry.coordinates);
+  const [minX, minY, maxX, maxY] = requadreGeometria(t.geometry.coordinates);
   if (!Number.isFinite(minX) || !Number.isFinite(minY)) return [0, 0];
   return [(minX + maxX) / 2, (minY + maxY) / 2];
 }
@@ -427,13 +555,16 @@ export const LIMITS_CATALUNYA: LimitsMapa = [
   [3.33, 42.87],
 ];
 
-/** Límits d'Espanya completa (Península, Illes Balears, Illes Canàries, Ceuta i Melilla). */
+/**
+ * Límits d'Espanya completa amb Illes Canàries aproximades per convenció cartogràfica
+ * (Península, Illes Balears, Illes Canàries, Ceuta i Melilla).
+ */
 export const LIMITS_ESPANYA: LimitsMapa = [
-  [-18.25, 27.55],
-  [4.4, 43.85],
+  [-11.55, 33.1],
+  [4.5, 43.95],
 ];
 
-/** Enquadraments ràpids de càmera dins l'àmbit Espanya. */
+/** Enquadraments ràpids de càmera dins l'àmbit Espanya (amb Canàries ja traslladades). */
 export const ENQUADRAMENTS_ESPANYA: Record<EnquadramentEspanya, LimitsMapa> = {
   estat: LIMITS_ESPANYA,
   peninsula: [
@@ -441,12 +572,12 @@ export const ENQUADRAMENTS_ESPANYA: Record<EnquadramentEspanya, LimitsMapa> = {
     [4.4, 43.85],
   ],
   canaries: [
-    [-18.25, 27.58],
-    [-13.3, 29.45],
+    [-11.3, 33.3],
+    [-6.05, 35.55],
   ],
   ceuta_melilla: [
-    [-5.45, 35.22],
-    [-2.88, 35.95],
+    [-5.5, 35.18],
+    [-2.85, 35.98],
   ],
 };
 

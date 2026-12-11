@@ -1,4 +1,5 @@
 import type { Camp, Fila, Font, Resposta, TipusGrafic } from '../types';
+import { FIXTURE_DISPAR_MAPA_CATALUNYA_COMARQUES } from './mapFixtures';
 
 const FONT_PADRO: Font = {
   id: 'idescat_padro',
@@ -1357,139 +1358,9 @@ export const FIXTURE_DISPAR_KPI: Resposta = {
   creada: '2026-12-11T11:13:00Z',
 };
 
-// 15. MAPA: Contrast territorial extrem (>3.200×) amb codis Idescat reals de 2 dígits en comparativa.
-const MAPA_COLS: Camp[] = [
-  { camp: 'codi_comarca', etiqueta: 'Codi comarca', tipus: 'codi_geo', unitat: null },
-  { camp: 'comarca', etiqueta: 'Comarca', tipus: 'text', unitat: null },
-  { camp: 'dens_2020', etiqueta: 'Densitat 2020', tipus: 'decimal', unitat: 'hab/km²' },
-  { camp: 'dens_2024', etiqueta: 'Densitat 2024', tipus: 'decimal', unitat: 'hab/km²' },
-];
-
-const MAPA_FILES: Fila[] = [
-  { codi_comarca: '13', comarca: 'Barcelonès', dens_2020: 15580.4, dens_2024: 16050.2 },
-  { codi_comarca: '11', comarca: 'Baix Llobregat', dens_2020: 1692.1, dens_2024: 1740.8 },
-  { codi_comarca: '40', comarca: 'Vallès Occidental', dens_2020: 1598.6, dens_2024: 1645.3 },
-  { codi_comarca: '33', comarca: 'Segrià', dens_2020: 150.2, dens_2024: 155.4 },
-  { codi_comarca: '29', comarca: 'Priorat', dens_2020: 18.9, dens_2024: 18.6 },
-  { codi_comarca: '39', comarca: "Val d'Aran", dens_2020: 15.8, dens_2024: 16.5 },
-  { codi_comarca: '05', comarca: 'Alta Ribagorça', dens_2020: 9.1, dens_2024: 9.4 },
-  { codi_comarca: '26', comarca: 'Pallars Sobirà', dens_2020: 5.0, dens_2024: 4.9 },
-];
-
-export const FIXTURE_DISPAR_MAPA: Resposta = {
-  consulta_id: 'cq_dispar_mapa',
-  conversa_id: 'cv_01',
-  estat: 'ok',
-  pregunta: 'Contrast extrem de densitat de població entre comarques catalanes (2020 vs. 2024)',
-  text_resposta:
-    'La densitat del **Barcelonès** (**16.050,2 hab/km²**) supera en més de **3.200 vegades** la del **Pallars Sobirà** (**4,9 hab/km²**), posant a prova l’escala cromàtica de les dues capes comparatives.',
-  audio_url: null,
-  consulta: {
-    sql: 'SELECT codi_comarca, comarca, dens_2020, dens_2024\nFROM v_densitat_comarques\nORDER BY dens_2024 DESC',
-    explicacio:
-      'He comparat la densitat de vuit comarques amb codi Idescat entre 2020 i 2024 cobrint els dos extrems del territori.',
-    origen_explicacio: 'llm',
-  },
-  visualitzacio: {
-    principal: {
-      id: 'c_dispar_mapa',
-      tipus: 'mapa',
-      titol: 'Densitat de població extrema per comarca (2020 vs. 2024)',
-      subtitol: 'Ràtio >3.200:1 entre Barcelonès i Pallars Sobirà (dades dispars)',
-      puntuacio: 0.96,
-      motiu: 'Codis comarcals Idescat amb dues capes temporals i contrast territorial extrem',
-      codificacio: {
-        x: MAPA_COLS[1]!,
-        y: [MAPA_COLS[2]!, MAPA_COLS[3]!],
-        serie: null,
-        mida: null,
-        jerarquia: [],
-      },
-      opcions: { orientacio: 'vertical', apilat: false, ordre: 'desc', mode_mapa: 'comparativa' },
-      dades: { columnes: MAPA_COLS, files: MAPA_FILES },
-      geo: {
-        nivell: 'comarca',
-        camp_codi: 'codi_comarca',
-        capes: [
-          {
-            camp_valor: 'dens_2020',
-            etiqueta: 'Densitat 2020',
-            unitat: 'hab/km²',
-            valors: {
-              '13': 15580.4,
-              '11': 1692.1,
-              '40': 1598.6,
-              '33': 150.2,
-              '29': 18.9,
-              '39': 15.8,
-              '05': 9.1,
-              '26': 5.0,
-            },
-          },
-          {
-            camp_valor: 'dens_2024',
-            etiqueta: 'Densitat 2024',
-            unitat: 'hab/km²',
-            valors: {
-              '13': 16050.2,
-              '11': 1740.8,
-              '40': 1645.3,
-              '33': 155.4,
-              '29': 18.6,
-              '39': 16.5,
-              '05': 9.4,
-              '26': 4.9,
-            },
-          },
-        ],
-        etiquetes: {
-          '13': 'Barcelonès',
-          '11': 'Baix Llobregat',
-          '40': 'Vallès Occidental',
-          '33': 'Segrià',
-          '29': 'Priorat',
-          '39': "Val d'Aran",
-          '05': 'Alta Ribagorça',
-          '26': 'Pallars Sobirà',
-        },
-      },
-      mostreig: null,
-    },
-    alternatives: [
-      {
-        id: 'c_dispar_mapa_barres',
-        tipus: 'barres_agrupades',
-        titol: 'Densitat extrema per comarca (2020 vs. 2024)',
-        subtitol: null,
-        puntuacio: 0.76,
-        motiu: 'Comparació numèrica directa entre tots dos anys per grup comarcal',
-        codificacio: {
-          x: MAPA_COLS[1]!,
-          y: [MAPA_COLS[2]!, MAPA_COLS[3]!],
-          serie: null,
-          mida: null,
-          jerarquia: [],
-        },
-        opcions: { orientacio: 'horitzontal', apilat: false, ordre: null, mode_mapa: null },
-        dades: { columnes: MAPA_COLS, files: MAPA_FILES },
-        geo: null,
-        mostreig: null,
-      },
-    ],
-  },
-  taula: {
-    columnes: MAPA_COLS,
-    files: MAPA_FILES,
-    files_totals: MAPA_FILES.length,
-    truncada: false,
-  },
-  fonts: [FONT_PADRO],
-  aclariment: null,
-  guio: null,
-  informe_id: null,
-  temps_ms: { llm: 1090, sql: 11, grafic: 4 },
-  creada: '2026-12-11T11:14:00Z',
-};
+// 15. MAPA: Contrast territorial extrem (>3.200×) amb totes les 43 comarques catalanes completes
+// i alternatives estatals (comarques, províncies i municipis d'Espanya) definides a `mapFixtures.ts`.
+export const FIXTURE_DISPAR_MAPA: Resposta = FIXTURE_DISPAR_MAPA_CATALUNYA_COMARQUES;
 
 // 16. TAULA: 15 files amb xifres extremes, negatius, decimals mínims, nulls i noms molt llargs.
 const TAULA_COLS: Camp[] = [

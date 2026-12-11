@@ -1,5 +1,6 @@
-// Escala de color del mapa: 5 classes per quantils (docs/06, «Modos»). És presentació (en quina
-// classe cau cada valor que ja ve del backend), no un càlcul de dades noves.
+// Escala de color del mapa: 5 classes per quantils per a coropleta/comparativa (docs/06, «Modos»)
+// i degradat continu multi-parada per al mode Relleu 3D. És presentació (com es pinta cada valor
+// que ja ve del backend), no un càlcul de dades noves.
 
 /** Fons blau marí per contrastar clarament la costa, les illes i els territoris. */
 export const FONS_MAR_BLAU_MARI = '#0f2544';
@@ -10,13 +11,29 @@ export const TERRA_SENSE_DADA = '#d4dde8';
 /** Color de terra fosca en mode calor perquè els punts groc→vermell destaquin amb nitidesa. */
 export const TERRA_CALOR = '#1b3459';
 
-/** Paleta d'alt contrast (5 colors clarament diferenciats) per al mode Normal i Relleu 3D. */
+/** Paleta d'alt contrast (5 colors clarament diferenciats) per al mode Normal i Comparativa. */
 export const PALETA_MAPA_NORMAL: readonly string[] = [
   '#38bdf8', // blau cel viu
   '#34d399', // verd maragda
   '#facc15', // groc daurat
   '#fb923c', // taronja intens
   '#ef4444', // vermell fort
+];
+
+/**
+ * Rampa degradada contínua per al mode Relleu 3D (9 parades riques en matís i lluminositat)
+ * perquè cada comarca o territori tingui un to diferenciat segons el seu valor exacte.
+ */
+export const RAMPA_RELLEU_3D: readonly string[] = [
+  '#1d4ed8', // blau cobalt profund
+  '#0284c7', // blau oceà
+  '#06b6d4', // cian viu
+  '#10b981', // maragda
+  '#84cc16', // verd llima càlid
+  '#eab308', // groc daurat
+  '#f97316', // taronja intens
+  '#ef4444', // vermell coral
+  '#b91c1c', // carmesí profund
 ];
 
 /** Rampa tèrmica groc → taronja → vermell fort per al mapa de calor i la seva llegenda. */
@@ -100,7 +117,48 @@ export function expressioNivellQuantil(escala: EscalaMapa, floor: number): unkno
   return ['case', ['has', 'valor'], interp, 0];
 }
 
-/** Rangs de la llegenda, un per color. */
+/**
+ * Expressió de degradat continu específica per al mode Relleu 3D (`extrusio`).
+ * Interpola linealment sobre el nivell normalitzat per quantils amb una modulació subtil i
+ * determinista per `codi` (`contrast_codi`, en [-0.036, +0.036]) per distingir territoris contigus
+ * fins i tot quan comparteixen valors molt propers.
+ */
+export function expressioColorDegradat(
+  escala: EscalaMapa,
+  senseValor: string,
+  campContrast = 'contrast_codi',
+): unknown[] {
+  const nivellBase = expressioNivellQuantil(escala, 0);
+  const posicio = [
+    'min',
+    1,
+    ['max', 0, ['+', nivellBase, ['coalesce', ['get', campContrast], 0]]],
+  ];
+
+  const interp: unknown[] = ['interpolate', ['linear'], posicio];
+  const darrer = RAMPA_RELLEU_3D.length - 1;
+  RAMPA_RELLEU_3D.forEach((color, idx) => {
+    interp.push(Number((idx / darrer).toFixed(4)), color);
+  });
+
+  return ['case', ['has', 'valor'], interp, senseValor];
+}
+
+/**
+ * Modulació determinista molt subtil basada en el codi territorial (en `[-amplitud, +amplitud]`)
+ * per diferenciar visualment polígons adjacents amb valors quasi idèntics al relleu 3D.
+ */
+export function contrastDeterministaCodi(codi: string, amplitud = 0.036): number {
+  let hash = 2166136261;
+  for (let i = 0; i < codi.length; i += 1) {
+    hash ^= codi.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const bucket = ((hash >>> 0) % 7) - 3; // {-3, -2, -1, 0, +1, +2, +3}
+  return Number(((bucket / 3) * amplitud).toFixed(4));
+}
+
+/** Rangs de la llegenda discreta (mode Normal i Comparativa), un per color. */
 export function rangsLlegenda(
   escala: EscalaMapa,
 ): Array<{ color: string; des: number; fins: number }> {
