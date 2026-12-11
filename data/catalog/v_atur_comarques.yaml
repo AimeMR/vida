@@ -1,0 +1,18 @@
+# Catàleg (docs/07). Textos en català: els llegeix l'agent.
+taula: v_atur_comarques
+descripcio: >-
+  Taxa d'atur registral per comarca, 2023 i 2024, i la variació en punts. Cada taxa és la
+  mitjana de les taxes municipals ponderada per la població de cada municipi.
+font:
+  id: observatori_territori
+  nom: "Observatori del Territori · Indicadors territorials"
+  url: https://analisi.transparenciacatalunya.cat/d/8aaj-ypcb
+  data_actualitzacio: 2026-03-26
+columnes:
+  - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
+  - { camp: comarca, etiqueta: Comarca, tipus: text }
+  - { camp: taxa_atur_2023, etiqueta: Taxa d'atur 2023, tipus: percentatge, unitat: "%" }
+  - { camp: taxa_atur_2024, etiqueta: Taxa d'atur 2024, tipus: percentatge, unitat: "%" }
+  - { camp: variacio_punts, etiqueta: Variació 2023-2024, tipus: decimal, unitat: punts }
+exemples:
+  - "Compara l'atur per comarques entre 2023 i 2024"

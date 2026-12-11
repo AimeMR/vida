@@ -1,0 +1,67 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowUp } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+
+import type { TipusGrafic } from '@/api/types';
+import { Button } from '@/components/ui/button';
+import { CONVERSES_QUERY_KEY } from '@/state/queries/converses';
+import { useVida } from '@/state/store';
+import { TEXTOS_COMU } from '@/theme/textos/comu';
+
+import { FontInput } from './FontInput';
+import { VizSelector } from './VizSelector';
+
+export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 'bottom' }) {
+  const [text, setText] = useState('');
+  const [tipusPreferit, setTipusPreferit] = useState<TipusGrafic | null>(null);
+  const [fontPreferida, setFontPreferida] = useState<string | null>(null);
+
+  const enviarPregunta = useVida((s) => s.enviarPregunta);
+  const consultaEnCurs = useVida((s) => s.consultaEnCurs);
+  const queryClient = useQueryClient();
+
+  const busy = Boolean(consultaEnCurs);
+  const canSend = text.trim().length > 0 && !busy;
+
+  const handleSubmit = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!canSend) return;
+    const pregunta = text.trim();
+    setText('');
+
+    void enviarPregunta(pregunta, {
+      tipusPreferit,
+      fontPreferida,
+      onConversesInvalidated: () => {
+        void queryClient.invalidateQueries({ queryKey: CONVERSES_QUERY_KEY });
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="mx-auto w-full max-w-[840px] px-4 pb-5 pt-2">
+      <div className="flex flex-col gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 shadow-sm focus-within:border-[var(--orb-mid)]">
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={text}
+            onChange={(ev) => setText(ev.target.value)}
+            placeholder={TEXTOS_COMU.placeholderPregunta}
+            disabled={busy}
+            className="h-10 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] outline-none disabled:opacity-60"
+          />
+
+          <Button type="submit" disabled={!canSend} className="shrink-0 px-4">
+            <span>{TEXTOS_COMU.envia}</span>
+            <ArrowUp className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-grid)] pt-2">
+          <VizSelector value={tipusPreferit} onChange={setTipusPreferit} side={dropdownSide} />
+          <FontInput value={fontPreferida} onChange={setFontPreferida} side={dropdownSide} />
+        </div>
+      </div>
+    </form>
+  );
+}

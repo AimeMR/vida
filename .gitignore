@@ -27,3 +27,4 @@ CLAUDE.md
 apps/api/CLAUDE.md
 apps/web/CLAUDE.md
 packages/contracts/CLAUDE.md
+data/*.tmp
