@@ -1,0 +1,287 @@
+import {
+  FileSpreadsheet,
+  PanelLeftClose,
+  Search,
+  Settings,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Tabs } from '@/components/ui/tabs';
+import { MiniOrb } from '@/orb/OrbScene';
+import {
+  exportUrls,
+  useConsultesBloquejades,
+  useConverses,
+  useEsborrarConversa,
+  useEsborrarTotesConverses,
+  useObrirConversa,
+} from '@/state/queries/converses';
+import { useVida } from '@/state/store';
+import { formatDataHora } from '@/theme/format';
+import { TEXTOS_COMU } from '@/theme/textos/comu';
+import { TEXTOS_HISTORIAL } from '@/theme/textos/historial';
+
+// Esquelet P2 (dueño: Aimé — P13 Historial i Configuració).
+
+export function HistoryDrawer() {
+  const sidebarOberta = useVida((s) => s.sidebarOberta);
+  const toggleSidebar = useVida((s) => s.toggleSidebar);
+  const conversaIdActiva = useVida((s) => s.conversaId);
+  const carregarConversa = useVida((s) => s.carregarConversa);
+  const novaConversa = useVida((s) => s.novaConversa);
+  const midaFont = useVida((s) => s.midaFont);
+  const setMidaFont = useVida((s) => s.setMidaFont);
+
+  const [cercaInput, setCercaInput] = useState('');
+  const [cercaDebounced, setCercaDebounced] = useState('');
+  const [configOberta, setConfigOberta] = useState(false);
+  const [confirmEsborrar, setConfirmEsborrar] = useState(false);
+  const [seguretatOberta, setSeguretatOberta] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setCercaDebounced(cercaInput), 250);
+    return () => clearTimeout(t);
+  }, [cercaInput]);
+
+  const { data: converses = [], isLoading } = useConverses(cercaDebounced);
+  const obrirConversa = useObrirConversa();
+  const esborrarConversa = useEsborrarConversa();
+  const esborrarTotes = useEsborrarTotesConverses();
+  const { data: bloquejades = [] } = useConsultesBloquejades(seguretatOberta);
+
+  const handleObrir = async (id: string) => {
+    const conversa = await obrirConversa.mutateAsync(id);
+    carregarConversa(conversa);
+  };
+
+  const handleEsborrarUna = async (id: string) => {
+    await esborrarConversa.mutateAsync(id);
+    if (conversaIdActiva === id) {
+      novaConversa();
+    }
+  };
+
+  const handleEsborrarTotes = async () => {
+    await esborrarTotes.mutateAsync();
+    novaConversa();
+    setConfirmEsborrar(false);
+    setConfigOberta(false);
+  };
+
+  return (
+    <>
+      <AnimatePresence initial={false}>
+        {sidebarOberta ? (
+          <motion.aside
+            key="vida-sidebar"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 272, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="flex h-full shrink-0 flex-col overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)]"
+          >
+            <div className="flex h-[72px] shrink-0 items-center justify-between px-4">
+              <div className="flex items-center gap-2.5">
+                <MiniOrb size={22} />
+                <span className="text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                  {TEXTOS_COMU.marca}
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                title={TEXTOS_HISTORIAL.plegarBarra}
+              >
+                <PanelLeftClose className="h-4 w-4 text-[var(--text-secondary)]" />
+              </Button>
+            </div>
+
+            <div className="px-3 pb-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
+                <input
+                  type="text"
+                  value={cercaInput}
+                  onChange={(ev) => setCercaInput(ev.target.value)}
+                  placeholder={TEXTOS_HISTORIAL.cercaPlaceholder}
+                  className="h-9 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] outline-none focus:border-[var(--orb-mid)]"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 pb-3">
+              {isLoading ? (
+                <p className="px-2 py-4 text-xs text-[var(--text-secondary)]">
+                  {TEXTOS_HISTORIAL.carregant}
+                </p>
+              ) : converses.length === 0 ? (
+                <p className="px-2 py-4 text-xs text-[var(--text-secondary)]">
+                  {TEXTOS_HISTORIAL.buit}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {converses.map((conv) => {
+                    const active = conv.conversa_id === conversaIdActiva;
+                    return (
+                      <li
+                        key={conv.conversa_id}
+                        className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 transition-colors ${
+                          active ? 'bg-[var(--bg-user-bubble)]' : 'hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => void handleObrir(conv.conversa_id)}
+                          className="min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                            {conv.titol}
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
+                            {formatDataHora(conv.actualitzada)} · {conv.n_consultes}
+                          </div>
+                        </button>
+
+                        <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100">
+                          <a
+                            href={exportUrls.conversa(conv.conversa_id)}
+                            download
+                            title={TEXTOS_HISTORIAL.exportarExcel}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                          >
+                            <FileSpreadsheet className="h-3.5 w-3.5" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => void handleEsborrarUna(conv.conversa_id)}
+                            title={TEXTOS_HISTORIAL.esborrarConversa}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-bg)] hover:text-[#7a231d] cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--border-subtle)] p-3">
+              <Button
+                variant="ghost"
+                className="w-full justify-start rounded-xl px-3"
+                onClick={() => setConfigOberta(true)}
+              >
+                <Settings className="h-4 w-4 text-[var(--text-secondary)]" />
+                <span className="text-xs font-semibold">{TEXTOS_HISTORIAL.configuracio}</span>
+              </Button>
+            </div>
+          </motion.aside>
+        ) : null}
+      </AnimatePresence>
+
+      <Dialog
+        open={configOberta}
+        onOpenChange={(open) => {
+          setConfigOberta(open);
+          if (!open) setConfirmEsborrar(false);
+        }}
+        title={TEXTOS_HISTORIAL.configuracio}
+        description={TEXTOS_HISTORIAL.configuracioDesc}
+        closeLabel={TEXTOS_COMU.tanca}
+      >
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-semibold">{TEXTOS_HISTORIAL.midaFont}</span>
+            <Tabs
+              value={midaFont}
+              onChange={setMidaFont}
+              options={[
+                { value: 'small', label: TEXTOS_HISTORIAL.fontPetita },
+                { value: 'large', label: TEXTOS_HISTORIAL.fontGran },
+              ]}
+            />
+          </div>
+
+          <div className="border-t border-[var(--border-subtle)] pt-4">
+            {!confirmEsborrar ? (
+              <Button variant="destructive" size="sm" onClick={() => setConfirmEsborrar(true)}>
+                <Trash2 className="h-3.5 w-3.5" />
+                {TEXTOS_HISTORIAL.esborrarHistorial}
+              </Button>
+            ) : (
+              <div className="flex flex-col gap-2.5 rounded-2xl bg-[var(--error-bg)]/60 p-3">
+                <p className="text-xs font-semibold text-[#7a231d]">
+                  {TEXTOS_HISTORIAL.confirmarEsborrar}
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setConfirmEsborrar(false)}>
+                    {TEXTOS_HISTORIAL.cancelar}
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => void handleEsborrarTotes()}
+                  >
+                    {TEXTOS_HISTORIAL.confirmar}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-[var(--border-subtle)] pt-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-[var(--text-secondary)]"
+              onClick={() => {
+                setConfigOberta(false);
+                setSeguretatOberta(true);
+              }}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              {TEXTOS_HISTORIAL.seguretatBoto}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={seguretatOberta}
+        onOpenChange={setSeguretatOberta}
+        title={TEXTOS_HISTORIAL.seguretatTitol}
+        closeLabel={TEXTOS_COMU.tanca}
+      >
+        <div className="flex max-h-80 flex-col gap-2.5 overflow-y-auto">
+          {bloquejades.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)]">{TEXTOS_HISTORIAL.seguretatBuit}</p>
+          ) : (
+            bloquejades.map((item) => (
+              <div
+                key={item.consulta_id}
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                  <span className="font-mono">{item.consulta_id}</span>
+                  <span>{formatDataHora(item.data)}</span>
+                </div>
+                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-[var(--bg-surface)] p-2 font-mono text-xs text-[#7a231d]">
+                  {item.sql}
+                </pre>
+                <p className="mt-1.5 text-xs text-[var(--text-primary)]">{item.motiu}</p>
+              </div>
+            ))
+          )}
+        </div>
+      </Dialog>
+    </>
+  );
+}
