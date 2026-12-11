@@ -31,7 +31,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 1. **A5b** 🟡 · conexión con Aina: URL BSC y `AINA_API_KEY` con alias hechos. Falta la clave `sk-…` en `apps/api/.env` y que `AinaDecisio` (Gerard) reciba el `AsyncOpenAI` compartido.
 2. **A5** ✅ · `cobertura()` (Fase 2A) y `esquema_complet()` (agente SQL, ~2k tokens) hechos, con bloque `cobertura` en los 8 YAML. Desbloquea G3 y G4.
 3. **A10** ✅ · `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None` y `spec_mapa(...)` (el `ChartSpec` de mapa entero, con `mode_mapa`) en `domain/geo.py`. Listo para G5.
-4. **Petición de Enric** · estado `bloquejada` en el contrato (rama `contract/…`) y llamada a `revisar_pregunta()` antes de catdecide.
+4. **Petición de Enric** ✅ · estado `bloquejada` en el contrato y `revisar_pregunta()` antes de catdecide en `respondre_pregunta.py`. Falta que Jose le dé título propio en la web (hoy cae en el de `sense_dades`).
 5. **Propuesta (a confirmar con Gerard):** Aimé asume el informe PDF (G7–G8). Si Gerard lo cede por escrito, se cambia el dueño en §1.
 6. **A12** · ensayo general de la demo (h 18–22). Sin guion del pitch en la documentación.
 
