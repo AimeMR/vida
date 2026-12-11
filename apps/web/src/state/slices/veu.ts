@@ -122,7 +122,24 @@ export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, g
 
       unsubscribeVeu = subscribeConsultaEvents(creada.consulta_id, creada.events_url, {
         onTranscripcio: (ev) => {
+          const abans = get().missatges.length;
           get().onTranscripcio(ev);
+          // Pegat temporal: `onTranscripcio` (conversa.ts) no afegeix la bombolla si el mateix
+          // text ja surt en algun missatge anterior de la conversa. Amb veu, la pregunta repetida
+          // ha d'aparèixer igualment. Treure quan Jose ho arregli (petició enviada).
+          if (get().missatges.length === abans) {
+            set((state) => ({
+              missatges: [
+                ...state.missatges,
+                {
+                  id: `usr_veu_${Date.now()}`,
+                  rol: 'usuari',
+                  text: ev.text,
+                  creada: new Date().toISOString(),
+                },
+              ],
+            }));
+          }
           set({
             consultaEnCurs: { consultaId: creada.consulta_id, pregunta: ev.text },
             ultimaPregunta: ev.text,
