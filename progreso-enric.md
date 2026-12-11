@@ -1,6 +1,6 @@
 # Progreso de Enric · seguridad y voz
 
-Estado a 11 de diciembre de 2026, tarde. Todo está en la rama `p09-veu/stt`, que lleva apiladas las ramas de las tareas anteriores. Sale de `fase/i2-text`.
+Estado a 11 de diciembre de 2026, h 10,5 (20:30). Todo está en la rama `p09-veu/cua-audio`, que lleva apiladas las ramas de las tareas anteriores y el último `fase/i2-text`.
 
 ## Resumen
 
@@ -8,12 +8,16 @@ Estado a 11 de diciembre de 2026, tarde. Todo está en la rama `p09-veu/stt`, qu
 | --- | --- | --- | --- |
 | E1 · P8-1 | Guarda SQL con sqlglot | `p08-seguretat/guarda-sql` | ✅ Hecha y verificada |
 | E2 · P8-3 | `FitxersPort` + registro de bloqueadas | `p08-seguretat/fitxers` | ✅ Hecha y verificada |
-| P8 (extra) | Guarda de la pregunta: idioma, inyección, código, destrucción, contenido inadecuado | `p08-seguretat/guarda-pregunta` | ✅ Hecha · ⏳ falta que Aimé la llame (petición abajo) |
-| E3 · P9-1 | STT con whisper + `POST /consultes/veu` | `p09-veu/stt` | ✅ Código verificado sin red · ❌ falta la prueba real (la clave de Aina da 401) |
-| E11 | `GET /seguretat/bloquejades` | — | ✅ Ya funciona: el endpoint lee el registro de la guarda |
-| E4 · P9-2 | TTS por frases + normalizador + `/audio/{id}` | — | Pendiente |
-| E5 · P9-3 | Grabación + toque en el orbe | — | Diseño hecho: tocar para empezar y parar, corte a 1,2 s de silencio y a 30 s |
-| E6–E9 | Cola de audio, orbe 3D, rendimiento | — | Pendiente |
+| P8 (extra) | Guarda de la pregunta: idioma, inyección, código, destrucción, contenido inadecuado | `p08-seguretat/guarda-pregunta` | ✅ Hecha e integrada: Aimé la llama antes de catdecide (PR #19, estado `bloquejada`) |
+| E3 · P9-1 | STT con whisper + `POST /consultes/veu` | `p09-veu/stt` | ✅ Probada con Aina real: transcribe bien en 1,2–1,6 s |
+| E4 · P9-2 | TTS por frases + normalizador + `/audio/{id}` | `p09-veu/tts-frases` | 🟡 Funciona con Aina real (primera frase a 2,2 s). Falta: `Semaphore(2)` (hoy 3) y fechas `dd/mm` y `dd/mm/aaaa` en el normalizador |
+| E5 · P9-3 | Grabación con vad-web + toque en el orbe | `p09-veu/gravacio` | ✅ Probada en el navegador: graba, corta a 1,2 s de silencio y transcribe |
+| E6 · P9-4 | `AudioQueue` + `nivellAudio` | `p09-veu/cua-audio` | 🟡 Hecha y probada en Node (orden, frase perdida, `clear`). Falta oírla en el navegador y subir la rama |
+| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | ⬜ Pendiente |
+| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | ⬜ Pendiente (el dato ya llega al store) |
+| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ⬜ Pendiente |
+| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ⬜ Pendiente |
+| E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -79,43 +83,24 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 
 ## Peticiones pendientes para otros dueños
 
-**Para Aimé** (para que la guarda de la pregunta funcione de verdad):
+**Para Aimé:** ✅ hecha. La guarda de la pregunta ya se llama antes de catdecide y el contrato tiene `estat="bloquejada"` (PR #19).
 
-```
-[PETICIÓ] para: Aimé · ficheros: packages/contracts/openapi.yaml, domain/models.py,
-          application/ports.py, application/respondre_pregunta.py
-qué:
- 1. Contrato (rama contract/…): añadir "bloquejada" a EstatResposta.
-    El motivo en catalán va en text_resposta: no hace falta ningún campo nuevo.
- 2. models.py: Veredicte(permesa, idioma: "ca"|"es"|"en"|None, categoria, motiu).
- 3. ports.py: GuardaSQLPort.revisar_pregunta(text, consulta_id=None) -> Veredicte.
-    (Ya está implementado en GuardaSqlglot y en FakeGuarda; hoy usan el Veredicte de
-    sqlguard/guarda_pregunta.py y se cambiará al de models.py).
- 4. respondre_pregunta.py, en _respondre(), justo antes de decisio.classificar():
-      v = self.guarda.revisar_pregunta(p.pregunta, p.consulta_id)
-      if not v.permesa:
-          return self._resposta(p, temps, estat="bloquejada", text=v.motiu), [], None
-por qué: P8 · filtro de idioma, inyección, código, destrucción y contenido inadecuado
-bloquea: no
-```
-
-**Para Jose:** la web tendrá que pintar `estat="bloquejada"`. Puede reutilizar la vista de `fora_abast`.
+**Para Jose:**
+- La web tendrá que pintar `estat="bloquejada"`. Puede reutilizar la vista de `fora_abast`.
+- `onTranscripcio` (`conversa.ts`) compara con toda la conversación: si se repite una pregunta por voz, no sale la burbuja. Basta con comparar con el último mensaje del usuario. Mientras tanto, `slices/veu.ts` añade la burbuja él mismo.
+- Falta un interruptor de voz on/off en la interfaz (`respostaVeu` existe en `preferencies.ts`, pero nada lo cambia). Las preguntas por voz ya responden siempre con voz.
 
 ## Bloqueos y dudas abiertas
 
-- **Clave de Aina: 401 «Invalid API key»** en `https://api.helmcode.com/v1`, que es el valor por defecto de `settings.py`. La guía de modelos usa `https://hackathon-api.applied-intelligence.bsc.es/v1`. Hay que confirmar qué URL y qué clave usa el equipo. Sin esto no hay ni Whisper ni Matxa reales.
-- **vad-web en el navegador** necesita su modelo (1,8 MB) y el `.wasm` de onnxruntime (unos 10 MB). Hay tres opciones:
-  - servirlos desde `node_modules` (solo con `pnpm dev`);
-  - copiarlos a `public/vad/`;
-  - prescindir de vad-web y detectar el silencio por volumen.
-
-  Está por decidir.
-- **Retraso:** según `docs/12`, a esta hora tocaría estar en E6. Voy unas 2 tareas por detrás. La guarda de la pregunta es trabajo extra.
+- ~~Clave de Aina: 401~~ Resuelto: la URL buena es la de BSC y Aimé ya la ha puesto por defecto en `settings.py`.
+- ~~vad-web en el navegador~~ Resuelto: en desarrollo se sirven el modelo y el `.wasm` desde `node_modules`. Para un `build` de producción habrá que copiarlos a `public/vad/`.
+- **Respuestas falsas:** mientras no esté el LLM real de Gerard, las `frases` de voz son las del fake.
+- **Retraso:** según `docs/12` tocaría empezar E7. Voy al día en voz; el orbe 3D está entero por hacer.
 
 ## Cómo probarlo
 
 ```bash
-git fetch origin && git checkout p09-veu/stt
+git fetch origin && git checkout p09-veu/cua-audio
 cd apps/api && uv sync
 FAKE_PORTS=llm,decide,consulta,converses,export,informe uv run uvicorn vida.main:app --reload --port 8000
 # Docs:       http://localhost:8000/api/v1/docs
@@ -141,10 +126,17 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `ebdccbb` | P8: guarda de la pregunta (idioma, injecció, codi, destructiu, inadequat) |
 | `1cb2500` | P8: revisar_pregunta a la guarda (i al fake) i registre de preguntes bloquejades |
 | `87ed7c1` | P9-1: STT amb whisper-large-v3-ca i validació de l'àudio a POST /consultes/veu |
+| `d4cb9e2` | P9-3: gravació amb un toc a l'orbe (vad-web) i POST /consultes/veu |
+| `62a8063` | P9-1: errors d'Aina al STT com a MODEL_NO_DISPONIBLE amb missatge clar |
+| `460e446` | P9-3: la bombolla de l'usuari surt també amb preguntes per veu repetides |
+| `7f7cbd7` | P9-2: TTS amb matxa per frases, normalitzador i parlar() amb esdeveniments audio |
+| `ee3cbdb` | P9-4: AudioQueue reprodueix les frases en ordre i l'orbe parla |
 
 ## Siguientes pasos
 
-1. Arreglar la clave de Aina y hacer la prueba real de Whisper.
-2. E5 y E6: grabar con un toque en el orbe y reproducir la respuesta frase a frase.
-3. E4: Matxa TTS por frases y `GET /audio/{id}`.
-4. E7: shaders del orbe antes de la integración i4 (h 18).
+1. Oír la respuesta en el navegador (E6) y subir `p09-veu/cua-audio`.
+2. Cerrar E4: `PARALLEL_TTS = 2` y fechas `dd/mm` / `dd/mm/aaaa` en el normalizador.
+3. E7: shaders del orbe con los 8 estados (plan B: el orbe provisional de Jose).
+4. E8: que el orbe lata con `nivellAudio`. E9: rendimiento.
+5. h 16–18: vigilar `main` mientras Aimé descansa.
+6. Extra E10, solo si sobra tiempo.

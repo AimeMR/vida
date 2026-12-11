@@ -9,15 +9,22 @@
 """
 
 import asyncio
+import logging
 import re
 import unicodedata
 from dataclasses import dataclass
 
-from openai import AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
-from vida.domain.errors import AudioInvalid
+from vida.domain.errors import AudioInvalid, ModelNoDisponible
+
+log = logging.getLogger(__name__)
 
 MODEL = "whisper-large-v3-ca"
+MISSATGE_NO_DISPONIBLE = (
+    "El servei de transcripció no està disponible ara mateix. "
+    "Torna-ho a provar d'aquí a una estona o escriu la pregunta."
+)
 DURADA_MAXIMA_S = 30
 TIMEOUT_FFMPEG_S = 15
 
@@ -50,9 +57,19 @@ class AinaTranscripcio:
         else:
             nom, mime = "pregunta.wav", "audio/wav"
 
-        r = await self.client.audio.transcriptions.create(
-            model=MODEL, language="ca", file=(nom, audio, mime)
-        )
+        try:
+            r = await self.client.audio.transcriptions.create(
+                model=MODEL, language="ca", file=(nom, audio, mime)
+            )
+        except APIStatusError as e:
+            # Mai es registra l'àudio ni la clau: només el codi.
+            log.warning("whisper ha respost %s", e.status_code)
+            if e.status_code == 400:
+                raise AudioInvalid() from None
+            raise ModelNoDisponible(MISSATGE_NO_DISPONIBLE) from None
+        except (APITimeoutError, APIConnectionError):
+            log.warning("whisper no respon (temps esgotat o sense connexió)")
+            raise ModelNoDisponible(MISSATGE_NO_DISPONIBLE) from None
         text = (r.text or "").strip()
         if _es_al_lucinacio(text):
             raise AudioInvalid()
