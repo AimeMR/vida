@@ -1,6 +1,11 @@
-"""Códigos Idescat, `geo.capes` y puntuación del tipo `mapa` (Aimé, P11-1).
+"""Códigos Idescat, `geo.capes` y spec del tipo `mapa` (Aimé, P11-1).
 
-Firma fijada en P1: `visualitzacio.py` la llama y no depende de nada más.
+Lo usa `visualitzacio.py` (Gerard, D58/D60) cuando el agente propone un mapa:
+
+- `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None`: el bloque `geo` validado.
+- `spec_mapa(resultat, camp_codi, camps_valor, titol, motiu)`: el `ChartSpec` completo
+  (`geo`, `dades`, `codificacio` y `opcions.mode_mapa`).
+- `puntuar_mapa(perfil, resultat)`: detección automática sin propuesta (motor D14, deprecado).
 
 Reglas (docs/06-visualizacion.md, «Mapas»):
 
@@ -14,6 +19,7 @@ Reglas (docs/06-visualizacion.md, «Mapas»):
   medida absoluta (`enter`) → `extrusio`; si no, `coropleta`.
 """
 
+from dataclasses import dataclass
 from typing import Literal
 
 from vida.domain.models import (
@@ -227,30 +233,68 @@ _MOTIUS: dict[ModeMapa, str] = {
 _TERRITORIS: dict[Nivell, str] = {"comarca": "comarques", "municipi": "municipis"}
 
 
-# ---------------------------------------------------------------- puntuación
+# ---------------------------------------------------------------- montaje
 
 
-def puntuar_mapa(perfil: Perfil, resultat: Resultat, titol: str = "") -> ChartSpec | None:
-    """Spec de mapa si hay una columna `codi_geo` y una medida; si no, None. P11-1."""
-    if not resultat.files:
-        return None
-    geo = _triar_geo(perfil, resultat)
-    if geo is None:
-        return None
-    camp_codi, nivell, codis = geo
+@dataclass
+class _Mapa:
+    nivell: Nivell
+    camp_geo: Camp
+    nom: Camp | None
+    capes: list[_Capa]
+    etiquetes: dict[str, str]
+    territoris: list[str]
+    mode: ModeMapa
+    subtitol: str | None
 
-    geos = {c.camp for c, _ in _columnes_geo(perfil, resultat)}
+    def geo(self) -> Geo:
+        return Geo(
+            nivell=self.nivell,
+            camp_codi=self.camp_geo.camp,
+            capes=[c.a_model() for c in self.capes],
+            etiquetes=self.etiquetes,
+        )
+
+    def spec(self, titol: str, motiu: str | None, puntuacio: float) -> ChartSpec:
+        columnes = [self.camp_geo] + ([self.nom] if self.nom else []) + [c.camp for c in self.capes]
+        files: list[Fila] = []
+        for codi in self.territoris[:MAX_FILES]:
+            fila: Fila = {self.camp_geo.camp: codi}
+            if self.nom is not None:
+                fila[self.nom.camp] = self.etiquetes.get(codi)
+            for c in self.capes:
+                fila[c.camp.camp] = c.originals.get(codi)
+            files.append(fila)
+        n = len(self.territoris)
+        return ChartSpec(
+            id="c_mapa",
+            tipus="mapa",
+            titol=titol,
+            subtitol=self.subtitol,
+            puntuacio=round(min(max(puntuacio, 0.0), 1.0), 2),
+            motiu=motiu or f"{_MOTIUS[self.mode]} ({n} {_TERRITORIS[self.nivell]})",
+            codificacio=Codificacio(x=self.nom or self.camp_geo, y=[c.camp for c in self.capes]),
+            opcions=OpcionsGrafic(mode_mapa=self.mode),
+            dades=Dades(columnes=columnes, files=files),
+            geo=self.geo(),
+        )
+
+
+def _muntar(
+    resultat: Resultat,
+    camp_codi: Camp,
+    nivell: Nivell,
+    files: list[tuple[str, Fila]],
+    geos: set[str],
+    mesures: list[Camp],
+) -> _Mapa | None:
+    """Capas, nombres y modo a partir de las filas con código ya normalizado."""
     nom = _columna_nom(resultat, nivell, geos)
     temps = next((c for c in resultat.columnes if _es_temps(c) and c.camp not in geos), None)
-    mesures = [
-        c
-        for c in resultat.columnes
-        if c.tipus in _MESURES and c.camp not in geos and (temps is None or c.camp != temps.camp)
-    ]
-    if not mesures:
+    mesures = [m for m in mesures if temps is None or m.camp != temps.camp]
+    if not mesures or not files:
         return None
 
-    files = [(codis[i], f) for i, f in enumerate(resultat.files)]
     subtitol: str | None = None
     if temps is not None and len(mesures) == 1:
         capes, subtitol = _capes_per_periode(mesures[0], temps, files)
@@ -274,39 +318,103 @@ def puntuar_mapa(perfil: Perfil, resultat: Resultat, titol: str = "") -> ChartSp
             if v is not None and codi in territoris:
                 etiquetes.setdefault(codi, str(v))
 
-    mode = _mode(capes, nivell)
     camp_geo = Camp(camp=camp_codi.camp, etiqueta=camp_codi.etiqueta, tipus="codi_geo", unitat=None)
-    columnes = [camp_geo] + ([nom] if nom else []) + [c.camp for c in capes]
-    ordre = sorted(territoris)
-    files_spec: list[Fila] = []
-    for codi in ordre[:MAX_FILES]:
-        fila: Fila = {camp_geo.camp: codi}
-        if nom is not None:
-            fila[nom.camp] = etiquetes.get(codi)
-        for c in capes:
-            fila[c.camp.camp] = c.originals.get(codi)
-        files_spec.append(fila)
+    return _Mapa(
+        nivell=nivell,
+        camp_geo=camp_geo,
+        nom=nom,
+        capes=capes,
+        etiquetes=etiquetes,
+        territoris=sorted(territoris),
+        mode=_mode(capes, nivell),
+        subtitol=subtitol,
+    )
+
+
+def _geos_del_resultat(resultat: Resultat) -> set[str]:
+    return {
+        c.camp
+        for c in resultat.columnes
+        if c.tipus == "codi_geo" or (c.camp.lower().startswith("codi_") and _nivell_per_nom(c.camp))
+    }
+
+
+def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -> _Mapa | None:
+    """Mapa con la columna de código y las medidas que propone el agente."""
+    columnes = {c.camp: c for c in resultat.columnes}
+    codi = columnes.get(camp_codi)
+    if codi is None or not resultat.files:
+        return None
+    nivell = _nivell_per_nom(codi.camp) or _nivell_per_valors(
+        [f.get(codi.camp) for f in resultat.files]
+    )
+    if nivell is None:
+        return None
+
+    files: list[tuple[str, Fila]] = []
+    for f in resultat.files:
+        normalitzat = normalitzar_codi(f.get(codi.camp), nivell)
+        if normalitzat is not None:
+            files.append((normalitzat, f))
+    # Se toleran filas sin código (totales), pero no un resultado mayoritariamente no territorial.
+    if len(files) * 2 < len(resultat.files):
+        return None
+
+    geos = _geos_del_resultat(resultat) | {codi.camp}
+    mesures = [
+        columnes[n]
+        for n in dict.fromkeys(camps_valor)
+        if n in columnes and n not in geos and columnes[n].tipus in _MESURES
+    ][:2]
+    return _muntar(resultat, codi, nivell, files, geos, mesures)
+
+
+# ---------------------------------------------------------------- API pública
+
+
+def construir_geo(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -> Geo | None:
+    """Bloque `geo` validado para 1–2 capas; None si el resultado no se puede pintar como mapa.
+
+    - `camp_codi`: columna con códigos Idescat (comarca o municipio; se normalizan con ceros).
+    - `camps_valor`: medidas numéricas propuestas (se usan las 2 primeras válidas). Con una
+      sola medida y 2 periodos en el resultado sale una capa por periodo (comparativa).
+    """
+    mapa = _mapa_proposat(resultat, camp_codi, camps_valor)
+    return mapa.geo() if mapa else None
+
+
+def spec_mapa(
+    resultat: Resultat,
+    camp_codi: str,
+    camps_valor: list[str],
+    titol: str = "",
+    motiu: str | None = None,
+    puntuacio: float = 0.9,
+) -> ChartSpec | None:
+    """`ChartSpec` de tipo `mapa` listo para el evento `resultat`; None si no es un mapa."""
+    mapa = _mapa_proposat(resultat, camp_codi, camps_valor)
+    return mapa.spec(titol, motiu, puntuacio) if mapa else None
+
+
+def puntuar_mapa(perfil: Perfil, resultat: Resultat, titol: str = "") -> ChartSpec | None:
+    """Spec de mapa si hay una columna `codi_geo` y una medida; si no, None (motor D14)."""
+    if not resultat.files:
+        return None
+    geo = _triar_geo(perfil, resultat)
+    if geo is None:
+        return None
+    camp_codi, nivell, codis = geo
+
+    geos = {c.camp for c, _ in _columnes_geo(perfil, resultat)}
+    mesures = [c for c in resultat.columnes if c.tipus in _MESURES and c.camp not in geos]
+    files = [(codis[i], f) for i, f in enumerate(resultat.files)]
+    mapa = _muntar(resultat, camp_codi, nivell, files, geos, mesures)
+    if mapa is None:
+        return None
 
     puntuacio = 0.8
-    if len(territoris) >= 10:
+    if len(mapa.territoris) >= 10:
         puntuacio += 0.1
-    if mode == "comparativa":
+    if mapa.mode == "comparativa":
         puntuacio += 0.05
-
-    return ChartSpec(
-        id="c_mapa",
-        tipus="mapa",
-        titol=titol,
-        subtitol=subtitol,
-        puntuacio=round(min(puntuacio, 1.0), 2),
-        motiu=f"{_MOTIUS[mode]} ({len(territoris)} {_TERRITORIS[nivell]})",
-        codificacio=Codificacio(x=nom or camp_geo, y=[c.camp for c in capes]),
-        opcions=OpcionsGrafic(mode_mapa=mode),
-        dades=Dades(columnes=columnes, files=files_spec),
-        geo=Geo(
-            nivell=nivell,
-            camp_codi=camp_geo.camp,
-            capes=[c.a_model() for c in capes],
-            etiquetes=etiquetes,
-        ),
-    )
+    return mapa.spec(titol, None, puntuacio)
