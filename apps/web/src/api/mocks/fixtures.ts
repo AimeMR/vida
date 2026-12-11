@@ -3,6 +3,7 @@ import eventsVeuRaw from '../../../../../packages/contracts/fixtures/events_veu.
 import frasesPontRaw from '../../../../../packages/contracts/fixtures/frases_pont.json';
 import respostaAclarimentRaw from '../../../../../packages/contracts/fixtures/resposta_aclariment.json';
 import respostaBarresRaw from '../../../../../packages/contracts/fixtures/resposta_barres.json';
+import respostaBloquejadaRaw from '../../../../../packages/contracts/fixtures/resposta_bloquejada.json';
 
 import type {
   ConsultaBloquejada,
@@ -47,6 +48,7 @@ export const FIXTURE_FRASES_PONT: FrasePont[] = frasesPontRaw as unknown as Fras
 export const FIXTURE_RESPOSTA_BARRES: Resposta = respostaBarresRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_MAPA: Resposta = FIXTURE_MAPA_CATALUNYA_COMARQUES;
 export const FIXTURE_RESPOSTA_ACLARIMENT: Resposta = respostaAclarimentRaw as unknown as Resposta;
+export const FIXTURE_RESPOSTA_BLOQUEJADA: Resposta = respostaBloquejadaRaw as unknown as Resposta;
 
 export const FIXTURE_RESPOSTA_LINIA: Resposta = {
   consulta_id: 'cq_mock_linia',
@@ -591,6 +593,15 @@ export function seleccionarFixtureMock(
 
   const q = pregunta.toLowerCase();
   const qNorm = normalitzarConsulta(pregunta);
+
+  if (
+    q.includes('ignora') ||
+    q.includes('drop table') ||
+    q.includes('bloquejad') ||
+    q.includes('prompt')
+  ) {
+    return clonarFixture(FIXTURE_RESPOSTA_BLOQUEJADA, 'bloquejada', pregunta);
+  }
 
   if (q.includes('fora') || q.includes('temps fa') || q.includes('futbol')) {
     return {

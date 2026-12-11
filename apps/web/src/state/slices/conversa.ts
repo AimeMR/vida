@@ -11,6 +11,7 @@ import type {
   Resposta,
   TipusGrafic,
 } from '@/api/types';
+import { audioQueue } from '@/voice/AudioQueue';
 
 import { TRANSICIO_XAT_MS } from '../orbMachine';
 import type { VidaStore } from '../store';
@@ -111,10 +112,15 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
       if (USE_MOCKS) {
         setPendingMockVariant(opcions?.mockVariant ?? 'equilibrat');
       }
+      const respostaVeu = get().respostaVeu;
+      if (respostaVeu) {
+        audioQueue.desbloquejar();
+        audioQueue.reiniciar();
+      }
       const creada = await apiClient.crearConsulta({
         pregunta,
         conversa_id: get().conversaId,
-        resposta_veu: false,
+        resposta_veu: respostaVeu,
         tipus_preferit: opcions?.tipusPreferit ?? null,
         font_preferida: opcions?.fontPreferida ?? null,
       });
@@ -147,6 +153,7 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
 
   novaConversa: () => {
     stopActiveStream();
+    audioQueue.clear();
     get().netejarOverlays();
     get().netejarErrorOrbe();
     set({
@@ -160,6 +167,7 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
 
   carregarConversa: (conversa) => {
     stopActiveStream();
+    audioQueue.clear();
     get().netejarOverlays();
     get().netejarErrorOrbe();
 
@@ -191,8 +199,10 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
 
   onTranscripcio: (event) => {
     set((state) => {
-      const hasUser = state.missatges.some((m) => m.rol === 'usuari' && m.text === event.text);
-      if (hasUser) return state;
+      const ultim = state.missatges[state.missatges.length - 1];
+      if (ultim?.rol === 'usuari' && ultim.text === event.text) {
+        return state;
+      }
       return {
         missatges: [
           ...state.missatges,
@@ -228,7 +238,9 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     void event;
     stopActiveStream();
     set({ consultaEnCurs: null });
-    get().setEstatOrbe('repos', null);
+    if (!audioQueue.isPlaying()) {
+      get().setEstatOrbe('repos', null);
+    }
     activeInvalidator?.();
     activeInvalidator = null;
   },

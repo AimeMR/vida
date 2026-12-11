@@ -6,14 +6,26 @@ export function Tooltip({
   content,
   children,
   className,
+  side = 'top',
+  align = 'center',
 }: {
-  content: string;
+  content: ReactNode;
   children: ReactNode;
   className?: string;
+  side?: 'top' | 'bottom';
+  align?: 'center' | 'start' | 'end';
 }) {
   const [visible, setVisible] = useState(false);
 
   if (!content) return <>{children}</>;
+
+  const sideClass = side === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2';
+  const alignClass =
+    align === 'start'
+      ? 'left-0'
+      : align === 'end'
+        ? 'right-0'
+        : 'left-1/2 -translate-x-1/2';
 
   return (
     <span
@@ -25,7 +37,13 @@ export function Tooltip({
     >
       {children}
       {visible ? (
-        <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-64 -translate-x-1/2 rounded-xl bg-[var(--text-primary)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--bg-surface)] shadow-md">
+        <span
+          className={cn(
+            'pointer-events-none absolute z-50 w-max max-w-64 rounded-xl bg-[var(--text-primary)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--bg-surface)] shadow-md',
+            sideClass,
+            alignClass,
+          )}
+        >
           {content}
         </span>
       ) : null}

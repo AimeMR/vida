@@ -9,6 +9,30 @@ export const TEXTOS_COMU = {
   placeholderPregunta: 'Escriu una pregunta sobre dades de Catalunya…',
   processantDefecte: 'Processant la consulta…',
   modeMocksBadge: 'Mode mostra',
+  modeMocksTooltip: 'Mode mostra local sense connexió a la API (VITE_USE_MOCKS=true)',
+
+  connexio: {
+    apiReal: 'API real',
+    apiFakes: 'API amb fakes',
+    degradat: 'Degradat',
+    senseConnexio: 'Sense connexió',
+    comprovant: 'Comprovant…',
+    senseConnexioTooltip: 'La API no respon a /api/v1/salut',
+    modelsTitol: 'Models Aina',
+    fakesTitol: 'Ports en fake',
+    estatModel: {
+      ok: 'ok',
+      degradat: 'degradat',
+      caigut: 'caigut',
+    },
+  },
+
+  veuToggle: {
+    activa: 'Veu activa',
+    silenciada: 'Veu silenciada',
+    tooltipActiva: 'Resposta per veu activada (fes clic per silenciar)',
+    tooltipSilenciada: 'Resposta per veu desactivada (fes clic per activar)',
+  },
 
   vizSelector: {
     automatic: 'Gràfic automàtic',
@@ -82,6 +106,9 @@ export const TEXTOS_COMU = {
     aclarimentTitol: 'Pots concretar la consulta?',
     foraAbastTitol: 'Fora de l’abast del catàleg',
     senseDadesTitol: 'Sense dades per a aquesta cerca',
+    bloquejadaTitol: 'Consulta bloquejada per seguretat',
+    bloquejadaDescripcio:
+      'La guarda de seguretat ha aturat aquesta petició. Pots provar alguna d’aquestes preguntes:',
     provaPreguntes: 'Pots provar alguna d’aquestes preguntes:',
   },
 
