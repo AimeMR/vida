@@ -64,9 +64,13 @@ MAX_MOSTRA_LLM = 20
 MAX_TORNS_HISTORIAL = 3
 PRESSUPOST_GLOBAL_S = 90.0
 
-# Umbrales de enrutamiento de Fase 2A (D56, calibrados con catdecide-1 real; afinado en G9).
+# Umbrales de enrutamiento de Fase 2A (D56, calibrados con catdecide-1 real; G10).
 LLINDAR_FORA_ABAST = 0.75
+LLINDAR_COBERTURA = 0.50
 LLINDAR_ACLARIMENT = 0.70
+
+_MESURES_MOSTRA = frozenset({"enter", "decimal", "percentatge"})
+_TEMPS_MOSTRA = frozenset({"any", "data"})
 
 TEXT_FORA_ABAST = (
     "Aquesta pregunta queda fora de les dades obertes que conec. "
@@ -93,6 +97,48 @@ def _id(prefix: str) -> str:
 
 def _ms(inici: float) -> int:
     return round((time.perf_counter() - inici) * 1000)
+
+
+def _seleccionar_mostra(resultat: Resultat) -> list[dict[str, str | int | float | bool | None]]:
+    """Prepara ≤ 20 filas ordenadas para Fase 4: extremos (top 12 + bottom 8) en rankings/mapas."""
+    files = resultat.files
+    if not files:
+        return []
+    camps = {c.camp for c in resultat.columnes}
+    es_piramide = "grup_edat" in camps and "sexe" in camps
+    es_temporal = any(c.tipus in _TEMPS_MOSTRA for c in resultat.columnes)
+    if es_piramide:
+        return files[:MAX_MOSTRA_LLM]
+    if es_temporal:
+        if len(files) <= MAX_MOSTRA_LLM:
+            return files
+        return files[:10] + files[-10:]
+
+    mesura = next((c for c in resultat.columnes if c.tipus in _MESURES_MOSTRA), None)
+    if mesura is None:
+        return files[:MAX_MOSTRA_LLM]
+
+    def _clau(f: dict[str, str | int | float | bool | None]) -> tuple[int, float]:
+        v = f.get(mesura.camp)
+        if isinstance(v, bool) or not isinstance(v, int | float):
+            return (1, 0.0)
+        return (0, -float(v))
+
+    ordenades = sorted(files, key=_clau)
+    if len(ordenades) <= MAX_MOSTRA_LLM:
+        return ordenades
+    return ordenades[:12] + ordenades[-8:]
+
+
+def _frases_cobertura() -> list[str]:
+    return [
+        (
+            "Tinc dades obertes de Catalunya sobre població municipal del 2009 al 2025, "
+            "piràmide d'edats, taxa d'atur del 2023 i 2024 i renda familiar disponible bruta "
+            "del 2010 al 2023."
+        ),
+        "Pots consultar dades per municipi, per comarca o de tot Catalunya.",
+    ]
 
 
 @dataclass
@@ -332,6 +378,23 @@ class RespondrePregunta:
         cobertura = self.cataleg.cobertura()
         triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
 
+        if triatge.intencio == "cobertura" and triatge.confianca >= LLINDAR_COBERTURA:
+            temps.llm = _ms(t_inici)
+            frases_cob = _frases_cobertura()
+            if p.resposta_veu:
+                await self._fase(p, "parlant")
+            return (
+                self._resposta(
+                    p,
+                    temps,
+                    estat="ok",
+                    text=cobertura,
+                    fonts=self.cataleg.fonts(),
+                ),
+                frases_cob,
+                None,
+            )
+
         if triatge.intencio == "fora_abast" and triatge.confianca >= LLINDAR_FORA_ABAST:
             temps.llm = _ms(t_inici)
             if p.resposta_veu:
@@ -432,7 +495,7 @@ class RespondrePregunta:
         # -------------------------------------------------------- Fase 4: Síntesis + Visualización
         await self._fase(p, "dibuixant")
         fets = calcular_fets(resultat)
-        mostra = resultat.files[:MAX_MOSTRA_LLM]
+        mostra = _seleccionar_mostra(resultat)
         sintesi = await self.llm.sintetitzar_resposta(
             pregunta=p.pregunta,
             sql=None if reutilitzat else sql_usada,

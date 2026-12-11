@@ -7,6 +7,7 @@ Barrera 2: `declarar_fora_cobertura` corta de inmediato; 0 filas admite como má
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 
 from vida.application.ports import (
@@ -15,7 +16,7 @@ from vida.application.ports import (
     ConsultaDadesPort,
     GuardaSQLPort,
 )
-from vida.domain.errors import ErrorVida, NoTrobat, SenseDades, SqlBloquejada
+from vida.domain.errors import ErrorConsulta, ErrorVida, NoTrobat, SenseDades, SqlBloquejada
 from vida.domain.models import (
     MissatgeAgent,
     NivellSQL,
@@ -44,6 +45,23 @@ _MOTIU_ZERO_FILES = (
 _MOTIU_SENSE_DADES_EXHAURIT = (
     "No s'ha pogut obtenir una consulta amb dades dins dels intents permesos."
 )
+_MOTIU_BLOQUEJADA_AGENT = (
+    "No he pogut consultar aquesta petició amb les taules de dades obertes disponibles. "
+    "Pots preguntar-me per població, piràmide d'edats, taxa d'atur o renda municipal de Catalunya."
+)
+_RE_AGREGACIO_RATIO_INVALIDA = re.compile(
+    r"\b(?:sum|avg)\s*\([^)]*\b(?:rfdb_per_habitant|taxa_atur|taxa_atur_2023|taxa_atur_2024|"
+    r"index_rfdb)\b",
+    re.IGNORECASE,
+)
+_MISSATGE_RATIO_INVALIDA = (
+    "Error metodològic: mai facis SUM() ni AVG() sobre una columna «per habitant», «taxa» o "
+    "«índex» (`rfdb_per_habitant`, `taxa_atur`, `index_rfdb`). Per agregar la renda per habitant "
+    "per comarques, pondera per població unint `renda_municipis r` i `poblacio_municipis p`: "
+    "`ROUND(SUM(r.rfdb_milers_eur) * 1000 / SUM(p.poblacio)) AS rfdb_per_habitant` "
+    "(`ON p.codi_municipi = r.codi_municipi AND p.periode = r.periode`). Corregeix-ho i crida "
+    "`executa_sql`."
+)
 
 
 def _formatar_taula(taula: TaulaCataleg) -> str:
@@ -56,6 +74,9 @@ def _formatar_taula(taula: TaulaCataleg) -> str:
     for c in taula.columnes:
         detall = ", ".join(x for x in (c.tipus, c.unitat, c.nivell) if x)
         linies.append(f"- {c.camp} ({detall}): {c.etiqueta}")
+    if taula.pistes:
+        linies.append("Com consultar-la:")
+        linies.extend(f"- {' '.join(p.split())}" for p in taula.pistes)
     if taula.exemples:
         linies.append("Exemples SQL:")
         linies.extend(f"- {ex}" for ex in taula.exemples[:2])
@@ -87,10 +108,53 @@ _TAULES_DADES = (
 )
 
 
-def _es_nomes_dim_territori(sql: str) -> bool:
-    """Detecta una consulta exploratoria solo sobre `dim_territori` (sin datos estadísticos)."""
+def _es_consulta_auxiliar(sql: str, resultat: Resultat) -> str | None:
+    """Detecta consultas exploratorias (`dim_territori` o `SELECT MAX(periode)`) sin datos."""
     sql_min = sql.lower()
-    return "dim_territori" in sql_min and not any(t in sql_min for t in _TAULES_DADES)
+    if "dim_territori" in sql_min and not any(t in sql_min for t in _TAULES_DADES):
+        return (
+            f"Resultat auxiliar sobre dim_territori:\n{_formatar_mostra_eina(resultat)}\n"
+            "Ara executa la consulta definitiva sobre la taula de dades amb `executa_sql`."
+        )
+    if (
+        resultat.files_totals == 1
+        and len(resultat.columnes) == 1
+        and "periode" in resultat.columnes[0].camp.lower()
+    ):
+        return (
+            f"Darrer període trobat:\n{_formatar_mostra_eina(resultat)}\n"
+            "Ara executa la consulta definitiva que respon la pregunta amb `executa_sql`."
+        )
+    return None
+
+
+def _atur_evolucio_incompleta(pregunta: str, sql: str, resultat: Resultat) -> bool:
+    """Si piden evolución anterior a 2023 sin mencionar atur y consultan `atur_municipis`."""
+    q = pregunta.lower()
+    if "atur" in q:
+        return False
+    if "atur_municipis" not in sql.lower() or resultat.files_totals > 2:
+        return False
+    return bool(re.search(r"\b20(?:0\d|1\d|2[0-2])\b", q))
+
+
+def _te_agregacio_ratio_invalida(sql: str) -> bool:
+    """Detecta `SUM(...)` o `AVG(...)` sobre ratios/tasas (`rfdb_per_habitant`, `taxa_atur`…)."""
+    return bool(_RE_AGREGACIO_RATIO_INVALIDA.search(sql))
+
+
+def _te_select_asterisc(sql: str) -> bool:
+    """Detecta `SELECT *` que suele indicar una consulta demasiado genérica sin agregación."""
+    return bool(re.search(r"\bselect\s+\*", sql, re.IGNORECASE))
+
+
+def _detall_error_sql(exc: ErrorVida) -> str:
+    """Devuelve el mensaje técnico de DuckDB o GuardaSQL para que el LLM pueda corregir la SQL."""
+    if isinstance(exc, ErrorConsulta):
+        return exc.detall
+    if isinstance(exc, SqlBloquejada):
+        return exc.motiu
+    return exc.missatge
 
 
 def _falta_periode_multiany(sql: str, resultat: Resultat) -> bool:
@@ -183,27 +247,39 @@ async def executar_agent_escalonat(
                             rol="user",
                             contingut=(
                                 f"La SQL directa `{sql_bruta}` ha estat bloquejada per seguretat: "
-                                f"{exc.missatge}. Genera un SELECT vàlid sobre les taules del "
+                                f"{exc.motiu}. Genera un SELECT vàlid sobre les taules del "
                                 "catàleg."
                             ),
                         )
                     )
                 except ErrorVida as exc:
-                    log.info(
-                        "[%s] A(nr) error DuckDB, escalant a P(r): %s", consulta_id, exc.missatge
-                    )
+                    detall = _detall_error_sql(exc)
+                    log.info("[%s] A(nr) error DuckDB, escalant: %s", consulta_id, detall)
                     missatges.append(
                         MissatgeAgent(
                             rol="user",
                             contingut=(
                                 f"La SQL directa `{sql_bruta}` ha donat error a DuckDB: "
-                                f"{exc.missatge}. Corregeix-la amb l'eina `executa_sql`."
+                                f"{detall}. Corregeix-la amb l'eina `executa_sql`."
                             ),
                         )
                     )
                 else:
                     ultima_sql = sql_validada.sql
-                    if resultat.files_totals > 0 and not _falta_periode_multiany(
+                    if _te_agregacio_ratio_invalida(sql_validada.sql):
+                        log.info(
+                            "[%s] A(nr) amb SUM/AVG sobre ràtio, escalant a A(r)",
+                            consulta_id,
+                        )
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="user",
+                                contingut=(
+                                    f"La SQL `{sql_validada.sql}`: {_MISSATGE_RATIO_INVALIDA}"
+                                ),
+                            )
+                        )
+                    elif resultat.files_totals > 0 and not _falta_periode_multiany(
                         sql_validada.sql, resultat
                     ):
                         return ResultatAgent(
@@ -214,9 +290,9 @@ async def executar_agent_escalonat(
                             model="alia-40b",
                             intents=intents,
                         )
-                    if resultat.files_totals > 0:
+                    elif resultat.files_totals > 0:
                         log.info(
-                            "[%s] A(nr) sobre taula multi-any sense `periode`, escalant a P(r)",
+                            "[%s] A(nr) sobre taula multi-any sense `periode`, escalant",
                             consulta_id,
                         )
                         missatges.append(
@@ -233,20 +309,21 @@ async def executar_agent_escalonat(
                         )
                     else:
                         ultim_resultat_buit = resultat
-                        log.info("[%s] A(nr) ha retornat 0 files, escalant a P(r)", consulta_id)
+                        log.info("[%s] A(nr) ha retornat 0 files, escalant", consulta_id)
                         missatges.append(
                             MissatgeAgent(
                                 rol="user",
                                 contingut=(
                                     f"La SQL directa `{sql_validada.sql}` ha retornat 0 files. "
                                     "Revisa els noms de columna (`comarca` vs `codi_comarca`), "
-                                    "accents (fes servir ILIKE) i el `periode`, i resol-ho amb "
-                                    "les eines."
+                                    "accents i el `periode`, i resol-ho amb les eines."
                                 ),
                             )
                         )
 
     # ------------------------------------------------------------ Niveles 1 y 2: P(r) → A(r)
+    # Si A(nr) falló en una pregunta de nivel trivial o vino directo de complexa, vamos a A(r)
+    # tras 1 fallo de P(r) para mantener latencias < 30 s (G10).
     nivell_actual: NivellSQL = "complexa" if nivell_inicial == "complexa" else "estandard"
     fallades_pr = 0
     torns = 0
@@ -267,9 +344,8 @@ async def executar_agent_escalonat(
             )
             if nivell_actual == "estandard":
                 fallades_pr += 1
-                if isinstance(exc, TimeoutError) or fallades_pr >= 2:
-                    log.info("[%s] Escalant de P(r) a A(r) per error/timeout", consulta_id)
-                    nivell_actual = "complexa"
+                log.info("[%s] Escalant de P(r) a A(r) per error/timeout", consulta_id)
+                nivell_actual = "complexa"
             continue
 
         ultim_model = pas.model
@@ -287,8 +363,7 @@ async def executar_agent_escalonat(
             intents += 1
             if nivell_actual == "estandard":
                 fallades_pr += 1
-                if fallades_pr >= 2:
-                    nivell_actual = "complexa"
+                nivell_actual = "complexa"
             if pas.text:
                 missatges.append(MissatgeAgent(rol="assistant", contingut=pas.text))
             missatges.append(
@@ -309,6 +384,24 @@ async def executar_agent_escalonat(
         for crida in pas.crides:
             if crida.nom == "declarar_fora_cobertura":
                 motiu = crida.arguments.get("motiu", "").strip() or _MOTIU_FORA_COBERTURA_DEFECTE
+                if (
+                    intents < MAX_INTENTS
+                    and "atur_municipis" in motiu.lower()
+                    and "atur" not in pregunta.lower()
+                ):
+                    intents += 1
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=(
+                                "L'usuari no ha demanat `atur_municipis`. Per a evolucions "
+                                "de població (2009–2025) fes servir `poblacio_municipis` i "
+                                "crida `executa_sql`."
+                            ),
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
                 return ResultatAgent(
                     estat="fora_cobertura",
                     resultat=None,
@@ -345,9 +438,37 @@ async def executar_agent_escalonat(
                         MissatgeAgent(
                             rol="tool",
                             contingut=(
-                                f"SQL bloquejada per seguretat: {exc.missatge}. "
+                                f"SQL bloquejada per seguretat: {exc.motiu}. "
                                 "Només s'admet una sentència SELECT sobre les taules del catàleg."
                             ),
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
+
+                if intents < MAX_INTENTS and _te_select_asterisc(sql_validada.sql):
+                    if nivell_actual == "estandard":
+                        fallades_pr += 1
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=(
+                                "Prohibit `SELECT *`. Selecciona explícitament les columnes "
+                                "necessàries i agrega per comarca (`GROUP BY codi_comarca, "
+                                "comarca`) si la pregunta és per comarques."
+                            ),
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
+
+                if intents < MAX_INTENTS and _te_agregacio_ratio_invalida(sql_validada.sql):
+                    if nivell_actual == "estandard":
+                        fallades_pr += 1
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=_MISSATGE_RATIO_INVALIDA,
                             crida_id=crida.id,
                         )
                     )
@@ -358,11 +479,13 @@ async def executar_agent_escalonat(
                 except ErrorVida as exc:
                     if nivell_actual == "estandard":
                         fallades_pr += 1
+                    detall = _detall_error_sql(exc)
+                    log.info("[%s] Error DuckDB (intent %d): %s", consulta_id, intents, detall)
                     missatges.append(
                         MissatgeAgent(
                             rol="tool",
                             contingut=(
-                                f"Error SQL a DuckDB: {exc.missatge}. "
+                                f"Error SQL a DuckDB: {detall}. "
                                 "Corregeix la consulta i torna a cridar `executa_sql`."
                             ),
                             crida_id=crida.id,
@@ -372,15 +495,27 @@ async def executar_agent_escalonat(
 
                 ultima_sql = sql_validada.sql
                 if resultat.files_totals > 0:
-                    if intents < MAX_INTENTS and _es_nomes_dim_territori(sql_validada.sql):
+                    msg_aux = (
+                        _es_consulta_auxiliar(sql_validada.sql, resultat)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_aux is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_aux, crida_id=crida.id)
+                        )
+                        continue
+                    if intents < MAX_INTENTS and _atur_evolucio_incompleta(
+                        pregunta, sql_validada.sql, resultat
+                    ):
                         missatges.append(
                             MissatgeAgent(
                                 rol="tool",
                                 contingut=(
-                                    f"Resultat de consulta auxiliar sobre dim_territori:\n"
-                                    f"{_formatar_mostra_eina(resultat)}\n"
-                                    "Ara executa la consulta definitiva sobre la taula de dades "
-                                    "corresponent amb `executa_sql`."
+                                    "`atur_municipis` només té dades de 2023 i 2024. Per a "
+                                    "l'evolució de diversos anys (2009–2025) consulta "
+                                    "`poblacio_municipis` (o `renda_municipis` si es demana "
+                                    "renda) i torna a cridar `executa_sql`."
                                 ),
                                 crida_id=crida.id,
                             )
@@ -440,12 +575,26 @@ async def executar_agent_escalonat(
                     )
                 )
 
-        if nivell_actual == "estandard" and fallades_pr >= 2:
-            log.info("[%s] 2 fallades a P(r), escalant a A(r)", consulta_id)
+        if nivell_actual == "estandard" and fallades_pr >= 1:
+            log.info("[%s] Fallada a P(r), escalant a A(r)", consulta_id)
             nivell_actual = "complexa"
 
+    # G10 (1): si todos los intentos SQL se bloquean, nunca mostrar error SQL_BLOQUEJADA al usuario;
+    # las SQL rechazadas ya quedan registradas en GuardaSQLPort.bloquejades().
     if ultima_bloquejada is not None and intents_bloquejats == intents_sql_provats:
-        raise ultima_bloquejada
+        log.warning(
+            "[%s] Totes les SQL bloquejades (%d); degradant a sense_dades",
+            consulta_id,
+            intents_bloquejats,
+        )
+        return ResultatAgent(
+            estat="sense_dades",
+            resultat=None,
+            sql=None,
+            motiu=_MOTIU_BLOQUEJADA_AGENT,
+            model=ultim_model,
+            intents=intents,
+        )
 
     return ResultatAgent(
         estat="sense_dades",

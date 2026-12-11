@@ -25,7 +25,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Orbe 3D con los 8 estados (E7–E9, P10) | ✅ 8 estados fundidos en el shader, latido con la voz y un solo contexto WebGL, con la barretina y los colores senyera de Jose integrados (PR #31). Falta medir los frames en el portátil de la demo (E9 🟡) |
 | Informe PDF (requisito mínimo, D52) | ✅ matplotlib (D61), cedido a Aimé. Probado de punta a punta con la API real: `POST /informes` → `llest` en 2 s → PDF. Falta verlo desde el botón de la card en el navegador |
 
-**Camino crítico:** G10 (fallos de la prueba real) y G11 (nivel territorial y mapa) → A12 (ensayo). A5b, G1–G6 y G9 ya están integrados. Todo lo demás puede seguir con fakes y mocks.
+**Camino crítico:** G11 (nivel territorial y mapa) → A12 (ensayo). A5b, G1–G6, G9 y G10 ya están integrados. Todo lo demás puede seguir con fakes y mocks.
 
 ### Prueba real de punta a punta (h 12,5)
 
@@ -78,11 +78,11 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 3. **A17 ✅ · informe PDF** (cedido por Gerard, D61): en `fase/i3-veu-informe`.
 4. **A18** · mapa según los datos: solo los niveles y ámbitos que traen datos, pista en `v_poblacio_any.yaml` y contrato `Geo.alternatiu` para que G11 pueda traer el otro nivel.
 5. **A19** (extra, tras el MVP) · datos de España (INE padrón y renta, SEPE paro).
-6. Repetir la batería de la prueba real tras G10 y antes de `i4`.
+6. Repetir la batería de la prueba real (G10 ya integrado) antes de `i4`.
 5. **A12** (h 18–22): ensayo general, plan B con fakes, prueba sin wifi y guion del pitch.
 
 **Gerard** (camino crítico)
-1. **G10** · fallos de la prueba real, por orden de impacto en la demo (detalle en §6).
+1. **G10 ✅** · fallos de la prueba real (en `fase/i3-veu-informe`). Falta repetir la batería con la API real.
 2. **G11** · coherencia de nivel territorial y mapa determinista (detalle en §6). Arregla la tabla de 1 fila con «Gràfic automàtic».
 3. G7–G8 cedidas a Aimé (D61): ya no son de Gerard.
 
@@ -97,7 +97,7 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 **Enric** (P10 hecho, PR #31)
 1. **Cerrar E9:** medir `vidaRendiment()` en el portátil de la demo (sin frames de más de 33 ms).
 2. **E12** · guarda SQL: rechazar `SELECT *` y los `LIMIT` cortos en preguntas por territorio (detalle en §7).
-3. Repetir la voz (E6) y el orbe con respuestas reales del pipeline cuando Gerard cierre G10: tres preguntas por voz seguidas.
+3. Repetir la voz (E6) y el orbe con respuestas reales del pipeline con G10 ya integrado: tres preguntas por voz seguidas.
 4. h 16–18: vigilar `main` mientras Aimé descansa.
 5. Extra: E10.
 
@@ -252,8 +252,8 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | G8 → A17 | 12.5–14 | P14-2/3 `/informes` + `InformeDialog`. **Cedida a Aimé (D61)**, ver A17 | — | — | — | — |
 | — | 14 | **Integración `i3`** | — | — | — | — |
 | G9 ✅ | 14–19 | P4-7 Afinado integral y batería general: probar preguntas libres variadas, follow-ups con/sin nueva SQL, casos `fora_abast` (Barrera 1) y `fora_cobertura`/0 filas (Barrera 2), umbrales de `catdecide-1`, tiempos reales y calidad de selección visual | `p04-ia/afinar` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) integrados | Batería general + controles de cobertura + follow-ups consistentes 3 veces seguidas sin hardcodeos |
-| G10 ⬜ | 12,5–16 | P4-8 Fallos de la prueba real (§0), por orden: **(1)** si todos los intentos SQL se bloquean, devolver `sense_dades`/`fora_cobertura` en vez de lanzar `SqlBloquejada` (hoy «Quines dades tens?» acaba en error visible); **(2)** preguntas sobre qué datos hay → explicación con `cobertura()` en Fase 2A, sin agente SQL; **(3)** agregación por comarca en `agent_sql.md`/`sql_trivial.md` con ejemplo (`GROUP BY codi_comarca, comarca` sobre `poblacio_municipis`, `renda_municipis`, `atur_municipis`) y `v_atur_comarques` con el año en la columna; **(4)** follow-up: pasar al agente la pregunta y la SQL anteriores para que «I a Lleida?» cambie solo el municipio; **(5)** pirámide: mantener `sexe` en el `GROUP BY`; **(6)** empezar con `alia-40b` cuando haya agregación, «per comarques», ranking o mapa, para no gastar 50–73 s; **(7)** comprobar que cada cifra de `text_resposta` está en `fets` o en la muestra | `p04-ia/proves-reals` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | A16 (Aimé) ayuda pero no bloquea | Las 14 preguntas de la prueba real de §0 bien 2 veces seguidas, cada una en < 30 s, sin hardcodeos (D56) |
-| G11 ⬜ | 14–17 | P4-9 Nivel territorial y mapa en cualquier pregunta: **(1)** `domain/granularitat.py` puro: `nivell_demanat(pregunta)` (comarca, municipi, província, total), `nivell_resultat(columnes, files)` (reutiliza la detección de `codi_*` de `fets.py`) y `coherent()`, que devuelve el motivo en catalán si no cuadran; **(2)** `passos/agent.py`: si no es coherente, un reintento con ese motivo como feedback; **(3)** `domain/visualitzacio.py`: con `codi_geo` y ≥ 3 territorios, siempre un `mapa` (principal si la pregunta es territorial o pide mapa y no nombra otro tipo; si no, primera alternativa); respetar el tipo que nombre la pregunta; 1 fila → `kpi`, nunca `taula` de 1 fila; **(4)** con `Geo.alternatiu` (A18), reescribir la SQL al otro nivel (comarca ↔ municipio, agregando según las `pistes`) en paralelo con la síntesis, pasarla por la guarda y adjuntarla solo si da ≥ 3 filas, con ≤ 10 s de presupuesto | `p04-ia/nivell-territorial` | `domain/granularitat.py`, `passos/agent.py`, `domain/visualitzacio.py`, `aina/prompts/` | (4) necesita el contrato de A18; (1)–(3) no | «Població / atur / renda per comarques» con «Gràfic automàtic» dan `mapa` de 43 comarcas, y el botón Municipis pinta datos |
+| G10 ✅ | 12,5–16 | P4-8 Fallos de la prueba real (§0), por orden: **(1)** si todos los intentos SQL se bloquean, devolver `sense_dades`/`fora_cobertura` en vez de lanzar `SqlBloquejada` (hoy «Quines dades tens?» acaba en error visible); **(2)** preguntas sobre qué datos hay → explicación con `cobertura()` en Fase 2A, sin agente SQL; **(3)** agregación por comarca en `agent_sql.md`/`sql_trivial.md` con ejemplo (`GROUP BY codi_comarca, comarca` sobre `poblacio_municipis`, `renda_municipis`, `atur_municipis`) y `v_atur_comarques` con el año en la columna; **(4)** follow-up: pasar al agente la pregunta y la SQL anteriores para que «I a Lleida?» cambie solo el municipio; **(5)** pirámide: mantener `sexe` en el `GROUP BY`; **(6)** empezar con `alia-40b` cuando haya agregación, «per comarques», ranking o mapa, para no gastar 50–73 s; **(7)** comprobar que cada cifra de `text_resposta` está en `fets` o en la muestra | `p04-ia/proves-reals` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | A16 (Aimé) ayuda pero no bloquea | Las 14 preguntas de la prueba real de §0 bien 2 veces seguidas, cada una en < 30 s, sin hardcodeos (D56) |
+| G11 ⬜ | 14–17 | P4-9 Nivel territorial y mapa en cualquier pregunta: **(1)** `domain/granularitat.py` puro: `nivell_demanat(pregunta)` (comarca, municipi, província, total), `nivell_resultat(columnes, files)` (reutiliza la detección de `codi_*` de `fets.py`) y `coherent()`, que devuelve el motivo en catalán si no cuadran; **(2)** `passos/agent.py`: si no es coherente, un reintento con ese motivo como feedback; **(3)** `domain/visualitzacio.py`: G10 ya rescata `kpi`/`mapa` cuando solo sobrevive `taula`; falta añadir el `mapa` también cuando sobreviven otros gráficos: con `codi_geo` y ≥ 3 territorios, siempre un `mapa` (principal si la pregunta es territorial o pide mapa y no nombra otro tipo; si no, primera alternativa) y respetar el tipo que nombre la pregunta; **(4)** con `Geo.alternatiu` (A18), reescribir la SQL al otro nivel (comarca ↔ municipio, agregando según las `pistes`) en paralelo con la síntesis, pasarla por la guarda y adjuntarla solo si da ≥ 3 filas, con ≤ 10 s de presupuesto | `p04-ia/nivell-territorial` | `domain/granularitat.py`, `passos/agent.py`, `domain/visualitzacio.py`, `aina/prompts/` | (4) necesita el contrato de A18; (1)–(3) no | «Població / atur / renda per comarques» con «Gràfic automàtic» dan `mapa` de 43 comarcas, y el botón Municipis pinta datos |
 | — | 19–21 | Descanso | — | — | — | — |
 
 ## 7. Enric · seguridad, voz completa y escena del orbe
