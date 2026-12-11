@@ -687,6 +687,30 @@ components:
         etiquetes:
           type: object
           additionalProperties: { type: string }
+        alternatiu:
+          description: |
+            El mismo indicador al otro nivel territorial (comarca ↔ municipio), calculado por el
+            backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
+            y no ofrece el selector de nivel.
+          oneOf:
+            - $ref: "#/components/schemas/GeoNivell"
+            - type: "null"
+
+    GeoNivell:
+      type: object
+      required: [nivell, camp_codi, capes]
+      description: Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`.
+      properties:
+        nivell: { type: string, enum: [comarca, municipi] }
+        camp_codi: { type: string }
+        capes:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: { $ref: "#/components/schemas/CapaGeo" }
+        etiquetes:
+          type: object
+          additionalProperties: { type: string }
 
     CapaGeo:
       type: object

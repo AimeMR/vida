@@ -526,6 +526,22 @@ export interface components {
             etiquetes?: {
                 [key: string]: string;
             };
+            /**
+             * @description El mismo indicador al otro nivel territorial (comarca ↔ municipio), calculado por el
+             *     backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
+             *     y no ofrece el selector de nivel.
+             */
+            alternatiu?: components["schemas"]["GeoNivell"] | null;
+        };
+        /** @description Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`. */
+        GeoNivell: {
+            /** @enum {string} */
+            nivell: "comarca" | "municipi";
+            camp_codi: string;
+            capes: components["schemas"]["CapaGeo"][];
+            etiquetes?: {
+                [key: string]: string;
+            };
         };
         CapaGeo: {
             camp_valor: string;
