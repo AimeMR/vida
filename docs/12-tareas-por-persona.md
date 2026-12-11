@@ -6,7 +6,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 
 ## 0. Estado y replanificación (11 dic, 22:00 · h 12)
 
-> Foto del momento en `fase/i2-text`. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **10 h** hasta el corte (h 22).
+> Foto del momento en `fase/i2-text` tras los PR #22–#26. `make check` en verde: contrato, ruff, formato, mypy, tsc y eslint. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **10 h** hasta el corte (h 22).
 
 ### Qué funciona hoy
 
@@ -19,47 +19,50 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Guarda SQL, guarda de la pregunta, ficheros temporales, `/seguretat/bloquejades` | ✅ |
 | STT (whisper), `POST /consultes/veu` y grabación con un toque en el orbe (vad-web) | ✅ probados con Aina real (transcribe en 1,2–1,6 s) |
 | TTS por frases (`/audio/{id}`, `Semaphore(2)`, fechas) y `AudioQueue` con `nivellAudio` | 🟡 TTS cerrado (PR #23); falta oír la cola en el navegador |
-| **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | 🟡 ya responde STT/TTS reales; `bootstrap.py` aún no pasa el `AsyncOpenAI` compartido a `AinaDecisio` |
-| **Pipeline agéntico** (catdecide 2A/2B, agente SQL escalonado, síntesis visual, orquestación de 90 s) | ✅ integrado en `fase/i2-text` (PR #22). Sin batería real todavía: la ejercita G9 |
+| **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | ✅ los 5 modelos comparten el `AsyncOpenAI` de `client.py` (PR #26). STT y TTS probados con Aina real |
+| **Pipeline agéntico** (catdecide 2A/2B, agente SQL escalonado, síntesis visual, orquestación de 90 s) | ✅ integrado (PR #22). Sin probar todavía con preguntas reales: es la entrada de G9 |
+| `estadistica.py` y `mostreig.py` (J7) | ⬜ esqueletos: `piramide`, `histograma` y `caixa` caen a `taula` |
 | Orbe 3D con los 8 estados (E7–E9) | ⬜ |
 | Informe PDF (requisito mínimo, D52) | ⬜ |
 
-**Camino crítico:** G9 (afinar el pipeline con la batería real) → A12 (ensayo). A5b y G1–G6 ya están. Todo lo demás puede seguir con fakes y mocks.
+**Camino crítico:** prueba real de punta a punta → G9 (afinar el pipeline) → A12 (ensayo). A5b y G1–G6 ya están. Todo lo demás puede seguir con fakes y mocks.
 
 ### Por qué están en amarillo 🟡
 
 | Tarea | Qué está hecho | Qué falta y por qué sigue a medias |
 | --- | --- | --- |
-| **A5b** (Aimé) | `AINA_BASE_URL` oficial del BSC y `AINA_API_KEY` con alias `HELMCODE_API_KEY` (PR #16). La clave funciona: STT y TTS reales probados. Gerard ya hizo `client.py` y `AinaDecisio` acepta un `client` compartido. | `bootstrap.py` (mío) sigue construyendo `AinaDecisio(settings.aina_base_url, clau)`. Falta cambiarlo a `AinaDecisio(client=client)`, una línea. |
 | **A14** (Aimé, extra) | `dades.csv`, `powerbi.pbids` en `http/export.py`, `PowerBiMenu.tsx` y Parquet. | El Excel de la conversación sigue oculto en `DownloadMenu` hasta que esté A14, y falta probar que Power BI conecta por URL. Es un extra: queda detrás del camino crítico. |
-| **J9** (Jose) | `VizSwitcher.tsx` cambia de gráfico y muestra `spec.motiu` en el tooltip. | Las alternativas y el `motiu` los debe devolver el agente (G5, `visualitzacio.py`, hoy esqueleto). Solo se ha comprobado con fixtures, no con propuestas reales. |
+| **J9** (Jose) | `VizSwitcher.tsx` cambia de gráfico y muestra `spec.motiu` en el tooltip. | `visualitzacio.py` ya devuelve el `motiu` de cada propuesta (PR #22), pero el switcher solo se ha probado con fixtures, no con respuestas reales del agente. |
 | **J12** (Jose, extra) | Los 9 `chartFactory/<tipus>.ts` restantes existen (`area`, `barres_agrupades`, `bombolla`, `caixa`, `dendrograma`, `dispersio`, `marimekko`, `pastis`, `treemap`). | «Hecho cuando» pide un fixture por tipo y en `packages/contracts/fixtures/` solo hay `resposta_barres` y `resposta_mapa_comparativa`. Se probaron con los simuladores de P7-4, no con fixtures ni con datos reales. |
 | **E6** (Enric) | `AudioQueue` con orden, frase perdida, `clear` y `nivellAudio`, probada en Node. | Falta oírla en un navegador real, y el interruptor de voz on/off: `respostaVeu` existe en `preferencies.ts` (Jose) pero nada lo cambia en la interfaz. |
 
-### Orden de trabajo hasta el MVP
+### Siguientes pasos de cada uno (h 12 → h 22)
+
+**Objetivo del equipo:** que una pregunta por voz llegue a una respuesta real, con gráfico y voz, antes de la integración `i4` (h 18). Lo que no sirva para eso espera.
 
 **Aimé**
-1. **A5b** 🟡 · conexión con Aina hecha y funcionando. Falta cambiar `bootstrap.py` para que `AinaDecisio` reciba el `AsyncOpenAI` compartido (ya lo acepta).
-2. **A5** ✅ · `cobertura()` (Fase 2A) y `esquema_complet()` (agente SQL, ~2k tokens) hechos, con bloque `cobertura` en los 8 YAML. Desbloquea G3 y G4.
-3. **A10** ✅ · `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None` y `spec_mapa(...)` (el `ChartSpec` de mapa entero, con `mode_mapa`) en `domain/geo.py`. Listo para G5.
-4. **Petición de Enric** ✅ · estado `bloquejada` en el contrato y `revisar_pregunta()` antes de catdecide en `respondre_pregunta.py`. Falta que Jose le dé título propio en la web (hoy cae en el de `sense_dades`).
-5. **Propuesta (a confirmar con Gerard):** Aimé asume el informe PDF (G7–G8). Si Gerard lo cede por escrito, se cambia el dueño en §1.
-6. **A12** · ensayo general de la demo (h 18–22). Sin guion del pitch en la documentación.
+1. **Primera prueba real de punta a punta** (`make dev`, sin fakes): 5–6 preguntas por texto (`dades`, `fora_abast`, follow-up, `bloquejada`, mapa). Lo que falle se pasa a Gerard: es la entrada de G9.
+2. **Cerrar la fase `i2`:** PR de `fase/i2-text` a `main` (necesita permiso) y abrir `fase/i3-veu-informe`.
+3. **Decidir con Gerard quién hace el informe PDF** (G7–G8, requisito mínimo D52). Si Gerard está en G9, que lo ceda por escrito y lo hace Aimé (se cambia el dueño en §1).
+4. **A12** (h 18–22): ensayo general, plan B con fakes, prueba sin wifi y guion del pitch.
 
 **Gerard** (camino crítico)
-1. **G1–G6 ✅ integradas** (PR #22): `client.py`, `decide.py`, `llm.py`, `agent.py`, `visualitzacio.py` y `respondre_pregunta.py` ya tienen código.
-2. **Ahora:** G7–G8 (informe PDF, requisito mínimo D52) o G9 (batería real y afinado). `estadistica.py` y `mostreig.py` de Jose siguen en esqueleto: hasta entonces `visualitzacio.py` no puede calcular `piramide`, `histograma` ni `caixa` y degrada a `taula`.
-3. **Recomendación:** G9 contra Aina real antes que G7–G8 si el ensayo falla; si no, el informe PDF primero.
+1. **G9 antes que el informe:** afinar con los fallos de la prueba real. Umbrales de `catdecide-1`, escalado del agente, `fora_cobertura`, 0 filas, follow-ups y tiempos (menos de 90 s). Sin hardcodeos (D56).
+2. **G7–G8 después**, salvo que se cedan a Aimé: `GenerarInforme`, PDF e `InformeDialog`.
+3. Avisar a Jose de qué tipos de gráfico propone más el agente, para priorizar los fixtures de J12.
 
 **Jose**
-1. **J7** ⬜ · `estadistica.py` y `mostreig.py` siguen en esqueleto (29 y 15 líneas). Los necesita G5 para `piramide`, `histograma`, `caixa` y LTTB.
-2. **J9** · `VizSwitcher` con el `motiu` del agente en el tooltip.
-3. **J10** · transición del orbe a la izquierda.
+1. **J7 cuanto antes:** `estadistica.py` (bins Freedman–Diaconis, cuartiles, pirámide) y `mostreig.py` (LTTB, `top_n` + «Altres»). Sin él, `piramide`, `histograma` y `caixa` caen a `taula` con datos reales.
+2. **Estado `bloquejada` en la web:** título y vista propios (puede reutilizar la de `fora_abast`). Hoy cae en la de `sense_dades`.
+3. **Peticiones de Enric:** interruptor de voz on/off (`respostaVeu` en `preferencies.ts`) y `onTranscripcio` comparando solo con el último mensaje del usuario.
+4. **J9** con respuestas reales y después **J10** (transición del orbe).
+5. Extras: J12 (un fixture por tipo) y J11 (deformación táctil).
 
-**Enric** (al día en voz; el orbe 3D está entero por hacer)
-1. **E3** ✅ y **E5** ✅ probadas con Aina real.
-2. **E4** ✅ cerrada (`Semaphore(2)` y fechas, PR #23). Cerrar **E6** 🟡 (oírla en el navegador).
-3. **E7–E9** orbe 3D, aún entero por hacer. Plan B: si no llega, la demo usa el orbe provisional de Jose.
+**Enric**
+1. **Cerrar E6:** oír la cola de audio en el navegador con respuestas reales.
+2. **E7 → E8 → E9:** `OrbScene` con los 8 estados, latido con `nivellAudio` y rendimiento. **Plan B:** si a la h 17 no está, la demo usa el orbe provisional de Jose y E7–E9 pasan a extra.
+3. h 16–18: vigilar `main` mientras Aimé descansa.
+4. Extra: E10 (frases puente y «Torna-ho a dir»).
 
 ## 1. Mapa de propiedad
 
@@ -153,7 +156,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | — | 3 | **Integración `i1`** (`fase/i1-esqueleto` → `main`; abre `fase/i2-text`) | — | — | — | Demo de 1 min |
 | A4 ✅ | 3–5 | P3-1 Ingesta con Polars + `dim_territori` + vistas `v_*` + catálogo YAML | `p03-datos/ingesta` | `data/`, `cli/`, `ingerir_dataset.py` | — | `make ingest` crea `vida.duckdb` |
 | A5 ✅ | 5–6 | P3-3 `ConsultaDadesPort` + `CatalegPort` (`cobertura()`, `esquema_complet()`) + bloque `cobertura` en `data/catalog/*.yaml` + `/fonts` | `p03-datos/cataleg-consulta` | `data/catalog/*.yaml`, `outbound/duckdb/`, `fakes/cataleg.py`, `http/fonts.py` | — | `cobertura()` resume temas/años y `esquema_complet()` cabe en ≤ 4k tokens |
-| A5b 🟡 | 6 | **Soporte D57 para Gerard:** `settings.py` (`AINA_BASE_URL` oficial BSC + `AINA_API_KEY` con alias `HELMCODE_API_KEY`) y `bootstrap.py` (inyectar `AsyncOpenAI` compartido a `AinaDecisio`) | `p01-api/bsc-config` | `settings.py`, `bootstrap.py`, `apps/api/.env.example` | — | `AinaDecisio` recibe el cliente OpenAI y apunta a `hackathon-api.applied-intelligence.bsc.es/v1` |
+| A5b ✅ | 6 | **Soporte D57 para Gerard:** `settings.py` (`AINA_BASE_URL` oficial BSC + `AINA_API_KEY` con alias `HELMCODE_API_KEY`) y `bootstrap.py` (inyectar `AsyncOpenAI` compartido a `AinaDecisio`) | `p01-api/bsc-config` | `settings.py`, `bootstrap.py`, `apps/api/.env.example` | — | `AinaDecisio` recibe el cliente OpenAI y apunta a `hackathon-api.applied-intelligence.bsc.es/v1` |
 | A6 ✅ | 6–8 | P5-1 `RespondrePregunta` base (texto) | `p05-orquestacio/respondre-text` | `respondre_pregunta.py` | Agente (Gerard): fake de `passos/agent.py` | Evento `resultat` base (Gerard lo adapta en G6 al pipeline 2A/2B) |
 | A7 ✅ | 8–9 | P5-2/3 `fets`, Parquet del resultado (`converses.resultat()`), guardado SQLite | `p05-orquestacio/fets-converses` | `domain/fets.py`, `outbound/converses/` | `FitxersPort` (Enric) o su fake | Respuesta y `Resultat` Parquet guardados y recuperables para follow-up |
 | — | 9 | **Integración `i2`** (abre `fase/i3-veu-informe`) | — | — | — | Texto de punta a punta con pipeline 2A/2B + cobertura BD |
