@@ -1,0 +1,26 @@
+{
+  "consulta_id": "cq_0044",
+  "conversa_id": "cv_01",
+  "estat": "aclariment",
+  "pregunta": "Quanta gent hi ha?",
+  "text_resposta": "Vols saber la població de quin territori?",
+  "audio_url": null,
+  "consulta": null,
+  "visualitzacio": null,
+  "taula": null,
+  "fonts": [],
+  "aclariment": {
+    "pregunta": "Vols saber la població de quin territori?",
+    "opcions": [
+      "Tot Catalunya",
+      "Una comarca",
+      "Un municipi"
+    ]
+  },
+  "guio": null,
+  "informe_id": null,
+  "temps_ms": {
+    "llm": 600
+  },
+  "creada": "2026-12-11T10:15:00Z"
+}

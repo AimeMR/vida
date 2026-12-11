@@ -1,0 +1,54 @@
+# VIDA · Documentación
+
+Documentación única del proyecto. Las reglas para personas e IA están en `/AGENTS.md`.
+
+**Orden de autoridad si algo no cuadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > el resto de `docs/`.
+
+| Doc | Para qué | Quién lo lee sí o sí |
+| --- | --- | --- |
+| [01 · Visión y alcance](01-vision-y-alcance.md) | Qué hace la v1 (Must/Should/Could/Won't) y qué queda fuera | Todos |
+| [02 · Arquitectura](02-arquitectura.md) | Diagramas: contexto, hexagonal, capas del frontend, secuencia, orbe, persistencia | Todos |
+| [03 · Backend](03-backend.md) | Capas, 11 puertos, casos de uso, dominio, carpetas, dependencias, `.env` | Gerard, Aimé, Enric (guarda y ficheros) |
+| [04 · Frontend](04-frontend.md) | Capas, Zustand vs TanStack Query, stack, carpetas, recorrido, `.env` | Jose, Enric |
+| [05 · Contrato API](05-contrato-api.md) | Endpoints, SSE, `Resposta`, errores, cómo cambiar el contrato | Todos |
+| [06 · Visualización](06-visualizacion.md) | Motor de reglas, catálogo de 16 tipos, mapas y modos | Aimé, Jose, Enric |
+| [07 · Datos e ingesta](07-datos-e-ingesta.md) | Fuentes, pipeline, catálogo YAML, preguntas estrella | Aimé |
+| [08 · IA y agente](08-ia-y-agente.md) | Modelos Aina, flujo, agente, prompts, voz | Gerard, Aimé |
+| [09 · Seguridad](09-seguridad.md) | Guarda SQL y resto de medidas; demo para el pitch | Enric, Aimé |
+| [10 · Flujo de trabajo](10-flujo-de-trabajo.md) | IA y editores, ramas por fase, make | Todos |
+| [11 · Plan de implementación](11-plan-de-implementacion.md) | 16 partes, corte del MVP, fases e integraciones | Todos |
+| [12 · Tareas por persona](12-tareas-por-persona.md) | **Propiedad de ficheros** y tareas de cada uno, en orden | Todos |
+| [13 · Referencia de la API de Aina](13-referencia-api-aina.md) | Endpoints, parámetros y ejemplos de los 6 modelos | Gerard, Enric |
+| [Decisiones](decisiones.md) | D01–D55 y pendientes | Todos |
+
+## Esquema en una imagen
+
+```mermaid
+flowchart LR
+    subgraph WEB["apps/web · React 19"]
+      direction TB
+      PRES["Presentación<br/>shadcn · ECharts · MapLibre · TanStack Table"]
+      ORB["Orbe three.js"]
+      STATE["Estado<br/>Zustand · TanStack Query"]
+      SERV["Servicios<br/>openapi-fetch · EventSource · vad-web"]
+      PRES --> STATE
+      ORB --> STATE
+      STATE --> SERV
+    end
+
+    CONTRACT[["packages/contracts<br/>openapi.yaml + fixtures"]]
+
+    subgraph API["apps/api · FastAPI hexagonal"]
+      direction TB
+      IN["Entrada<br/>REST + SSE · CLI"]
+      APP["Aplicación<br/>casos de uso · 11 puertos"]
+      DOM["Dominio<br/>ChartSpec · estadística · LTTB · fets"]
+      OUT["Salida<br/>Aina · DuckDB · sqlglot · export · PDF · SQLite · ficheros"]
+      IN --> APP --> DOM
+      OUT -. implementa .-> APP
+    end
+
+    SERV <-->|"POST 202 + SSE"| IN
+    CONTRACT -. tipos generados .-> SERV
+    CONTRACT -. modelos pydantic .-> IN
+```

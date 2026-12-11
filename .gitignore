@@ -1,0 +1,29 @@
+# secretos
+.env
+.env.local
+**/.env
+!**/.env.example
+.claude/settings.local.json
+# datos generados
+data/raw/
+data/*.duckdb
+data/*.duckdb.wal
+data/*.sqlite
+# pruebas sueltas contra Aina
+apps/api/scratch/
+# python
+__pycache__/
+.venv/
+.mypy_cache/
+.ruff_cache/
+# web
+node_modules/
+dist/
+# sistema
+.DS_Store
+# configuración de Claude Code (agentes y comandos): descomenta para no subirla
+.claude/
+CLAUDE.md
+apps/api/CLAUDE.md
+apps/web/CLAUDE.md
+packages/contracts/CLAUDE.md

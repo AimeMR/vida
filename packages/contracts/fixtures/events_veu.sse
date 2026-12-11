@@ -1,0 +1,27 @@
+event: transcripcio
+data: {"text": "Quins són els municipis més poblats del Vallès Occidental?"}
+
+event: estat
+data: {"estat": "pensant", "missatge": "Cuinant…"}
+
+event: estat
+data: {"estat": "consultant", "missatge": "Consultant l'Idescat…"}
+
+event: estat
+data: {"estat": "dibuixant", "missatge": null}
+
+event: estat
+data: {"estat": "parlant", "missatge": null}
+
+event: audio
+data: {"ordre": 1, "text": "Terrassa i Sabadell encapçalen la llista.", "audio_url": "/api/v1/audio/au_0042_1"}
+
+event: resultat
+data: {"consulta_id": "cq_0042", "conversa_id": "cv_01", "estat": "ok", "pregunta": "Quins són els municipis més poblats del Vallès Occidental?", "text_resposta": "**Terrassa** i **Sabadell** encapçalen la llista, amb més de 200.000 habitants cadascun.\n\n- Sant Cugat és el tercer\n- Ripollet és el més petit dels sis", "audio_url": "/api/v1/audio/au_0042", "consulta": {"sql": "SELECT municipi, poblacio\nFROM poblacio_municipis\nWHERE comarca = 'Vallès Occidental'\nORDER BY poblacio DESC\nLIMIT 6", "explicacio": "He agafat els municipis del Vallès Occidental, els he ordenat per població de més a menys i m'he quedat amb els sis primers.", "origen_explicacio": "llm"}, "visualitzacio": {"principal": {"id": "c1", "tipus": "barres", "titol": "Municipis més poblats del Vallès Occidental", "subtitol": "Dades de mostra (fixture)", "puntuacio": 0.92, "motiu": "6 categories i una mesura: barres ordenades", "codificacio": {"x": {"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, "y": [{"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "serie": null, "mida": null, "jerarquia": []}, "opcions": {"orientacio": "horitzontal", "apilat": false, "ordre": "desc", "mode_mapa": null}, "dades": {"columnes": [{"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, {"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "files": [{"municipi": "Terrassa", "poblacio": 225000}, {"municipi": "Sabadell", "poblacio": 218000}, {"municipi": "Sant Cugat del Vallès", "poblacio": 95000}, {"municipi": "Rubí", "poblacio": 79000}, {"municipi": "Cerdanyola del Vallès", "poblacio": 58000}, {"municipi": "Ripollet", "poblacio": 39000}]}, "geo": null, "mostreig": null}, "alternatives": [{"id": "c2", "tipus": "pastis", "titol": "Municipis més poblats del Vallès Occidental", "subtitol": "Dades de mostra (fixture)", "puntuacio": 0.61, "motiu": "Poques categories: es pot veure com a parts d'un total", "codificacio": {"x": {"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, "y": [{"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "serie": null, "mida": null, "jerarquia": []}, "opcions": {"ordre": "desc"}, "dades": {"columnes": [{"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, {"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "files": [{"municipi": "Terrassa", "poblacio": 225000}, {"municipi": "Sabadell", "poblacio": 218000}, {"municipi": "Sant Cugat del Vallès", "poblacio": 95000}, {"municipi": "Rubí", "poblacio": 79000}, {"municipi": "Cerdanyola del Vallès", "poblacio": 58000}, {"municipi": "Ripollet", "poblacio": 39000}]}, "geo": null, "mostreig": null}, {"id": "c3", "tipus": "treemap", "titol": "Municipis més poblats del Vallès Occidental", "subtitol": "Dades de mostra (fixture)", "puntuacio": 0.55, "motiu": "Proporcions relatives entre categories", "codificacio": {"x": {"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, "y": [{"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "serie": null, "mida": null, "jerarquia": []}, "opcions": {"ordre": "desc"}, "dades": {"columnes": [{"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, {"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "files": [{"municipi": "Terrassa", "poblacio": 225000}, {"municipi": "Sabadell", "poblacio": 218000}, {"municipi": "Sant Cugat del Vallès", "poblacio": 95000}, {"municipi": "Rubí", "poblacio": 79000}, {"municipi": "Cerdanyola del Vallès", "poblacio": 58000}, {"municipi": "Ripollet", "poblacio": 39000}]}, "geo": null, "mostreig": null}]}, "taula": {"columnes": [{"camp": "municipi", "etiqueta": "Municipi", "tipus": "text", "unitat": null}, {"camp": "poblacio", "etiqueta": "Població", "tipus": "enter", "unitat": "habitants"}], "files": [{"municipi": "Terrassa", "poblacio": 225000}, {"municipi": "Sabadell", "poblacio": 218000}, {"municipi": "Sant Cugat del Vallès", "poblacio": 95000}, {"municipi": "Rubí", "poblacio": 79000}, {"municipi": "Cerdanyola del Vallès", "poblacio": 58000}, {"municipi": "Ripollet", "poblacio": 39000}], "files_totals": 6, "truncada": false}, "fonts": [{"id": "idescat_padro", "nom": "Idescat · Padró municipal d'habitants", "url": "https://www.idescat.cat/", "data_actualitzacio": "2025-01-01", "taules": ["poblacio_municipis"]}], "aclariment": null, "guio": null, "informe_id": null, "temps_ms": {"stt": 820, "llm": 2100, "sql": 12, "grafic": 4, "tts": 900}, "creada": "2026-12-11T10:15:00Z"}
+
+event: audio
+data: {"ordre": 2, "text": "Totes dues superen els dos-cents mil habitants.", "audio_url": "/api/v1/audio/au_0042_2"}
+
+event: fi
+data: {"consulta_id": "cq_0042"}
+

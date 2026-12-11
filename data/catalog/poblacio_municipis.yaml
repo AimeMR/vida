@@ -1,0 +1,18 @@
+# Ejemplo de entrada del catálogo (ver docs/07-datos-e-ingesta.md). Textos en catalán: los lee el agente.
+taula: poblacio_municipis
+descripcio: Població empadronada per municipi i any.
+font:
+  id: idescat_padro
+  nom: "Idescat · Padró municipal d'habitants"
+  url: https://www.idescat.cat/
+  data_actualitzacio: 2025-01-01
+columnes:
+  - { camp: any, etiqueta: Any, tipus: any }
+  - { camp: codi_municipi, etiqueta: Codi municipi, tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
+  - { camp: comarca, etiqueta: Comarca, tipus: text }
+  - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: habitants }
+exemples:
+  - "Quins són els municipis més poblats del Vallès Occidental?"
+  - "Quanta gent viu a Girona?"

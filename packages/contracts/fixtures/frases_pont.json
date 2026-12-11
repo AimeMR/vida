@@ -1,0 +1,27 @@
+[
+  {
+    "n": 1,
+    "text": "Un moment, creuo les dades…",
+    "audio_url": "/api/v1/audio/pont/1"
+  },
+  {
+    "n": 2,
+    "text": "Deixa'm mirar-ho…",
+    "audio_url": "/api/v1/audio/pont/2"
+  },
+  {
+    "n": 3,
+    "text": "Ara ho consulto…",
+    "audio_url": "/api/v1/audio/pont/3"
+  },
+  {
+    "n": 4,
+    "text": "Estic preparant el gràfic…",
+    "audio_url": "/api/v1/audio/pont/4"
+  },
+  {
+    "n": 5,
+    "text": "Gairebé ho tinc…",
+    "audio_url": "/api/v1/audio/pont/5"
+  }
+]
