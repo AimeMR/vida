@@ -15,8 +15,8 @@ Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2
 | E6 · P9-4 | `AudioQueue` + `nivellAudio` | `p09-veu/cua-audio` | ✅ Hecha e integrada: escuchada en el navegador, dos frases en orden. Repetir con el LLM real de Gerard |
 | E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | ✅ Integrada (PR #31): fundido entre estados por pesos, ruido orgánico, normales de la superficie deformada, con la barretina y los colores de la senyera de Jose |
 | E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | ✅ Integrada (PR #31): escala en dB común para micro y altavoz (`voice/nivell.ts`); el micro solo cuenta con voz |
-| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | 🟡 Integrada (PR #31): un solo contexto WebGL (`orb/motorOrbe.ts`), vértices compartidos, detalle según tamaño, `pixelRatio` ≤ 2. Falta medir con `vidaRendiment()` en el portátil de la demo |
-| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | 🟡 En curso |
+| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ✅ Integrada (PR #31) y medida: 0 frames de más de 33 ms, mediana 4 ms, máximo 6 ms (`vidaRendiment()`) |
+| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | 🟡 Hecha: `/audio/pont` (5 frases generadas una vez con matxa, 4,1 s la 1.ª vez y caché después), `/audio/pont/{n}`, `/tts`; frase puente a 1,2 s y 9 s si la respuesta tarda; `tornarADir()`. Falta oírla en el navegador y el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
 
 **Verificación:**
@@ -135,7 +135,6 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 
 ## Siguientes pasos
 
-1. Cerrar E9: medir `vidaRendiment()` en el portátil de la demo.
-2. E10: frases puente al empezar a procesar + «Torna-ho a dir».
-3. Cuando Gerard cierre G10: tres preguntas por voz seguidas con respuestas reales.
-4. h 16–18: vigilar `main` mientras Aimé descansa.
+1. E10: oír la frase puente en el navegador; Jose pone el botón «Torna-ho a dir».
+2. Cuando Gerard cierre G10: tres preguntas por voz seguidas con respuestas reales.
+3. h 16–18: vigilar `main` mientras Aimé descansa.

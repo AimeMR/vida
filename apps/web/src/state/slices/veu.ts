@@ -1,10 +1,11 @@
 import type { StateCreator } from 'zustand';
 
+import { apiClient } from '@/api/client';
 import { subscribeConsultaEvents } from '@/api/sse';
-import type { EventAudio } from '@/api/types';
+import type { EventAudio, FrasePont, Resposta } from '@/api/types';
 import { TEXTOS_VEU } from '@/theme/textos/veu';
 import { audioQueue } from '@/voice/AudioQueue';
-import { enviarConsultaVeu } from '@/voice/enviarVeu';
+import { enviarConsultaVeu, sintetitzarText } from '@/voice/enviarVeu';
 import { aturarGravacio, estatGravadora, iniciarGravacio } from '@/voice/gravadora';
 
 import { TRANSICIO_XAT_MS } from '../orbMachine';
@@ -23,6 +24,8 @@ export interface VeuSlice {
   alternarGravacio: () => void;
   preguntarPerVeu: (audioBlob?: Blob) => Promise<void>;
   onAudio: (event: EventAudio) => void;
+  /** «Torna-ho a dir»: torna a fer sonar una resposta (per defecte, l'última). */
+  tornarADir: (consultaId?: string) => void;
 }
 
 let unsubscribeVeu: (() => void) | null = null;
@@ -33,15 +36,63 @@ let respostaPerVeu = false;
 // en `parlant` fins que la cua acaba.
 let fiRebut = true;
 
+// Frases pont (E10): si la resposta triga, en sona una a 1,2 s i una altra a 9 s.
+const PONT_RETARDS_MS = [1200, 9000];
+let frasesPont: FrasePont[] = [];
+let carregantPonts = false;
+let pontTimers: ReturnType<typeof setTimeout>[] = [];
+let darrerPont = -1;
+
+function carregarFrasesPont(): void {
+  if (frasesPont.length > 0 || carregantPonts) return;
+  carregantPonts = true;
+  apiClient
+    .llistarFrasesPont()
+    .then((llista) => {
+      frasesPont = llista;
+      audioQueue.precarregarPonts(llista.map((f) => f.audio_url));
+    })
+    .catch(() => {
+      // sense frases pont: l'app calla mentre pensa, com abans
+    })
+    .finally(() => {
+      carregantPonts = false;
+    });
+}
+
+function cancelarPonts(): void {
+  for (const t of pontTimers) clearTimeout(t);
+  pontTimers = [];
+}
+
+function programarPonts(): void {
+  cancelarPonts();
+  pontTimers = PONT_RETARDS_MS.map((ms) => setTimeout(sonarPont, ms));
+}
+
+function sonarPont(): void {
+  if (frasesPont.length === 0) return;
+  let i = Math.floor(Math.random() * frasesPont.length);
+  if (i === darrerPont && frasesPont.length > 1) i = (i + 1) % frasesPont.length;
+  darrerPont = i;
+  const frase = frasesPont[i];
+  if (frase) void audioQueue.reproduirPont(frase.audio_url);
+}
+
 function aturarStreamVeu(): void {
   unsubscribeVeu?.();
   unsubscribeVeu = null;
   if (transicioTimerVeu) clearTimeout(transicioTimerVeu);
   transicioTimerVeu = null;
+  cancelarPonts();
 }
 
 export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, get) => {
   audioQueue.onNivell((nivell) => get().setNivellAudio(nivell));
+  // Només en desenvolupament: provar «Torna-ho a dir» des de la consola fins que hi hagi botó.
+  if (import.meta.env.DEV) {
+    (window as unknown as Record<string, unknown>).vidaTornarADir = () => get().tornarADir();
+  }
   audioQueue.onEmpty(() => {
     if (fiRebut && get().estatOrbe === 'parlant') get().setEstatOrbe('repos', null);
   });
@@ -65,6 +116,8 @@ export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, g
 
       audioQueue.desbloquejar(); // som dins del toc: el navegador deixa crear l'àudio
       audioQueue.clear(); // si l'orbe parlava, calla per escoltar
+      cancelarPonts();
+      carregarFrasesPont(); // la 1a vegada: es baixen mentre l'usuari parla
       get().netejarErrorOrbe();
       set({
         estatGravacio: 'carregant',
@@ -141,6 +194,7 @@ export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, g
           conversaId: creada.conversa_id,
           consultaEnCurs: { consultaId: creada.consulta_id, pregunta: '' },
         });
+        programarPonts(); // es cancel·len quan arriba la primera frase de la resposta
 
         unsubscribeVeu = subscribeConsultaEvents(creada.consulta_id, creada.events_url, {
           onTranscripcio: (ev) => {
@@ -169,7 +223,10 @@ export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, g
           },
           onEstat: (ev) => get().onEstat(ev),
           onAudio: (ev) => get().onAudio(ev),
-          onResultat: (ev) => get().onResultat(ev),
+          onResultat: (ev) => {
+            cancelarPonts(); // la resposta ja és a la pantalla: cap frase pont més
+            get().onResultat(ev);
+          },
           onFi: (ev) => {
             fiRebut = true;
             respostaPerVeu = false; // tots els `audio` arriben abans de `fi`
@@ -186,6 +243,7 @@ export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, g
     },
 
     onAudio: (event) => {
+      cancelarPonts();
       if (!get().respostaVeu && !respostaPerVeu) return;
       audioQueue.enqueue({
         ordre: event.ordre,
@@ -195,6 +253,24 @@ export const createVeuSlice: StateCreator<VidaStore, [], [], VeuSlice> = (set, g
       if (get().estatOrbe !== 'parlant') {
         get().setEstatOrbe('parlant');
       }
+    },
+
+    tornarADir: (consultaId) => {
+      if (get().consultaEnCurs || estatGravadora() !== 'inactiva') return;
+      let resposta: Resposta | null = null;
+      for (const m of [...get().missatges].reverse()) {
+        if (m.rol !== 'assistent') continue;
+        if (!consultaId || m.resposta.consulta_id === consultaId) {
+          resposta = m.resposta;
+          break;
+        }
+      }
+      if (!resposta) return;
+
+      fiRebut = true; // quan la cua acabi, l'orbe torna a `repos`
+      // Amb veu: el MP3 sencer de la resposta. Sense veu: es sintetitza el text ara.
+      audioQueue.repetir(resposta.audio_url ?? sintetitzarText(resposta.text_resposta));
+      get().setEstatOrbe('parlant', null);
     },
   };
 };

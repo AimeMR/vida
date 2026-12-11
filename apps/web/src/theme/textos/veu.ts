@@ -14,4 +14,5 @@ export const TEXTOS_VEU = {
   errorGravacio: 'No he pogut gravar l’àudio. Torna-ho a provar.',
   senseVeu: 'No t’he sentit. Toca l’orbe i torna-ho a provar.',
   errorEnviament: 'No he pogut enviar l’àudio. Torna-ho a provar.',
+  tornarADir: 'Torna-ho a dir',
 } as const;
