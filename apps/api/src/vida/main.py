@@ -10,6 +10,7 @@ from vida.adapters.inbound.http import api_router
 from vida.adapters.inbound.http.errors import registrar_errors
 from vida.adapters.inbound.http.limit import crear_limit
 from vida.adapters.inbound.http.salut import EstatModel, EstatSistema
+from vida.bootstrap import construir
 from vida.settings import MODELS_PER_PORT, Settings, get_settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.limit_peticions = crear_limit(settings.rate_limit)
     app.state.salut = _estat_sistema(settings)
+    app.state.casos = construir(settings)
 
     app.add_middleware(
         CORSMiddleware,

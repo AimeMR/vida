@@ -30,6 +30,7 @@ MODELS_PER_PORT: dict[str, tuple[str, ...]] = {
 }
 
 _API_DIR = Path(__file__).resolve().parents[2]
+_REPO_DIR = _API_DIR.parents[1]
 
 
 class Settings(BaseSettings):
@@ -50,6 +51,7 @@ class Settings(BaseSettings):
     cors_origin: str = "http://localhost:5173"
     rate_limit: str = "30/minute"
     sql_timeout_s: float = 5
+    catalog_dir: Path = _REPO_DIR / "data" / "catalog"
 
     def ports_en_fake(self) -> list[str]:
         """Puertos que usan fake: todos con USE_FAKES, o los listados en FAKE_PORTS."""
