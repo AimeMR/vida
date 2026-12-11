@@ -1,7 +1,7 @@
 """Fake de AgentLLMPort: pide la SQL del fixture y redacta el texto del fixture (Gerard)."""
 
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
-from vida.domain.models import CridaEina, Fet, MissatgeAgent, PasAgent, Redaccio
+from vida.domain.models import Aclariment, CridaEina, Fet, MissatgeAgent, PasAgent, Redaccio
 
 
 class FakeLLM:
@@ -32,3 +32,8 @@ class FakeLLM:
 
     async def resumir(self, fets: list[Fet]) -> str:
         return "Resum de mostra generat pel fake (Dades de mostra)."
+
+    async def aclarir(self, pregunta: str, cataleg: str) -> Aclariment:
+        aclariment = resposta_fixture("resposta_aclariment.json").aclariment
+        assert aclariment is not None
+        return aclariment

@@ -8,7 +8,7 @@ usan los puertos y no salen por la API.
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 # ---------------------------------------------------------------- enums del contrato
 
@@ -198,6 +198,11 @@ class TempsMs(Model):
     sql: int | None = None
     grafic: int | None = None
     tts: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _sense_buits(self, handler: SerializerFunctionWrapHandler) -> dict[str, int]:
+        """El contrato no admite null: los tiempos que no se han medido no se envían."""
+        return {k: v for k, v in handler(self).items() if v is not None}
 
 
 class Resposta(Model):

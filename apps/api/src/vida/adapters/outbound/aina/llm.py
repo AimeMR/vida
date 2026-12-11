@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from openai import AsyncOpenAI
 
 from vida.domain.errors import NoImplementat
-from vida.domain.models import Fet, MissatgeAgent, PasAgent, Redaccio
+from vida.domain.models import Aclariment, Fet, MissatgeAgent, PasAgent, Redaccio
 
 
 @dataclass
@@ -25,4 +25,7 @@ class AinaLLM:
         raise NoImplementat
 
     async def resumir(self, fets: list[Fet]) -> str:
+        raise NoImplementat
+
+    async def aclarir(self, pregunta: str, cataleg: str) -> Aclariment:
         raise NoImplementat

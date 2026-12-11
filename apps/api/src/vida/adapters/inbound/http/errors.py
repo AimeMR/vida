@@ -8,6 +8,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from vida.adapters.inbound.http.limit import LimitPeticionsSuperat
 from vida.domain.errors import ErrorVida, NoImplementat
@@ -51,6 +52,22 @@ async def _validacio(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
+async def _http(request: Request, exc: Exception) -> JSONResponse:
+    """Errores que genera FastAPI/Starlette (ruta inexistente, cuerpo ilegible…)."""
+    assert isinstance(exc, StarletteHTTPException)
+    if exc.status_code == 404:
+        return error_json(404, "NO_TROBAT", "Aquesta adreça no existeix.")
+    if exc.status_code < 500:
+        return error_json(
+            exc.status_code,
+            "PETICIO_INVALIDA",
+            "La petició no és vàlida. Revisa les dades enviades.",
+        )
+    return error_json(
+        exc.status_code, "ERROR_INTERN", "Hi ha hagut un error intern. Torna-ho a provar."
+    )
+
+
 async def _limit_peticions(request: Request, exc: Exception) -> JSONResponse:
     return error_json(
         429,
@@ -67,5 +84,6 @@ async def _inesperat(request: Request, exc: Exception) -> JSONResponse:
 def registrar_errors(app: FastAPI) -> None:
     app.add_exception_handler(ErrorVida, _error_vida)
     app.add_exception_handler(RequestValidationError, _validacio)
+    app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(LimitPeticionsSuperat, _limit_peticions)
     app.add_exception_handler(Exception, _inesperat)

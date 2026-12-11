@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 from vida.domain.models import (
+    Aclariment,
     Comanda,
     ConsultaBloquejada,
     Conversa,
@@ -40,6 +41,10 @@ class AgentLLMPort(Protocol):
     async def redactar(self, fets: list[Fet], pregunta: str, sql: str) -> Redaccio: ...
 
     async def resumir(self, fets: list[Fet]) -> str: ...
+
+    async def aclarir(self, pregunta: str, cataleg: str) -> Aclariment:
+        """Una pregunta corta + 2–4 opciones (`aclariment.md`)."""
+        ...
 
 
 class TranscripcioPort(Protocol):
