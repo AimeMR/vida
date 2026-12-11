@@ -39,12 +39,12 @@ log = logging.getLogger(__name__)
 MODEL_ALIA = "alia-40b"
 MODEL_PRELUDE = "prelude-9b"
 
-TIMEOUT_SQL_DIRECTA_S = 30.0
-TIMEOUT_AGENT_SQL_S = 45.0
-TIMEOUT_SINTESI_S = 30.0
-TIMEOUT_AUXILIAR_S = 20.0
+TIMEOUT_SQL_DIRECTA_S = 15.0
+TIMEOUT_AGENT_SQL_S = 18.0
+TIMEOUT_SINTESI_S = 20.0
+TIMEOUT_AUXILIAR_S = 15.0
 MAX_CONTEXT_TOKENS = 32768
-MAX_TOKENS_RAONAMENT = 16384
+MAX_TOKENS_RAONAMENT = 4096
 MAX_MOSTRA_FILES = 20
 
 _CARPETA_PROMPTS = Path(__file__).resolve().parent / "prompts"
@@ -321,6 +321,168 @@ def _normalitzar_sintesi_crua(cru: str, titol_defecte: str) -> SintesiResposta:
     )
 
 
+_RE_RANG_ANYS_O_EDAT = re.compile(
+    r"\b(?:19\d{2}|20\d{2})\s*[-–—]\s*(?:19\d{2}|20\d{2})\b|"
+    r"\b\d{1,2}\s*[-–—]\s*\d{1,2}\s*(?:anys|a\.)?\b|"
+    r"\b\d{1,3}\s+anys\b",
+    re.IGNORECASE,
+)
+_RE_NOMBRE_TEXT = re.compile(
+    r"(?<![\w,])(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)(?!\w)"
+    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers))?",
+    re.IGNORECASE,
+)
+_PARAULES_AGREGAT = ("mitjana", "total", "catalunya", "conjunt", "diferència", "augment", "baixada")
+_ETIQUETES_GENERIQUES = frozenset({"homes", "dones", "home", "dona", "total", "catalunya"})
+
+
+def _parsejar_nombre_ca(raw: str) -> float | None:
+    net = raw.strip()
+    if "." in net and "," in net:
+        net = net.replace(".", "").replace(",", ".")
+    elif "," in net:
+        net = net.replace(",", ".")
+    elif re.fullmatch(r"-?\d{1,3}(?:\.\d{3})+", net):
+        net = net.replace(".", "")
+    try:
+        return float(net)
+    except ValueError:
+        return None
+
+
+def _coincideix_valor(valor: float, conjunt: set[float]) -> bool:
+    for v in conjunt:
+        tol = max(0.15, abs(v) * 0.006)
+        if abs(valor - v) <= tol or abs(abs(valor) - abs(v)) <= tol:
+            return True
+    return False
+
+
+def _extreure_valors_i_etiquetes(
+    fets: list[Fet], mostra: list[Fila]
+) -> tuple[set[float], set[float], dict[str, tuple[str, set[float]]]]:
+    """Devuelve (valores válidos, agregados globales, mapa etiqueta_norm -> (orig, vals))."""
+    tots: set[float] = set()
+    agregats: set[float] = set()
+    etiquetes: dict[str, tuple[str, set[float]]] = {}
+
+    def _afegir_etiqueta(orig: str, nums: set[float]) -> None:
+        clau = " ".join(orig.strip().lower().split())
+        if len(clau) < 3 or clau in _ETIQUETES_GENERIQUES or clau.isdigit():
+            return
+        if clau not in etiquetes:
+            etiquetes[clau] = (orig.strip(), set())
+        etiquetes[clau][1].update(nums)
+
+    for f in fets:
+        if isinstance(f.valor, bool) or not isinstance(f.valor, int | float):
+            continue
+        v = float(f.valor)
+        tots.add(v)
+        if f.clau.startswith(("mitjana:", "total:", "variacio", "files")):
+            agregats.add(v)
+        if f.etiqueta:
+            for part in f.etiqueta.split("·"):
+                _afegir_etiqueta(part, {v})
+
+    totals_piramide: dict[str, float] = {}
+    for fila in mostra:
+        nums_fila: set[float] = set()
+        for k, val in fila.items():
+            if k in ("periode", "any", "edat", "edat_inici_grup"):
+                continue
+            if not isinstance(val, bool) and isinstance(val, int | float):
+                nums_fila.add(float(val))
+        tots.update(nums_fila)
+        if "grup_edat" in fila and "sexe" in fila:
+            grup = str(fila.get("grup_edat") or "").strip()
+            pob = fila.get("poblacio")
+            if grup and not isinstance(pob, bool) and isinstance(pob, int | float):
+                totals_piramide[grup] = totals_piramide.get(grup, 0.0) + abs(float(pob))
+        for k, val in fila.items():
+            if k in ("codi_municipi", "codi_comarca", "codi_provincia", "sexe"):
+                continue
+            if isinstance(val, str) and val.strip():
+                _afegir_etiqueta(val, nums_fila)
+
+    for grup, total in totals_piramide.items():
+        tots.add(total)
+        _afegir_etiqueta(grup, {total})
+
+    return tots, agregats, etiquetes
+
+
+def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]) -> str | None:
+    """Verifica que las cifras de `text` existan y correspondan a la etiqueta mencionada."""
+    tots, agregats, etiquetes = _extreure_valors_i_etiquetes(fets, mostra)
+    if not tots:
+        return None
+
+    es_piramide = any("grup_edat" in fila and "sexe" in fila for fila in mostra)
+    clausules = [c.strip() for c in re.split(r"(?<=[.!?;\n])\s+", text) if c.strip()]
+    etiquetes_ordenades = sorted(etiquetes.items(), key=lambda kv: -len(kv[0]))
+
+    for clausula in clausules:
+        neta = _RE_RANG_ANYS_O_EDAT.sub(" ", clausula)
+        clausula_min = neta.lower()
+        noms_presents: list[tuple[str, set[float]]] = []
+        for clau, (orig, vals) in etiquetes_ordenades:
+            if re.search(rf"(?<!\w){re.escape(clau)}(?!\w)", clausula_min):
+                noms_presents.append((orig, vals))
+
+        es_frase_agregat = any(p in clausula_min for p in _PARAULES_AGREGAT)
+
+        for match in _RE_NOMBRE_TEXT.finditer(neta):
+            raw = match.group(1)
+            unitat = (match.group(2) or "").strip()
+            val = _parsejar_nombre_ca(raw)
+            if val is None:
+                continue
+            # Ignorar años (1900–2099) y conteos pequeños sin unidad (p. ej. "5 municipis").
+            if val.is_integer() and 1900 <= val <= 2099 and not unitat:
+                continue
+            if val.is_integer() and 0 <= val <= 50 and not unitat:
+                continue
+
+            if not _coincideix_valor(val, tots):
+                return f"La xifra {raw} no apareix ni a `fets` ni a `mostra`."
+
+            # En pirámides, si cita una cifra de un solo sexo sin mencionar homes/dones, avisar.
+            if (
+                es_piramide
+                and not any(w in clausula_min for w in ("home", "dona", "dones"))
+                and not _coincideix_valor(val, agregats)
+            ):
+                for fila in mostra:
+                    pob = fila.get("poblacio")
+                    if (
+                        not isinstance(pob, bool)
+                        and isinstance(pob, int | float)
+                        and _coincideix_valor(val, {float(pob)})
+                    ):
+                        return (
+                            f"La xifra {raw} a la piràmide correspon només a un sexe "
+                            f"({fila.get('sexe')}), no al total del grup {fila.get('grup_edat')}."
+                        )
+
+            # Si la cláusula nombra exactamente 1 etiqueta territorial y no es frase de agregado,
+            # verificar que la cifra pertenezca realmente a esa fila.
+            if len(noms_presents) == 1 and not es_frase_agregat:
+                orig, vals_etiqueta = noms_presents[0]
+                if (
+                    vals_etiqueta
+                    and not _coincideix_valor(val, vals_etiqueta)
+                    and not _coincideix_valor(val, agregats)
+                ):
+                    esperats = ", ".join(str(round(v, 2)) for v in sorted(vals_etiqueta)[:3])
+                    return (
+                        f"La xifra {raw} no correspon a «{orig}» "
+                        f"(valors reals d'aquesta fila: {esperats})."
+                    )
+
+    return None
+
+
 @dataclass
 class AinaLLM:
     client: AsyncOpenAI
@@ -502,14 +664,19 @@ class AinaLLM:
         )
 
         ultim_error: Exception | None = None
+        ultima_sintesi: SintesiResposta | None = None
         for intent in range(2):
             try:
                 cru = await self._cridar_alia_rapid(
-                    missatges, max_tokens=2048, timeout_s=TIMEOUT_SINTESI_S
+                    missatges, max_tokens=1024, timeout_s=TIMEOUT_SINTESI_S
                 )
                 sintesi = _normalitzar_sintesi_crua(cru, pregunta)
                 if not sintesi.text_resposta:
                     raise ValueError("`text_resposta` buit")
+                ultima_sintesi = sintesi
+                error_xifres = _verificar_xifres_i_etiquetes(sintesi.text_resposta, fets, mostra)
+                if error_xifres is not None:
+                    raise ValueError(f"Error de verificació numèrica: {error_xifres}")
                 if not sintesi.frases_veu:
                     sintesi = sintesi.model_copy(
                         update={"frases_veu": _frases_des_de_text(sintesi.text_resposta)}
@@ -517,7 +684,7 @@ class AinaLLM:
                 return sintesi
             except Exception as exc:
                 ultim_error = exc
-                log.warning("Fase 4 JSON invàlid (intent %d/2): %s", intent + 1, exc)
+                log.warning("Fase 4 validació/xifres fallida (intent %d/2): %s", intent + 1, exc)
                 if intent == 0:
                     missatges = cast(
                         list[ChatCompletionMessageParam],
@@ -526,15 +693,25 @@ class AinaLLM:
                             {
                                 "role": "user",
                                 "content": (
-                                    f"El JSON anterior ha fallat la validació: {exc}. "
-                                    "Corregeix-lo i retorna NOMÉS l'objecte JSON vàlid."
+                                    f"La resposta anterior té un error: {exc}. "
+                                    "Corregeix-la utilitzant exclusivament xifres i etiquetes "
+                                    "exactes de la mateixa fila de `fets`/`mostra`, i retorna "
+                                    "NOMÉS l'objecte JSON vàlid."
                                 ),
                             },
                         ],
                     )
 
         log.warning("Fase 4 fallback determinista des de fets: %s", ultim_error)
-        return _sintesi_fallback(fets)
+        fallback = _sintesi_fallback(fets)
+        if ultima_sintesi is not None and ultima_sintesi.visualitzacions:
+            return fallback.model_copy(
+                update={
+                    "explicacio": ultima_sintesi.explicacio,
+                    "visualitzacions": ultima_sintesi.visualitzacions,
+                }
+            )
+        return fallback
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
         prompt = (
