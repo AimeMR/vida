@@ -19,6 +19,7 @@ __pycache__/
 # web
 node_modules/
 dist/
+.vite/
 # sistema
 .DS_Store
 # configuración de Claude Code (agentes y comandos): descomenta para no subirla
