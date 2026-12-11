@@ -20,6 +20,7 @@ import sqlglot
 from sqlglot import exp
 
 from vida.adapters.outbound.sqlguard.bloquejades import RegistreBloquejades
+from vida.adapters.outbound.sqlguard.guarda_pregunta import Veredicte, revisar_pregunta
 from vida.domain.errors import SqlBloquejada
 from vida.domain.models import ConsultaBloquejada, SqlValidada
 
@@ -69,6 +70,20 @@ class GuardaSqlglot:
                 )
             )
             raise SqlBloquejada(b.motiu, sql, consulta_id) from None
+
+    def revisar_pregunta(self, text: str, consulta_id: str | None = None) -> Veredicte:
+        """Guarda de la pregunta (antes de catdecide). Si bloquea, la apunta en el registro."""
+        veredicte = revisar_pregunta(text)
+        if not veredicte.permesa:
+            self.registre.afegir(
+                ConsultaBloquejada(
+                    consulta_id=consulta_id or "",
+                    sql=f"[pregunta] {text[:300]}",
+                    motiu=f"{veredicte.categoria}: {veredicte.motiu}",
+                    data=datetime.now(UTC),
+                )
+            )
+        return veredicte
 
     def bloquejades(self) -> list[ConsultaBloquejada]:
         return self.registre.llistar()

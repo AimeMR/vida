@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from vida.adapters.outbound.sqlguard.guarda_pregunta import Veredicte
 from vida.domain.errors import SqlBloquejada
 from vida.domain.models import ConsultaBloquejada, SqlValidada
 
@@ -21,6 +22,10 @@ class FakeGuarda:
             )
         )
         raise SqlBloquejada(motiu, sql, consulta_id)
+
+    def revisar_pregunta(self, text: str, consulta_id: str | None = None) -> Veredicte:
+        """Fake: deja pasar todas las preguntas, en català."""
+        return Veredicte(permesa=True, idioma="ca")
 
     def bloquejades(self) -> list[ConsultaBloquejada]:
         return list(reversed(self._bloquejades))
