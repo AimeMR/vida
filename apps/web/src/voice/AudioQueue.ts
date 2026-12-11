@@ -6,6 +6,9 @@
 // - Un AnalyserNode dona el nivell de la veu (0–1) per fer bategar l'orbe.
 // - `desbloquejar()` s'ha de cridar des d'un gest de l'usuari (el toc a l'orbe): els
 //   navegadors no deixen sonar àudio si l'AudioContext no s'ha creat amb un gest.
+// - Frases pont (E10): `reproduirPont()` en fa sonar una mentre el pipeline treballa; si
+//   mentrestant arriba la resposta, la frase 1 espera que acabi (mai se solapen).
+// - «Torna-ho a dir» (E10): `repetir()` torna a fer sonar una resposta sencera.
 
 import { resolveApiUrl } from '@/api/client';
 
@@ -34,6 +37,9 @@ export class AudioQueue {
   private rafId = 0;
   private onEmptyCallback: (() => void) | null = null;
   private onNivellCallback: ((nivell: number) => void) | null = null;
+  // Frases pont: MP3 baixats per endavant i, un cop descodificats, a punt per sonar a l'acte.
+  private pontsBaixats = new Map<string, Promise<ArrayBuffer | null>>();
+  private pontsDescodificats = new Map<string, AudioBuffer>();
 
   /** Crear o reprendre l'AudioContext dins d'un gest de l'usuari. */
   desbloquejar(): void {
@@ -60,6 +66,57 @@ export class AudioQueue {
     this.desbloquejar();
     this.pendents.set(item.ordre, { item, buffer: this.carregar(item.audioUrl) });
     if (!this.ocupada) void this.reproduirSeguent();
+  }
+
+  /** Baixa les frases pont per endavant (es descodifiquen en sonar el primer cop). */
+  precarregarPonts(urls: string[]): void {
+    for (const url of urls) {
+      if (this.pontsBaixats.has(url)) continue;
+      this.pontsBaixats.set(
+        url,
+        fetch(resolveApiUrl(url))
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .catch(() => null),
+      );
+    }
+  }
+
+  /**
+   * Fa sonar una frase pont ara mateix, només si no sona res ni hi ha cap frase de la
+   * resposta esperant. Les frases que arribin mentrestant esperen que acabi.
+   */
+  async reproduirPont(url: string): Promise<void> {
+    if (this.ocupada || this.pendents.size > 0 || !this.ctx || !this.analyser) return;
+    this.ocupada = true;
+    const generacio = this.generacio;
+
+    let buffer = this.pontsDescodificats.get(url) ?? null;
+    if (!buffer) {
+      const baixat = this.pontsBaixats.get(url);
+      const dades = await (baixat ?? Promise.resolve(null));
+      // decodeAudioData buida l'ArrayBuffer: es descodifica una còpia i es desa el resultat.
+      buffer = dades ? await this.descodificar(dades.slice(0)) : null;
+      if (buffer) this.pontsDescodificats.set(url, buffer);
+    }
+
+    if (generacio !== this.generacio) return; // l'han aturat mentre es descodificava
+    if (!buffer || !this.ctx || !this.analyser) {
+      void this.reproduirSeguent(); // si ha arribat la resposta, que soni
+      return;
+    }
+    this.sonar(buffer, generacio);
+  }
+
+  /** «Torna-ho a dir»: atura el que soni i fa sonar la resposta sencera (URL o MP3). */
+  repetir(font: string | Promise<ArrayBuffer | null>): void {
+    this.desbloquejar();
+    this.reiniciar();
+    const buffer =
+      typeof font === 'string'
+        ? this.carregar(font)
+        : font.then((dades) => (dades ? this.descodificar(dades) : null));
+    this.pendents.set(1, { item: { ordre: 1, text: '', audioUrl: '' }, buffer });
+    void this.reproduirSeguent();
   }
 
   onEmpty(callback: () => void): void {
@@ -110,8 +167,17 @@ export class AudioQueue {
   private async carregar(url: string): Promise<AudioBuffer | null> {
     try {
       const resposta = await fetch(resolveApiUrl(url));
-      if (!resposta.ok || !this.ctx) return null;
-      return await this.ctx.decodeAudioData(await resposta.arrayBuffer());
+      if (!resposta.ok) return null;
+      return await this.descodificar(await resposta.arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+
+  private async descodificar(dades: ArrayBuffer): Promise<AudioBuffer | null> {
+    if (!this.ctx) return null;
+    try {
+      return await this.ctx.decodeAudioData(dades);
     } catch {
       return null;
     }
@@ -151,7 +217,12 @@ export class AudioQueue {
       void this.reproduirSeguent(); // frase que no s'ha pogut carregar: se salta
       return;
     }
+    this.sonar(buffer, generacio);
+  }
 
+  /** Fa sonar un buffer i, quan acaba, passa a la frase següent de la cua. */
+  private sonar(buffer: AudioBuffer, generacio: number): void {
+    if (!this.ctx || !this.analyser) return;
     const font = this.ctx.createBufferSource();
     font.buffer = buffer;
     font.connect(this.analyser);
