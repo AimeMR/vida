@@ -28,7 +28,7 @@ Se añade una fila por cada cambio; nunca se borra una fila (si una decisión ca
 | D20 | Legal | Licencia Apache-2.0 | Propuesta |
 | D21 | Export | Excel por respuesta y por conversación (tabla con nombre, hoja de consulta y fuentes, gráfico nativo); CSV y Parquet | Aceptada |
 | D22 | Power BI | Tres niveles: importar .xlsx/.parquet, conector Web a la URL CSV, fichero .pbids | Propuesta |
-| D23 | Informes | PDF en el servidor (Jinja2 → WeasyPrint, matplotlib) | Aceptada |
+| D23 | Informes | PDF en el servidor (Jinja2 → WeasyPrint, matplotlib) | Sustituida por D61 |
 | D24 | Informes | Los números los calcula el dominio; el LLM solo redacta el resumen | Aceptada |
 
 ## Stack
@@ -90,6 +90,7 @@ Resumen: ChartSpec principal + alternativas desde el backend; Tailwind + shadcn/
 | D58 | Visualización | **Selección de visualizaciones dirigida por el agente + ensamblado determinista en Python:** tras DuckDB, Python calcula esquema + `fets` + muestra (≤ 20 filas) —nunca la tabla cruda entera— y una sola llamada JSON a `alia-40b` rápido (`enable_thinking=False`) produce `text_resposta`, `explicacio`, `frases_veu` y `visualitzacions` (principal + 0–3 alternativas coherentes con `codificacio`, `opcions` y `motiu`). Python valida columnas y aplica solo cálculos exactos (`estadistica`, `mostreig`, `geo`), con fallback determinista a `taula` si falla el JSON | **Sustituye D14** (actualiza D26) | Permite que el agente elija las opciones de visualización coherentes con la pregunta y los datos sin perder exactitud matemática ni romper ECharts/MapLibre/Excel/PDF |
 | D59 | Alcance | **Generación de informes PDF solo manual desde el frontend:** se retira la intención `informe` del router de respuestas (`catdecide-1`) y la tarea de pedir informe por voz; este pipeline se centra exclusivamente en generar respuestas visualizables + voz para el frontend | Modifica D52 y flujo de `docs/08` | Reduce ramas del router y enfoca el pipeline agéntico en respuestas interactivas |
 | D60 | Equipo | **Gerard asume el desarrollo íntegro del nuevo pipeline agéntico:** `aina/{client,llm,decide}.py`, `aina/prompts/*`, `passos/agent.py`, el ensamblador/validador `domain/visualitzacio.py` y la adaptación de `application/respondre_pregunta.py` + firmas internas en `ports.py`/`models.py` (en coordinación con Aimé). Jose queda liberado de `perfil.py` y las reglas de puntuación (mantiene `estadistica.py`, `mostreig.py` y todo el frontend de gráficos) | Concreta D55 | Un único responsable de punta a punta para el rediseño del pipeline de modelos |
+| D61 | Informes | **El informe PDF se dibuja solo con matplotlib (`PdfPages`), sin WeasyPrint ni Jinja2, y pasa a Aimé:** portada con resumen y cifras clave, y una página por consulta con gráfico, tabla, consulta y fuentes. El resumen se compone con los textos ya redactados de cada respuesta, sin llamada nueva al LLM. Gerard cede G7–G8 (`generar_informe.py`, `outbound/informe/`, `http/informes.py` y el frontend del informe) | Sustituye D23 | WeasyPrint necesita GTK/Pango del sistema y en Windows falla (`libgobject-2.0-0`); matplotlib ya está instalado y funciona en el portátil de la demo. Gerard sigue en G10, el camino crítico |
 
 ## Pendientes
 

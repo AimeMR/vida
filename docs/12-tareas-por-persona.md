@@ -23,7 +23,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | **Pipeline agéntico** (catdecide 2A/2B, agente SQL escalonado, síntesis visual, orquestación de 90 s) y afinado G9 | 🟡 integrado (PR #22 y #28). La prueba real da 4 de 9 bien: ver «Prueba real de punta a punta» y la tarea **G10** |
 | `estadistica.py` y `mostreig.py` (J7) | ⬜ esqueletos: `piramide`, `histograma` y `caixa` caen a `taula` |
 | Orbe 3D con los 8 estados (E7–E9, P10) | ✅ 8 estados fundidos en el shader, latido con la voz y un solo contexto WebGL, con la barretina y los colores senyera de Jose integrados (PR #31). Falta medir los frames en el portátil de la demo (E9 🟡) |
-| Informe PDF (requisito mínimo, D52) | ⬜ |
+| Informe PDF (requisito mínimo, D52) | ✅ matplotlib (D61), cedido a Aimé. Probado de punta a punta con la API real: `POST /informes` → `llest` en 2 s → PDF. Falta verlo desde el botón de la card en el navegador |
 
 **Camino crítico:** G10 (fallos de la prueba real) → A12 (ensayo). A5b, G1–G6 y G9 ya están integrados. Todo lo demás puede seguir con fakes y mocks.
 
@@ -68,13 +68,13 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 **Aimé**
 1. **PR de `fase/i2-text` a `main`** (necesita permiso) y abrir `fase/i3-veu-informe`.
 2. **A16** · pistas de agregación en `data/catalog/*.yaml` (entran en `esquema_complet()`): «per comarques, agrupa per `codi_comarca, comarca`», y que `taxa_atur_2023`/`taxa_atur_2024` son el año. Ayuda a G10 sin tocar sus ficheros.
-3. **Decidir con Gerard quién hace el informe PDF** (G7–G8, requisito mínimo D52). Con G10 abierto, lo razonable es que lo ceda por escrito a Aimé (se cambia el dueño en §1).
+3. **A17 ✅ · informe PDF** (cedido por Gerard, D61): falta probarlo desde el botón de la card en el navegador con la API real.
 4. Repetir la batería de la prueba real tras G10 y antes de `i4`.
 5. **A12** (h 18–22): ensayo general, plan B con fakes, prueba sin wifi y guion del pitch.
 
 **Gerard** (camino crítico)
 1. **G10** · fallos de la prueba real, por orden de impacto en la demo (detalle en §6).
-2. **G7–G8** solo si no se ceden a Aimé.
+2. G7–G8 cedidas a Aimé (D61): ya no son de Gerard.
 
 **Jose**
 1. **J7 cuanto antes:** `estadistica.py` y `mostreig.py`. Sin él, `histograma` y `caixa` caen a `taula` con datos reales.
@@ -105,20 +105,20 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 | `application/respondre_pregunta.py` | Aimé / **Gerard (D60)** | Base implementada por Aimé; Gerard la adapta al pipeline definitivo (Fases 2A/2B, atajo follow-up vía `converses.resultat()`, paso de esquema + `fets` + muestra ≤ 20 filas a Fase 4, timeout 90 s, sin intención `informe`) |
 | `application/passos/agent.py` | Gerard | Agente SQL escalonado (`A(nr)` 1-shot → `P(r)` → `A(r)`), máx. 4 intentos, `GuardaSQL`, barrera 2 `fora_cobertura`, gestión de 0 filas (D56) |
 | `application/passos/veu.py` | Enric | `transcriure()` y `parlar()` (eventos `audio` con `asyncio.Semaphore(2)` para respetar 60 RPM / 20 concurrentes, D57) |
-| `application/generar_informe.py` | Gerard | Activado manualmente desde el frontend (D59) |
+| `application/generar_informe.py` | **Aimé (D61, cedido por Gerard)** | Activado manualmente desde el frontend (D59). Genera en segundo plano; el frontend sondea el estado |
 | `application/exportar_dades.py`, `gestionar_converses.py`, `ingerir_dataset.py` | Aimé | |
 | `adapters/inbound/http/__init__.py` | Aimé | Registra todos los routers desde P1 |
 | `adapters/inbound/http/{salut,consultes,converses,export,fonts,errors,limit,dependencies}.py` | Aimé | `POST /consultes/{id}/comandes` vive en `consultes.py` |
 | `adapters/inbound/http/veu.py` | Enric | `POST /consultes/veu` |
 | `adapters/inbound/http/audio.py` | Enric | `/audio/*`, `/tts` |
 | `adapters/inbound/http/seguretat.py` | Enric | |
-| `adapters/inbound/http/informes.py` | Gerard | |
+| `adapters/inbound/http/informes.py` | **Aimé (D61)** | |
 | `adapters/inbound/cli/` | Aimé | |
 | `adapters/outbound/aina/client.py`, `llm.py`, `decide.py`, `prompts/` | Gerard | `client.py` es el `AsyncOpenAI` compartido (también por `decide.py`, D57); `prompts/`: `sql_trivial.md`, `agent_sql.md`, `sintesi_visualitzacio.md`, `aclariment.md`, `resum_informe.md` |
 | `adapters/outbound/aina/stt.py`, `tts.py`, `normalitzador.py` | Enric | Importan `client.py`, no lo editan |
 | `adapters/outbound/duckdb/`, `export/`, `converses/` | Aimé | `cataleg.py` expone `cobertura()` y `esquema_complet()` leyendo el bloque `cobertura` de `data/catalog/*.yaml` |
 | `adapters/outbound/sqlguard/`, `fitxers/` | Enric | |
-| `adapters/outbound/informe/` | Gerard | |
+| `adapters/outbound/informe/` | **Aimé (D61)** | PDF con matplotlib (`pdf.py`, `grafics.py`), sin WeasyPrint |
 | `adapters/outbound/fakes/<puerto>.py` | El dueño del puerto | Gerard mantiene `fakes/llm.py` y `fakes/decide.py` alineados con las nuevas firmas |
 | `pyproject.toml`, `uv.lock` | Aimé | Todas las dependencias se instalan en P1 |
 
@@ -131,7 +131,7 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 | `src/answer/` (salvo `answer/map/`) | Jose | `chartFactory/index.ts` ya registra los 16 tipos desde P2 (los que faltan pintan `taula`) |
 | `src/answer/map/`, `public/geo/` | Aimé | Jose aportó los mapas de España y sus modos (PR #24, `p11-mapes/espanya-modes`) |
 | `src/export/DownloadMenu.tsx`, `src/export/PowerBiMenu.tsx`, `src/history/` | Aimé | Esqueletos creados por Jose en P2 |
-| `src/export/InformeDialog.tsx` | Gerard | Esqueleto creado por Jose en P2 |
+| `src/export/InformeDialog.tsx` | **Aimé (D61)** | Esqueleto creado por Jose en P2 |
 | `src/orb/OrbScene.tsx`, `src/orb/shaders/orb.vert.glsl`, `orb.frag.glsl` | Enric | `orb.vert.glsl` incluye `deformacio.glsl` |
 | `src/orb/useOrbTouch.ts`, `src/orb/shaders/deformacio.glsl` | Jose | Deformación táctil (D46). En P2 queda como función vacía |
 | `src/voice/` | Enric | |
@@ -140,14 +140,14 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 | `src/state/store.ts`, `src/state/orbMachine.ts` | Jose | 8 estados (D47) |
 | `src/state/slices/{conversa,artefactes,orbe,preferencies}.ts` | Jose | |
 | `src/state/slices/veu.ts` | Enric | `preguntarPerVeu`, `onAudio`, `nivellAudio`, voz on/off |
-| `src/state/slices/informe.ts` | Gerard | |
+| `src/state/slices/informe.ts` | **Aimé (D61)** | |
 | `src/state/queries/{converses,fonts,salut}.ts` | Aimé | TanStack Query |
-| `src/state/queries/informes.ts` | Gerard | |
+| `src/state/queries/informes.ts` | **Aimé (D61)** | |
 | `src/state/queries/pont.ts` | Enric | |
 | `src/theme/tokens.css`, `format.ts`, `textos/comu.ts`, `textos/suggeriments.ts` | Jose | |
 | `src/theme/textos/veu.ts` | Enric | |
 | `src/theme/textos/{export,historial,mapa}.ts` | Aimé | |
-| `src/theme/textos/informe.ts` | Gerard | |
+| `src/theme/textos/informe.ts` | **Aimé (D61)** | |
 
 ### Resto
 
@@ -199,6 +199,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A14 🟡 | Extra | Power BI: `dades.csv`, `.pbids`, `PowerBiMenu`; Excel de la conversación; Parquet | `p12-sortides/powerbi` | `outbound/export/`, `http/export.py`, `export/PowerBiMenu.tsx` | — | Power BI conecta por URL |
 | A15 ✅ | Extra | Mapas: calor y comparativa | `p11-mapes/comparativa` | `answer/map/` | — | Dos capas sincronizadas |
 | A16 ✅ | 12,5–13 | Pistas de agregación en el catálogo para el agente: bloque `pistes` en los 8 YAML (agrupar por comarca, renta por habitante ponderada, columnas de año de `v_atur_comarques`, pirámide con `sexe`, municipio por nombre exacto) y sección «Com consultar-la» en `esquema_complet()` | `p03-datos/pistes-cataleg` | `data/catalog/*.yaml`, `domain/models.py` (`TaulaCataleg.pistes`), `outbound/duckdb/cataleg.py` | — | `esquema_complet()` las incluye (~2,7k tokens, ≤ 4k) |
+| A17 ✅ | 13–14 | P14-1/2/3 Informe PDF (antes G7–G8, D61): `GenerarInforme` en segundo plano (`generant` → `llest`/`error`), PDF con matplotlib (portada con resumen y cifras clave; una página por consulta con gráfico, tabla, consulta y fuentes; paginación automática). El frontend (`InformeDialog`, slice, queries, textos) ya estaba | `p14-informe/pdf` | `generar_informe.py`, `outbound/informe/`, `http/informes.py`, frontend del informe | — | Descarga el PDF desde la card |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 
@@ -233,8 +234,8 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | G5 ✅ | 6.5–8 | P4-5 Fase 4 post-SQL + validador/ensamblador visual: `prompts/sintesi_visualitzacio.md`, `prompts/aclariment.md`, `llm.sintetitzar_resposta()` (1 llamada JSON `A(nr)` con esquema + `fets` + muestra ≤ 20 filas, 1 reintento + fallback determinista) y `domain/visualitzacio.py` (valida columnas/compatibilidad, llama a `estadistica.py`/`mostreig.py`/`geo.py`, fallback seguro a `taula`) | `p04-ia/sintesi-visualitzacio` | `aina/llm.py`, `aina/prompts/{sintesi_visualitzacio,aclariment}.md`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) — hasta entonces usa sus esqueletos + fallback `taula` | Devuelve JSON válido con visualizaciones coherentes y `ChartSpec`s validados; degrada a `taula` si falla |
 | G6 ✅ | 8–9.5 | P4-6 Adaptar `RespondrePregunta` al pipeline definitivo: cablear Fases 2A → 2B → 3 → 4 → 5, atajo de follow-up recuperando el `Resultat` previo vía `converses.resultat()`, envío de `frases_veu` (y mensajes cortos de estados especiales) al TTS en paralelo, presupuesto global de 90 s, sin intención `informe` | `p04-ia/orquestacio-pipeline` | `application/respondre_pregunta.py` | Coordinación con Aimé (D60) | Flujo completo por texto y follow-up pasando `make check` y entregando SSE `resultat` |
 | — | 9 | **Integración `i2`** | — | — | — | — |
-| G7 ⬜ | 9.5–12.5 | P14-1 `GenerarInforme` + PDF manual (Jinja2, WeasyPrint, matplotlib) + `resum_informe.md` (`alia-40b` rápido) | `p14-informe/pdf` | `generar_informe.py`, `outbound/informe/`, `aina/prompts/resum_informe.md` | Parquet de resultados (Aimé) o fixture | PDF con gráfico, hechos y resumen |
-| G8 ⬜ | 12.5–14 | P14-2/3 `/informes` + `InformeDialog` con sondeo (disparo manual desde la card, D59) | `p14-informe/endpoints-dialog` | `http/informes.py`, `export/InformeDialog.tsx`, `slices/informe.ts`, `queries/informes.ts`, `textos/informe.ts` | — | Descarga el PDF desde la card |
+| G7 → A17 | 9.5–12.5 | P14-1 `GenerarInforme` + PDF manual. **Cedida a Aimé (D61)**, ver A17 | — | — | — | — |
+| G8 → A17 | 12.5–14 | P14-2/3 `/informes` + `InformeDialog`. **Cedida a Aimé (D61)**, ver A17 | — | — | — | — |
 | — | 14 | **Integración `i3`** | — | — | — | — |
 | G9 ✅ | 14–19 | P4-7 Afinado integral y batería general: probar preguntas libres variadas, follow-ups con/sin nueva SQL, casos `fora_abast` (Barrera 1) y `fora_cobertura`/0 filas (Barrera 2), umbrales de `catdecide-1`, tiempos reales y calidad de selección visual | `p04-ia/afinar` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) integrados | Batería general + controles de cobertura + follow-ups consistentes 3 veces seguidas sin hardcodeos |
 | G10 ⬜ | 12,5–16 | P4-8 Fallos de la prueba real (§0), por orden: **(1)** si todos los intentos SQL se bloquean, devolver `sense_dades`/`fora_cobertura` en vez de lanzar `SqlBloquejada` (hoy «Quines dades tens?» acaba en error visible); **(2)** preguntas sobre qué datos hay → explicación con `cobertura()` en Fase 2A, sin agente SQL; **(3)** agregación por comarca en `agent_sql.md`/`sql_trivial.md` con ejemplo (`GROUP BY codi_comarca, comarca` sobre `poblacio_municipis`, `renda_municipis`, `atur_municipis`) y `v_atur_comarques` con el año en la columna; **(4)** follow-up: pasar al agente la pregunta y la SQL anteriores para que «I a Lleida?» cambie solo el municipio; **(5)** pirámide: mantener `sexe` en el `GROUP BY`; **(6)** empezar con `alia-40b` cuando haya agregación, «per comarques», ranking o mapa, para no gastar 50–73 s; **(7)** comprobar que cada cifra de `text_resposta` está en `fets` o en la muestra | `p04-ia/proves-reals` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | A16 (Aimé) ayuda pero no bloquea | Las 14 preguntas de la prueba real de §0 bien 2 veces seguidas, cada una en < 30 s, sin hardcodeos (D56) |

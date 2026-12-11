@@ -74,7 +74,7 @@ No sirven para probar la demo: las respuestas son las de los fixtures.
 | API con algunos puertos en fake | — | `$env:FAKE_PORTS = "llm,decide"` |
 | Web con fixtures, sin backend (sale la etiqueta ámbar de mocks) | `make mocks` | `$env:VITE_USE_MOCKS = "true"` |
 
-**Requisitos:** Python 3.12 + uv, Node 20+ + pnpm, ffmpeg, Pango (para WeasyPrint).
+**Requisitos:** Python 3.12 + uv, Node 20+ + pnpm, ffmpeg. El informe PDF usa solo matplotlib (D61): no hace falta instalar GTK ni Pango.
 
 ## Más adelante
 
