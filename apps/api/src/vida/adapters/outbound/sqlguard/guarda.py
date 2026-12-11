@@ -11,6 +11,14 @@ ejecutarse. Se bloquea todo lo que no sea una única lectura sobre la lista blan
 6. `LIMIT` como máximo `LIMIT_MAXIM`: se añade si falta y se rebaja si es mayor.
 
 Si algo falla, se apunta en `RegistreBloquejades` y se lanza `SqlBloquejada`.
+
+Calidad (E12): SQL segura pero que daría una respuesta mala. También lanza `SqlBloquejada`
+(`agent.py` devuelve el motivo al modelo para que la corrija), pero **no** se apunta en el
+registro: no es un ataque y no debe salir en `/seguretat/bloquejades`.
+
+7. Sin `SELECT *` ni `t.*` en la consulta exterior: columnas explícitas.
+8. Si se agrupa por un código territorial, sin `ORDER BY` no vale un `LIMIT` menor que el
+   número de comarcas: devolvería un trozo arbitrario. Con `ORDER BY` es un ranking y pasa.
 """
 
 from dataclasses import dataclass
@@ -26,6 +34,16 @@ from vida.domain.models import ConsultaBloquejada, SqlValidada
 
 LIMIT_MAXIM = 100_000
 LONGITUD_MAXIMA = 20_000  # caracteres; evita que una SQL enorme bloquee el parser
+N_COMARQUES = 43  # un LIMIT menor sin ORDER BY retalla les comarques a l'atzar
+COLUMNES_TERRITORI = frozenset({"codi_comarca", "codi_municipi", "codi_geo", "codi_provincia"})
+
+MOTIU_ESTRELLA = (
+    "No facis servir SELECT * ni taula.*: escriu només les columnes que calen per respondre."
+)
+MOTIU_LIMIT_TERRITORI = (
+    "Agrupes per territori amb un LIMIT sense ORDER BY: retornaria comarques o municipis a "
+    "l'atzar. Treu el LIMIT per tenir-los tots, o afegeix ORDER BY si vols un rànquing."
+)
 
 # Nodos que escriben, configuran o cargan algo. `Command` es lo que sqlglot devuelve
 # para sentencias que no entiende del todo (INSTALL, LOAD, CALL, EXPORT…).
@@ -60,6 +78,8 @@ class GuardaSqlglot:
     def validar(self, sql: str, consulta_id: str | None = None) -> SqlValidada:
         try:
             return SqlValidada(sql=self._revisar(sql))
+        except _Qualitat as q:
+            raise SqlBloquejada(q.motiu, sql, consulta_id) from None  # no és un atac
         except _Bloqueig as b:
             self.registre.afegir(
                 ConsultaBloquejada(
@@ -115,6 +135,7 @@ class GuardaSqlglot:
                 raise _Bloqueig(f"Funció no permesa: {_nom_funcio(node)}.")
 
         self._revisar_taules(arrel)
+        _revisar_qualitat(arrel)
         _aplicar_limit(arrel)
         # Sin comentarios: la SQL que se ejecuta, se registra y ve el usuario es solo código.
         return arrel.sql(dialect="duckdb", comments=False)
@@ -143,6 +164,65 @@ class _Bloqueig(Exception):
     def __init__(self, motiu: str) -> None:
         super().__init__(motiu)
         self.motiu = motiu
+
+
+class _Qualitat(Exception):
+    """SQL segura però que donaria una resposta dolenta (E12). No s'apunta com a atac."""
+
+    def __init__(self, motiu: str) -> None:
+        super().__init__(motiu)
+        self.motiu = motiu
+
+
+def _revisar_qualitat(arrel: exp.Query) -> None:
+    for select in _selects_exteriors(arrel):
+        if any(_es_estrella(e) for e in select.expressions):
+            raise _Qualitat(MOTIU_ESTRELLA)
+
+    if arrel.args.get("order") or not _limit_petit(arrel):
+        return
+    if any(_agrupa_per_territori(s) for s in arrel.find_all(exp.Select)):
+        raise _Qualitat(MOTIU_LIMIT_TERRITORI)
+
+
+def _selects_exteriors(arrel: exp.Expr) -> list[exp.Select]:
+    """Els SELECT que donen les columnes del resultat (els dos costats d'un UNION)."""
+    if isinstance(arrel, exp.Select):
+        return [arrel]
+    if isinstance(arrel, exp.SetOperation):
+        return _selects_exteriors(arrel.left) + _selects_exteriors(arrel.right)
+    if isinstance(arrel, exp.Subquery):
+        return _selects_exteriors(arrel.this)
+    return []
+
+
+def _es_estrella(e: exp.Expression) -> bool:
+    return isinstance(e, exp.Star) or (isinstance(e, exp.Column) and isinstance(e.this, exp.Star))
+
+
+def _limit_petit(arrel: exp.Query) -> bool:
+    limit = arrel.args.get("limit")
+    if not isinstance(limit, exp.Limit):
+        return False
+    valor = limit.expression
+    return isinstance(valor, exp.Literal) and valor.is_int and int(valor.this) < N_COMARQUES
+
+
+def _agrupa_per_territori(select: exp.Select) -> bool:
+    grup = select.args.get("group")
+    if not isinstance(grup, exp.Group):
+        return False
+    for e in grup.expressions:
+        # GROUP BY 1: la columna és la de la posició 1 del SELECT.
+        if isinstance(e, exp.Literal) and e.is_int:
+            posicio = int(e.this) - 1
+            if not 0 <= posicio < len(select.expressions):
+                continue
+            e = select.expressions[posicio]
+        columnes = [e] if isinstance(e, exp.Column) else list(e.find_all(exp.Column))
+        if any(c.name.lower() in COLUMNES_TERRITORI for c in columnes):
+            return True
+    return False
 
 
 def _nom_funcio(node: exp.Func) -> str:

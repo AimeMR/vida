@@ -18,7 +18,7 @@ Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2
 | E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ✅ Integrada (PR #31) y medida: 0 frames de más de 33 ms, mediana 4 ms, máximo 6 ms (`vidaRendiment()`) |
 | E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ✅ Integrada (PR #36) y escuchada en el navegador: 5 frases generadas una vez con matxa, frase puente a 1,2 s y 9 s si la respuesta tarda, `/tts` y `tornarADir()`. Falta el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
-| E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | 🟡 En curso |
+| E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | 🟡 Hecha, falta integrar: 9 SQL malas rechazadas con motivo en catalán para el modelo y **sin** apuntarse como ataque; «població per comarques» da las 43 y «les 5 comarques amb més atur» pasa (probado sobre la base real) |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -143,6 +143,6 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 
 ## Siguientes pasos
 
-1. E12: guarda SQL de calidad (`SELECT *` y `LIMIT` sin `ORDER BY` por territorio), sin apuntarlo como ataque.
+1. Integrar E12 (PR a `fase/i3-veu-informe`).
 2. Tres preguntas por voz seguidas con respuestas reales del pipeline (G10 ya está en i3).
 3. h 16–18: vigilar `main` mientras Aimé descansa.
