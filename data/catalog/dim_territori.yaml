@@ -3,6 +3,10 @@ taula: dim_territori
 descripcio: >-
   Llista de tots els municipis de Catalunya amb la seva comarca i província. Serveix per
   unir taules pel codi de municipi o de comarca, o per saber a quina comarca és un municipi.
+cobertura:
+  ambit: "Catalunya: 947 municipis, 43 comarques i 4 províncies"
+  periode: "Divisió territorial vigent"
+  restriccions: "No té dades estadístiques: només noms, codis i coordenades per unir taules."
 font:
   id: municipis_catalunya
   nom: "Dades Obertes de Catalunya · Municipis de Catalunya"
