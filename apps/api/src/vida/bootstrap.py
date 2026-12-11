@@ -60,7 +60,7 @@ def construir(settings: Settings) -> CasosUs:
     def fake(nom: str) -> bool:
         return nom in fakes
 
-    clau = settings.helmcode_api_key.get_secret_value()
+    clau = settings.aina_api_key.get_secret_value()
     client = crear_client(settings.aina_base_url, clau)
     tmp = settings.tmp_dir
 
