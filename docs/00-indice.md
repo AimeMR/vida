@@ -19,7 +19,8 @@ Documentación única del proyecto. Las reglas para personas e IA están en `/AG
 | [11 · Plan de implementación](11-plan-de-implementacion.md) | 16 partes, corte del MVP, fases e integraciones | Todos |
 | [12 · Tareas por persona](12-tareas-por-persona.md) | **Propiedad de ficheros** y tareas de cada uno, en orden | Todos |
 | [13 · Referencia de la API de Aina](13-referencia-api-aina.md) | Endpoints, parámetros y ejemplos de los 6 modelos | Gerard, Enric |
-| [Decisiones](decisiones.md) | D01–D60 y pendientes | Todos |
+| [16 · Niveles y granularidad](16-niveles-y-granularidad.md) | Preguntar qué niveles (territorio, sexo, edad) quiere ver el usuario y responder con una vista por nivel (D62) | Todos |
+| [Decisiones](decisiones.md) | D01–D62 y pendientes | Todos |
 
 ## Esquema en una imagen
 
