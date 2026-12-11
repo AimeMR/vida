@@ -1,6 +1,6 @@
 # Progreso de Enric · seguridad y voz
 
-Estado a 11 de diciembre de 2026, h 10,5 (20:30). Todo está en la rama `p09-veu/cua-audio`, que lleva apiladas las ramas de las tareas anteriores y el último `fase/i2-text`.
+Estado a 11 de diciembre de 2026, h 10,5 (20:45). La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). El orbe (E7–E9) está en las ramas apiladas `p10-orbe/shader` → `p10-orbe/audio` → `p10-orbe/rendiment`.
 
 ## Resumen
 
@@ -9,13 +9,13 @@ Estado a 11 de diciembre de 2026, h 10,5 (20:30). Todo está en la rama `p09-veu
 | E1 · P8-1 | Guarda SQL con sqlglot | `p08-seguretat/guarda-sql` | ✅ Hecha y verificada |
 | E2 · P8-3 | `FitxersPort` + registro de bloqueadas | `p08-seguretat/fitxers` | ✅ Hecha y verificada |
 | P8 (extra) | Guarda de la pregunta: idioma, inyección, código, destrucción, contenido inadecuado | `p08-seguretat/guarda-pregunta` | ✅ Hecha e integrada: Aimé la llama antes de catdecide (PR #19, estado `bloquejada`) |
-| E3 · P9-1 | STT con whisper + `POST /consultes/veu` | `p09-veu/stt` | ✅ Probada con Aina real: transcribe bien en 1,2–1,6 s |
-| E4 · P9-2 | TTS por frases + normalizador + `/audio/{id}` | `p09-veu/tts-frases` | 🟡 Funciona con Aina real (primera frase a 2,2 s). Falta: `Semaphore(2)` (hoy 3) y fechas `dd/mm` y `dd/mm/aaaa` en el normalizador |
-| E5 · P9-3 | Grabación con vad-web + toque en el orbe | `p09-veu/gravacio` | ✅ Probada en el navegador: graba, corta a 1,2 s de silencio y transcribe |
-| E6 · P9-4 | `AudioQueue` + `nivellAudio` | `p09-veu/cua-audio` | 🟡 Hecha y probada en Node (orden, frase perdida, `clear`). Falta oírla en el navegador y subir la rama |
-| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | ⬜ Pendiente |
-| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | ⬜ Pendiente (el dato ya llega al store) |
-| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ⬜ Pendiente |
+| E3 · P9-1 | STT con whisper + `POST /consultes/veu` | `p09-veu/stt` | ✅ Integrada y probada con Aina real: transcribe bien en 1,2–1,6 s |
+| E4 · P9-2 | TTS por frases + normalizador + `/audio/{id}` | `p09-veu/tts-frases`, `p09-veu/tts-ajustos` | ✅ Hecha e integrada: fechas `dd/mm` y `dd/mm/aaaa` probadas con matxa y whisper reales, `Semaphore(2)`, primera frase a 1,15 s |
+| E5 · P9-3 | Grabación con vad-web + toque en el orbe | `p09-veu/gravacio` | ✅ Integrada y probada en el navegador: graba, corta a 1,2 s de silencio y transcribe |
+| E6 · P9-4 | `AudioQueue` + `nivellAudio` | `p09-veu/cua-audio` | ✅ Hecha e integrada: escuchada en el navegador, dos frases en orden. Repetir con el LLM real de Gerard |
+| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | 🟡 Hecha: fundido entre estados por pesos, ruido orgánico, normales de la superficie deformada. Falta verla en el navegador (`vidaOrbe('pensant')` en la consola) |
+| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | 🟡 Hecha: escala en dB común para micro y altavoz (`voice/nivell.ts`), el micro solo cuenta con voz. Probada con una frase real de matxa (habla a 0,5–0,85, silencios a 0) |
+| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | 🟡 Hecha: un solo contexto WebGL para toda la app (`orb/motorOrbe.ts`), vértices compartidos (6× menos), detalle según tamaño, `pixelRatio` ≤ 2. Falta medir en el portátil de la demo con `vidaRendiment()` |
 | E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ⬜ Pendiente |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
 
@@ -95,7 +95,7 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 - ~~Clave de Aina: 401~~ Resuelto: la URL buena es la de BSC y Aimé ya la ha puesto por defecto en `settings.py`.
 - ~~vad-web en el navegador~~ Resuelto: en desarrollo se sirven el modelo y el `.wasm` desde `node_modules`. Para un `build` de producción habrá que copiarlos a `public/vad/`.
 - **Respuestas falsas:** mientras no esté el LLM real de Gerard, las `frases` de voz son las del fake.
-- **Retraso:** según `docs/12` tocaría empezar E7. Voy al día en voz; el orbe 3D está entero por hacer.
+- **Al día:** según `docs/12` toca E7. La voz está integrada; el orbe 3D está entero por hacer.
 
 ## Cómo probarlo
 
@@ -131,12 +131,11 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `460e446` | P9-3: la bombolla de l'usuari surt també amb preguntes per veu repetides |
 | `7f7cbd7` | P9-2: TTS amb matxa per frases, normalitzador i parlar() amb esdeveniments audio |
 | `ee3cbdb` | P9-4: AudioQueue reprodueix les frases en ordre i l'orbe parla |
+| `c111e83` | P9-2: dates dd/mm, dd/mm/aaaa, mm/aaaa i ISO al normalitzador; PARALLEL_TTS = 2 (D57) |
 
 ## Siguientes pasos
 
-1. Oír la respuesta en el navegador (E6) y subir `p09-veu/cua-audio`.
-2. Cerrar E4: `PARALLEL_TTS = 2` y fechas `dd/mm` / `dd/mm/aaaa` en el normalizador.
-3. E7: shaders del orbe con los 8 estados (plan B: el orbe provisional de Jose).
-4. E8: que el orbe lata con `nivellAudio`. E9: rendimiento.
-5. h 16–18: vigilar `main` mientras Aimé descansa.
-6. Extra E10, solo si sobra tiempo.
+1. Ver el orbe en el navegador y medir con `vidaRendiment()` en el portátil de la demo; subir `p10-orbe/rendiment` y fusionarla en la fase.
+2. Cuando llegue el LLM real de Gerard: repetir la prueba de voz con respuestas de verdad.
+3. h 16–18: vigilar `main` mientras Aimé descansa.
+4. Extra E10 (frases puente + «Torna-ho a dir»), solo si sobra tiempo.

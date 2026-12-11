@@ -9,6 +9,8 @@
 
 import { resolveApiUrl } from '@/api/client';
 
+import { nivellDesDeRms, rms } from './nivell';
+
 export interface AudioQueueItem {
   ordre: number;
   text: string;
@@ -22,7 +24,7 @@ type Frase = { item: AudioQueueItem; buffer: Promise<AudioBuffer | null> };
 export class AudioQueue {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private dadesNivell: Uint8Array<ArrayBuffer> | null = null;
+  private dadesNivell: Float32Array<ArrayBuffer> | null = null;
   private pendents = new Map<number, Frase>();
   private seguent = 1;
   private sonant: AudioBufferSourceNode | null = null;
@@ -42,7 +44,7 @@ export class AudioQueue {
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 512;
       this.analyser.connect(this.ctx.destination);
-      this.dadesNivell = new Uint8Array(new ArrayBuffer(this.analyser.fftSize));
+      this.dadesNivell = new Float32Array(this.analyser.fftSize);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -70,13 +72,8 @@ export class AudioQueue {
 
   getLevel(): number {
     if (!this.analyser || !this.dadesNivell || !this.sonant) return 0;
-    this.analyser.getByteTimeDomainData(this.dadesNivell);
-    let suma = 0;
-    for (const v of this.dadesNivell) {
-      const x = (v - 128) / 128;
-      suma += x * x;
-    }
-    return Math.min(1, Math.sqrt(suma / this.dadesNivell.length) * 4);
+    this.analyser.getFloatTimeDomainData(this.dadesNivell);
+    return nivellDesDeRms(rms(this.dadesNivell));
   }
 
   isPlaying(): boolean {
