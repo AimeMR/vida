@@ -1,0 +1,21 @@
+# Catàleg (docs/07). Textos en català: els llegeix l'agent.
+taula: dim_territori
+descripcio: >-
+  Llista de tots els municipis de Catalunya amb la seva comarca i província. Serveix per
+  unir taules pel codi de municipi o de comarca, o per saber a quina comarca és un municipi.
+font:
+  id: municipis_catalunya
+  nom: "Dades Obertes de Catalunya · Municipis de Catalunya"
+  url: https://analisi.transparenciacatalunya.cat/d/9aju-tpwc
+columnes:
+  - { camp: codi_municipi, etiqueta: Codi municipi, tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
+  - { camp: comarca, etiqueta: Comarca, tipus: text }
+  - { camp: codi_provincia, etiqueta: Codi província, tipus: text }
+  - { camp: provincia, etiqueta: Província, tipus: text }
+  - { camp: latitud, etiqueta: Latitud, tipus: decimal }
+  - { camp: longitud, etiqueta: Longitud, tipus: decimal }
+exemples:
+  - "Quants municipis té la comarca d'Osona?"
+  - "A quina comarca és Cardona?"

@@ -13,15 +13,15 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | `main.py`, `settings.py`, `bootstrap.py` | Aimé | Rate limit (slowapi) incluido. `bootstrap.py` ya cablea todos los adaptadores desde P1 |
 | `domain/models.py`, `domain/errors.py`, `domain/fets.py` | Aimé | Modelos completos desde P1 |
 | `domain/visualitzacio.py`, `perfil.py`, `estadistica.py`, `mostreig.py` | Jose | Esqueletos creados por Aimé en P1 |
-| `domain/geo.py` | Aimé | Firma fijada en P1: `puntuar_mapa(perfil) -> ChartSpec \| None` |
-| `application/ports.py`, `canal_events.py` | Aimé | Los 11 puertos completos desde P1 |
+| `domain/geo.py` | Aimé | Firma fijada en P1: `puntuar_mapa(perfil, resultat) -> ChartSpec \| None` |
+| `application/ports.py`, `canal_events.py`, `casos_us.py` | Aimé | Los 11 puertos completos desde P1. `casos_us.py`: lo que reciben los routers (casos de uso + puertos) |
 | `application/respondre_pregunta.py` | Aimé | Orquesta; llama a los pasos de abajo |
 | `application/passos/agent.py` | Gerard | Bucle del agente (tools, respaldo alia-40b) |
 | `application/passos/veu.py` | Enric | `transcriure()` y `parlar()` (eventos `audio`) |
 | `application/generar_informe.py` | Gerard | |
 | `application/exportar_dades.py`, `gestionar_converses.py`, `ingerir_dataset.py` | Aimé | |
 | `adapters/inbound/http/__init__.py` | Aimé | Registra todos los routers desde P1 |
-| `adapters/inbound/http/{salut,consultes,converses,export,fonts,errors}.py` | Aimé | |
+| `adapters/inbound/http/{salut,consultes,converses,export,fonts,errors,limit,dependencies}.py` | Aimé | `POST /consultes/{id}/comandes` vive en `consultes.py` (pásale el cambio a Aimé) |
 | `adapters/inbound/http/veu.py` | Enric | `POST /consultes/veu` |
 | `adapters/inbound/http/audio.py` | Enric | `/audio/*`, `/tts` |
 | `adapters/inbound/http/seguretat.py` | Enric | |

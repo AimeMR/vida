@@ -30,7 +30,7 @@ Si una librería aparece fuera de su capa, es un error de arquitectura. El agent
 | `FitxersPort` | `desar(bytes, ext) -> id` · `obrir(id) -> Path` | `fitxers/temporals.py` | memoria | Enric |
 | `ConversesPort` | `desar(resposta)` · `llistar(cerca, limit, offset)` · `obtenir(id)` · `esborrar(id?)` | `converses/sqlite.py` | memoria | Aimé |
 
-`USE_FAKES=true` pone todos los puertos en fake; `FAKE_PORTS=tts,stt` solo algunos. `GET /salut` dice qué puertos están en fake.
+`USE_FAKES=true` pone todos los puertos en fake; `FAKE_PORTS=tts,stt` solo algunos. Nombres válidos: `llm, stt, tts, decide, consulta, cataleg, guarda, export, informe, fitxers, converses`. `GET /salut` dice qué puertos están en fake.
 
 ## Casos de uso
 
@@ -90,7 +90,8 @@ apps/api/
    │  ├─ generar_informe.py
    │  ├─ gestionar_converses.py
    │  ├─ ingerir_dataset.py
-   │  └─ canal_events.py        # registro de consultas + asyncio.Queue por consulta
+   │  ├─ canal_events.py        # registro de consultas + asyncio.Queue por consulta
+   │  └─ casos_us.py            # Ports + CasosUs: lo que bootstrap construye y reciben los routers
    ├─ adapters/
    │  ├─ inbound/
    │  │  ├─ http/               # consultes, converses, export, fonts, salut, errors (Aimé) · veu, audio, seguretat (Enric) · informes (Gerard)
@@ -99,7 +100,7 @@ apps/api/
    │     ├─ aina/               # client.py, llm.py, decide.py, prompts/ (Gerard) · stt.py, tts.py, normalitzador.py (Enric)
    │     ├─ duckdb/             # consulta_dades.py, cataleg.py
    │     ├─ sqlguard/           # guarda.py, bloquejades.py
-   │     ├─ export/             # xlsx.py, csv.py, parquet.py, pbids.py
+   │     ├─ export/             # exportador.py, xlsx.py, csv.py, parquet.py (el .pbids lo monta ExportarDades)
    │     ├─ informe/            # pdf.py, grafics.py, templates/*.html
    │     ├─ fitxers/temporals.py
    │     ├─ converses/sqlite.py

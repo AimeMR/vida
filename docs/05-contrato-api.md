@@ -34,7 +34,7 @@ Resumen legible de [`packages/contracts/openapi.yaml`](../packages/contracts/ope
 | --- | --- | --- | --- | --- |
 | GET | `/salut` | `Salut` | Must | Aimé |
 | POST | `/consultes` | `202 ConsultaCreada` | Must | Aimé |
-| POST | `/consultes/veu` | `202 ConsultaCreada` | Must | Gerard |
+| POST | `/consultes/veu` | `202 ConsultaCreada` | Must | Enric |
 | GET | `/consultes/{id}/events` | SSE | Must | Aimé |
 | GET | `/consultes/{id}` | `EstatConsulta` | Must | Aimé |
 | GET | `/consultes/{id}/export?format=xlsx\|csv\|parquet` | fichero | Must (xlsx) | Aimé |

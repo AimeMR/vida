@@ -1,0 +1,22 @@
+# Catàleg (docs/07). Textos en català: els llegeix l'agent.
+taula: v_piramide_edats
+descripcio: >-
+  Piràmide d'edats per municipi: població per sexe ("Homes", "Dones") i grups de 5 anys
+  ("0-4", "5-9"… "85 i més"), del darrer any disponible. Ordena per edat_inici_grup.
+font:
+  id: catsalut_rca
+  nom: "CatSalut · Registre central de població per municipi"
+  url: https://analisi.transparenciacatalunya.cat/d/7yq2-acdk
+  data_actualitzacio: 2026-03-09
+columnes:
+  - { camp: periode, etiqueta: Any, tipus: any }
+  - { camp: codi_municipi, etiqueta: Codi municipi, tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
+  - { camp: comarca, etiqueta: Comarca, tipus: text }
+  - { camp: grup_edat, etiqueta: Grup d'edat, tipus: text }
+  - { camp: edat_inici_grup, etiqueta: Edat inicial del grup, tipus: enter, unitat: anys }
+  - { camp: sexe, etiqueta: Sexe, tipus: text }
+  - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: persones }
+exemples:
+  - "Com és la piràmide d'edats de Girona?"
