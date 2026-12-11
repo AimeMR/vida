@@ -4,6 +4,7 @@ import {
   baseChartOption,
   baseTooltip,
   type ChartBuilder,
+  computeStaggerTiming,
   getPrimaryX,
   getPrimaryY,
   toNumber,
@@ -33,13 +34,17 @@ export const buildMarimekko: ChartBuilder = (spec, ctx) => {
   const grandTotal = Array.from(colTotals.values()).reduce((a, b) => a + b, 0) || 1;
 
   interface BlockItem {
-    value: [number, number, number, number, number, string, string, number];
+    value: [number, number, number, number, number, string, string, number, number];
   }
 
-  const blocks: BlockItem[] = [];
+  const blocksByCat2 = new Map<string, BlockItem[]>();
+  for (const c2 of cat2List) {
+    blocksByCat2.set(c2, []);
+  }
+
   let cursorX = 0;
 
-  for (const c1 of cat1List) {
+  cat1List.forEach((c1, colIdx) => {
     const colSum = colTotals.get(c1) ?? 0;
     const widthPct = (colSum / grandTotal) * 100;
     let cursorY = 0;
@@ -55,19 +60,38 @@ export const buildMarimekko: ChartBuilder = (spec, ctx) => {
 
       const heightPct = colSum > 0 ? (val / colSum) * 100 : 0;
       if (heightPct > 0) {
-        blocks.push({
-          value: [cursorX, cursorX + widthPct, cursorY, cursorY + heightPct, c2Idx, c1, c2, val],
+        blocksByCat2.get(c2)?.push({
+          value: [
+            cursorX,
+            cursorX + widthPct,
+            cursorY,
+            cursorY + heightPct,
+            c2Idx,
+            c1,
+            c2,
+            val,
+            colIdx,
+          ],
         });
       }
       cursorY += heightPct;
     });
 
     cursorX += widthPct;
-  }
+  });
+
+  const timing = computeStaggerTiming(cat1List.length);
+  const labelDelayOffset = Math.round(timing.duration * 0.35);
+  const labelDuration = Math.max(120, timing.duration - labelDelayOffset);
 
   return {
     ...baseChartOption(ctx),
-    grid: { top: 24, right: 20, bottom: 28, left: 20, containLabel: true },
+    animation: true,
+    legend: {
+      top: 0,
+      textStyle: { color: ctx.palette.textSecondary },
+    },
+    grid: { top: 54, right: 20, bottom: 28, left: 20, containLabel: true },
     tooltip: {
       ...baseTooltip(ctx),
       trigger: 'item',
@@ -90,9 +114,17 @@ export const buildMarimekko: ChartBuilder = (spec, ctx) => {
       axisLabel: { color: ctx.palette.textSecondary, formatter: '{value} %' },
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
     },
-    series: [
-      {
+    series: cat2List.map((c2, c2Idx) => {
+      const fill = ctx.palette.series[c2Idx % ctx.palette.series.length];
+      return {
+        name: c2,
         type: 'custom',
+        animation: true,
+        animationDuration: timing.duration,
+        animationEasing: 'cubicOut',
+        animationDurationUpdate: 300,
+        animationEasingUpdate: 'cubicOut',
+        itemStyle: { color: fill },
         renderItem: (
           _params: unknown,
           api: {
@@ -104,24 +136,95 @@ export const buildMarimekko: ChartBuilder = (spec, ctx) => {
           const x1 = Number(api.value(1));
           const y0 = Number(api.value(2));
           const y1 = Number(api.value(3));
-          const colorIdx = Number(api.value(4));
+          const colLabel = String(api.value(5));
+          const colIdx = Number(api.value(8));
           const topLeft = api.coord([x0, y1]);
           const bottomRight = api.coord([x1, y0]);
+          const baselineY = api.coord([x0, 0])[1];
           const w = Math.max(bottomRight[0] - topLeft[0] - 2, 0);
           const h = Math.max(bottomRight[1] - topLeft[1] - 2, 0);
+          const centerX = topLeft[0] + 1 + w / 2;
+
+          // Tots els blocs d'una mateixa columna pugen junts des de la base (0 %) columna a columna.
+          const colDelay = timing.delayFor(colIdx);
+          const blockEnterAnimation = {
+            duration: timing.duration,
+            delay: colDelay,
+            easing: 'cubicOut',
+          };
+          const labelEnterAnimation = {
+            duration: labelDuration,
+            delay: colDelay + labelDelayOffset,
+            easing: 'cubicOut',
+          };
+
+          const children: Array<Record<string, unknown>> = [
+            {
+              type: 'rect',
+              shape: {
+                x: topLeft[0] + 1,
+                y: topLeft[1] + 1,
+                width: w,
+                height: h,
+                r: 4,
+                enterFrom: { y: baselineY, height: 0 },
+              },
+              style: {
+                fill,
+                opacity: 1,
+                stroke: ctx.palette.surface,
+                lineWidth: 1.5,
+                enterFrom: { opacity: 0 },
+              },
+              enterAnimation: blockEnterAnimation,
+            },
+          ];
+
+          if (w >= 42 && h >= 20) {
+            children.push({
+              type: 'text',
+              style: {
+                text: `${Math.round(y1 - y0)} %`,
+                x: centerX,
+                y: topLeft[1] + 1 + h / 2,
+                textAlign: 'center',
+                textVerticalAlign: 'middle',
+                fill: ctx.palette.textPrimary,
+                opacity: 1,
+                fontSize: Math.round(11 * ctx.fontScale),
+                fontWeight: 600,
+                enterFrom: { opacity: 0 },
+              },
+              enterAnimation: labelEnterAnimation,
+            });
+          }
+
+          if (y1 >= 99.5 && w >= 40) {
+            children.push({
+              type: 'text',
+              style: {
+                text: colLabel,
+                x: centerX,
+                y: topLeft[1] - 8,
+                textAlign: 'center',
+                textVerticalAlign: 'bottom',
+                fill: ctx.palette.textSecondary,
+                opacity: 1,
+                fontSize: Math.round(11 * ctx.fontScale),
+                fontWeight: 700,
+                enterFrom: { opacity: 0 },
+              },
+              enterAnimation: labelEnterAnimation,
+            });
+          }
 
           return {
-            type: 'rect',
-            shape: { x: topLeft[0] + 1, y: topLeft[1] + 1, width: w, height: h, r: 4 },
-            style: {
-              fill: ctx.palette.series[colorIdx % ctx.palette.series.length],
-              stroke: ctx.palette.surface,
-              lineWidth: 1.5,
-            },
+            type: 'group',
+            children,
           };
         },
-        data: blocks,
-      },
-    ],
+        data: blocksByCat2.get(c2) ?? [],
+      };
+    }),
   };
 };

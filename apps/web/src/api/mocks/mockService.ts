@@ -28,8 +28,11 @@ import {
   FIXTURE_RESPOSTA_BARRES,
   FIXTURE_RESPOSTA_MAPA,
   FIXTURE_SALUT,
+  type MockFixtureVariant,
   seleccionarFixtureMock,
 } from './fixtures';
+
+export type { MockFixtureVariant };
 
 interface ParsedSseEvent {
   event: string;
@@ -49,6 +52,18 @@ const mockConverses = new Map<string, Conversa>([
 
 const mockRespostesPendents = new Map<string, { resposta: Resposta; respostaVeu: boolean }>();
 const mockInformes = new Map<string, { creatEn: number }>();
+
+let pendingMockVariant: MockFixtureVariant = 'equilibrat';
+
+export function setPendingMockVariant(variant: MockFixtureVariant): void {
+  pendingMockVariant = variant;
+}
+
+function consumePendingMockVariant(): MockFixtureVariant {
+  const variant = pendingMockVariant;
+  pendingMockVariant = 'equilibrat';
+  return variant;
+}
 
 function parseSseText(raw: string): ParsedSseEvent[] {
   const blocks = raw.split(/\r?\n\r?\n/);
@@ -85,8 +100,9 @@ function parseSseText(raw: string): ParsedSseEvent[] {
 
 export async function mockCrearConsulta(payload: NovaConsulta): Promise<ConsultaCreada> {
   const conversaId = payload.conversa_id ?? `cv_${Date.now()}`;
+  const variant = consumePendingMockVariant();
   const resposta = {
-    ...seleccionarFixtureMock(payload.pregunta, payload.tipus_preferit),
+    ...seleccionarFixtureMock(payload.pregunta, payload.tipus_preferit, variant),
     conversa_id: conversaId,
   };
 

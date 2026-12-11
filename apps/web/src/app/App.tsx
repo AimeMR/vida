@@ -14,6 +14,8 @@ import { TEXTOS_HISTORIAL } from '@/theme/textos/historial';
 
 import { LayoutConversa } from './LayoutConversa';
 import { LayoutInici } from './LayoutInici';
+import { MockChartSimulator } from './MockChartSimulator';
+import { MockDisparateSimulator } from './MockDisparateSimulator';
 
 const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCKS === 'true';
 
@@ -56,10 +58,18 @@ export function App() {
               {IS_MOCK_MODE ? <Badge variant="amber">{TEXTOS_COMU.modeMocksBadge}</Badge> : null}
             </div>
 
-            <Button variant="outline" size="sm" onClick={novaConversa} className="h-9 px-4">
-              <Plus className="h-4 w-4" />
-              {TEXTOS_COMU.novaConversa}
-            </Button>
+            <div className="flex items-center gap-2">
+              {IS_MOCK_MODE ? (
+                <>
+                  <MockChartSimulator />
+                  <MockDisparateSimulator />
+                </>
+              ) : null}
+              <Button variant="outline" size="sm" onClick={novaConversa} className="h-9 px-4">
+                <Plus className="h-4 w-4" />
+                {TEXTOS_COMU.novaConversa}
+              </Button>
+            </div>
           </header>
 
           {layout === 'inici' ? <LayoutInici /> : <LayoutConversa />}

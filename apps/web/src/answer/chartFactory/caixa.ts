@@ -48,6 +48,7 @@ export const buildCaixa: ChartBuilder = (spec, ctx) => {
     },
     yAxis: {
       type: 'value',
+      scale: true,
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
       axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(yCamp) },
     },

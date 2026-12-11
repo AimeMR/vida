@@ -3,69 +3,65 @@ import {
   baseChartOption,
   baseTooltip,
   type ChartBuilder,
+  extractTemporalSeries,
   formatTooltipValue,
-  getPrimaryX,
-  getPrimaryY,
-  toNumber,
 } from './shared';
 
-export function buildTemporalSeriesOption(
-  spec: Parameters<ChartBuilder>[0],
-  ctx: Parameters<ChartBuilder>[1],
-  asArea: boolean,
-) {
-  const xCamp = getPrimaryX(spec);
-  const yCamps = spec.codificacio.y ?? [];
-  const serieCamp = spec.codificacio.serie;
-  const files = spec.dades.files;
-  const apilat = asArea || Boolean(spec.opcions?.apilat);
+const SYMBOL_SETTLE_MS = 200;
 
-  const xValues = Array.from(
-    new Set(files.map((r) => String(xCamp ? (r[xCamp.camp] ?? '—') : '—'))),
-  );
+interface LineSeriesTiming {
+  lineDuration: number;
+  stepDelay: number;
+}
 
-  let series: Array<Record<string, unknown>> = [];
-
-  if (serieCamp && yCamps[0]) {
-    const yCamp = yCamps[0];
-    const groups = Array.from(new Set(files.map((r) => String(r[serieCamp.camp] ?? '—'))));
-    series = groups.map((groupName) => ({
-      name: groupName,
-      type: 'line',
-      smooth: 0.25,
-      symbolSize: 6,
-      stack: apilat ? 'total' : undefined,
-      areaStyle: asArea ? { opacity: 0.28 } : undefined,
-      data: xValues.map((x) => {
-        const match = files.find(
-          (r) =>
-            String(r[xCamp!.camp] ?? '—') === x && String(r[serieCamp.camp] ?? '—') === groupName,
-        );
-        return match ? toNumber(match[yCamp.camp]) : null;
-      }),
-    }));
-  } else {
-    series = yCamps.map((yCamp) => ({
-      name: yCamp.etiqueta,
-      type: 'line',
-      smooth: 0.25,
-      symbolSize: 6,
-      stack: apilat ? 'total' : undefined,
-      areaStyle: asArea ? { opacity: 0.28 } : undefined,
-      data: xValues.map((x) => {
-        const match = files.find((r) => String(r[xCamp!.camp] ?? '—') === x);
-        return match ? toNumber(match[yCamp.camp]) : null;
-      }),
-    }));
+/**
+ * Coordina el traç continu d'esquerra a dreta per a 1 o més sèries garantint
+ * que el recorregut complet (inclòs l'assentament dels símbols) quedi dins [500 ms, 1500 ms].
+ */
+function computeLineTiming(seriesCount: number): LineSeriesTiming {
+  if (seriesCount <= 1) {
+    return { lineDuration: 950, stepDelay: 0 };
   }
 
-  const primaryY = getPrimaryY(spec);
+  const targetTotal = Math.min(1440, Math.max(1150, 1080 + seriesCount * 90));
+  const sweepBudget = targetTotal - SYMBOL_SETTLE_MS;
+  const lineDuration = Math.round(Math.min(820, Math.max(620, sweepBudget * 0.64)));
+  const staggerSpan = Math.max(120, sweepBudget - lineDuration);
+  const stepDelay = staggerSpan / (seriesCount - 1);
+
+  return { lineDuration, stepDelay };
+}
+
+export const buildLinia: ChartBuilder = (spec, ctx) => {
+  const { xValues, seriesData, primaryY } = extractTemporalSeries(spec);
+  const apilat = Boolean(spec.opcions?.apilat);
   const showZoom = xValues.length > 12;
+  const { lineDuration, stepDelay } = computeLineTiming(seriesData.length);
+
+  // animationDelay escalar + easing 'linear' sincronitzen el clipPath d'esquerra a dreta amb cada símbol.
+  const series = seriesData.map((entry, seriesIdx) => ({
+    name: entry.name,
+    type: 'line' as const,
+    smooth: 0.25,
+    symbolSize: 6,
+    showSymbol: true,
+    stack: apilat ? 'total' : undefined,
+    data: entry.data,
+    animation: true,
+    animationDuration: lineDuration,
+    animationDelay: Math.round(seriesIdx * stepDelay),
+    animationEasing: 'linear',
+    animationDurationUpdate: 300,
+    animationEasingUpdate: 'cubicOut',
+  }));
 
   return {
     ...baseChartOption(ctx),
+    animation: true,
     legend:
-      series.length > 1 ? { top: 0, textStyle: { color: ctx.palette.textSecondary } } : undefined,
+      series.length > 1
+        ? { top: 0, type: 'scroll', textStyle: { color: ctx.palette.textSecondary } }
+        : undefined,
     grid: {
       top: series.length > 1 ? 36 : 20,
       right: 20,
@@ -93,12 +89,10 @@ export function buildTemporalSeriesOption(
     },
     yAxis: {
       type: 'value',
-      scale: !asArea,
+      scale: true,
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
       axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(primaryY) },
     },
     series,
   };
-}
-
-export const buildLinia: ChartBuilder = (spec, ctx) => buildTemporalSeriesOption(spec, ctx, false);
+};
