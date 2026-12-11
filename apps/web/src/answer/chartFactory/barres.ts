@@ -3,6 +3,7 @@ import {
   baseChartOption,
   baseTooltip,
   type ChartBuilder,
+  computeStaggerTiming,
   formatTooltipValue,
   getPrimaryX,
   getPrimaryY,
@@ -21,11 +22,28 @@ export const buildBarres: ChartBuilder = (spec, ctx) => {
   const categories = ordered.map((r) => String(xCamp ? (r[xCamp.camp] ?? '—') : '—'));
   const values = ordered.map((r) => (yCamp ? toNumber(r[yCamp.camp]) : 0));
 
+  const totalBars = categories.length;
+  const timing = computeStaggerTiming(totalBars);
+  const maxLabelLen = categories.reduce((max, label) => Math.max(max, label.length), 0);
+  const rotateVerticalLabels = !horizontal && (totalBars > 7 || maxLabelLen > 14);
+
   const categoryAxis = {
     type: 'category' as const,
     data: categories,
     axisLine: { lineStyle: { color: ctx.palette.borderSubtle } },
-    axisLabel: { color: ctx.palette.textSecondary },
+    axisLabel: horizontal
+      ? {
+          color: ctx.palette.textSecondary,
+          width: 155,
+          overflow: 'truncate' as const,
+        }
+      : {
+          color: ctx.palette.textSecondary,
+          interval: 0,
+          rotate: rotateVerticalLabels ? 28 : 0,
+          width: rotateVerticalLabels ? 112 : undefined,
+          overflow: 'truncate' as const,
+        },
   };
 
   const valueAxis = {
@@ -39,7 +57,14 @@ export const buildBarres: ChartBuilder = (spec, ctx) => {
 
   return {
     ...baseChartOption(ctx),
-    grid: { top: 20, right: 24, bottom: 28, left: 20, containLabel: true },
+    animation: true,
+    grid: {
+      top: 20,
+      right: 24,
+      bottom: rotateVerticalLabels ? 36 : 28,
+      left: 20,
+      containLabel: true,
+    },
     tooltip: {
       ...baseTooltip(ctx),
       trigger: 'axis',
@@ -57,6 +82,12 @@ export const buildBarres: ChartBuilder = (spec, ctx) => {
         itemStyle: {
           borderRadius: horizontal ? [0, 8, 8, 0] : [8, 8, 0, 0],
         },
+        animation: true,
+        animationEasing: 'cubicOut',
+        animationDuration: timing.duration,
+        animationDelay: (idx: number) => timing.delayFor(horizontal ? totalBars - 1 - idx : idx),
+        animationDurationUpdate: 300,
+        animationEasingUpdate: 'cubicOut',
       },
     ],
   };

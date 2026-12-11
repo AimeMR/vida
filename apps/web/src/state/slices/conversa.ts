@@ -1,6 +1,7 @@
 import type { StateCreator } from 'zustand';
 
-import { apiClient } from '@/api/client';
+import { apiClient, USE_MOCKS } from '@/api/client';
+import { type MockFixtureVariant, setPendingMockVariant } from '@/api/mocks/mockService';
 import { subscribeConsultaEvents } from '@/api/sse';
 import type {
   Conversa,
@@ -23,6 +24,7 @@ export type MissatgeXat =
 export interface OpcionsPregunta {
   tipusPreferit?: TipusGrafic | null;
   fontPreferida?: string | null;
+  mockVariant?: MockFixtureVariant;
   onConversesInvalidated?: () => void;
 }
 
@@ -106,6 +108,9 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     }
 
     try {
+      if (USE_MOCKS) {
+        setPendingMockVariant(opcions?.mockVariant ?? 'equilibrat');
+      }
       const creada = await apiClient.crearConsulta({
         pregunta,
         conversa_id: get().conversaId,
