@@ -29,7 +29,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 
 **Aimé**
 1. **A5b** 🟡 · conexión con Aina: URL BSC y `AINA_API_KEY` con alias hechos. Falta la clave `sk-…` en `apps/api/.env` y que `AinaDecisio` (Gerard) reciba el `AsyncOpenAI` compartido.
-2. **A5** · completar `cobertura()` y `esquema_complet()` + bloque `cobertura` en los YAML. Lo necesita G3.
+2. **A5** ✅ · `cobertura()` (Fase 2A) y `esquema_complet()` (agente SQL, ~2k tokens) hechos, con bloque `cobertura` en los 8 YAML. Desbloquea G3 y G4.
 3. **A10** · completar `construir_geo(resultat, camp_codi, camps_valor)` sobre el `geo.py` actual. Lo necesita G5.
 4. **Petición de Enric** · estado `bloquejada` en el contrato (rama `contract/…`) y llamada a `revisar_pregunta()` antes de catdecide.
 5. **Propuesta (a confirmar con Gerard):** Aimé asume el informe PDF (G7–G8). Si Gerard lo cede por escrito, se cambia el dueño en §1.
@@ -140,7 +140,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A3 ✅ | 2–3 | P1-4 `canal_events`, `POST /consultes`, SSE, `GET /consultes/{id}`, errores | `p01-api/sse` | `canal_events.py`, `http/{consultes,errors}.py` | — | `curl` muestra `events_veu.sse` en orden |
 | — | 3 | **Integración `i1`** (`fase/i1-esqueleto` → `main`; abre `fase/i2-text`) | — | — | — | Demo de 1 min |
 | A4 ✅ | 3–5 | P3-1 Ingesta con Polars + `dim_territori` + vistas `v_*` + catálogo YAML | `p03-datos/ingesta` | `data/`, `cli/`, `ingerir_dataset.py` | — | `make ingest` crea `vida.duckdb` |
-| A5 🟡 | 5–6 | P3-3 `ConsultaDadesPort` + `CatalegPort` (`cobertura()`, `esquema_complet()`) + bloque `cobertura` en `data/catalog/*.yaml` + `/fonts` | `p03-datos/cataleg-consulta` | `data/catalog/*.yaml`, `outbound/duckdb/`, `fakes/cataleg.py`, `http/fonts.py` | — | `cobertura()` resume temas/años y `esquema_complet()` cabe en ≤ 4k tokens |
+| A5 ✅ | 5–6 | P3-3 `ConsultaDadesPort` + `CatalegPort` (`cobertura()`, `esquema_complet()`) + bloque `cobertura` en `data/catalog/*.yaml` + `/fonts` | `p03-datos/cataleg-consulta` | `data/catalog/*.yaml`, `outbound/duckdb/`, `fakes/cataleg.py`, `http/fonts.py` | — | `cobertura()` resume temas/años y `esquema_complet()` cabe en ≤ 4k tokens |
 | A5b 🟡 | 6 | **Soporte D57 para Gerard:** `settings.py` (`AINA_BASE_URL` oficial BSC + `AINA_API_KEY` con alias `HELMCODE_API_KEY`) y `bootstrap.py` (inyectar `AsyncOpenAI` compartido a `AinaDecisio`) | `p01-api/bsc-config` | `settings.py`, `bootstrap.py`, `apps/api/.env.example` | — | `AinaDecisio` recibe el cliente OpenAI y apunta a `hackathon-api.applied-intelligence.bsc.es/v1` |
 | A6 ✅ | 6–8 | P5-1 `RespondrePregunta` base (texto) | `p05-orquestacio/respondre-text` | `respondre_pregunta.py` | Agente (Gerard): fake de `passos/agent.py` | Evento `resultat` base (Gerard lo adapta en G6 al pipeline 2A/2B) |
 | A7 ✅ | 8–9 | P5-2/3 `fets`, Parquet del resultado (`converses.resultat()`), guardado SQLite | `p05-orquestacio/fets-converses` | `domain/fets.py`, `outbound/converses/` | `FitxersPort` (Enric) o su fake | Respuesta y `Resultat` Parquet guardados y recuperables para follow-up |

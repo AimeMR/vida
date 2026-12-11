@@ -15,6 +15,8 @@ def validar_cataleg(cataleg: dict[str, TaulaCataleg], esquema_db: dict[str, set[
         if nom not in esquema_db:
             problemes.append(f"{nom}: és al catàleg però no a la base de dades")
             continue
+        if taula.cobertura is None:
+            problemes.append(f"{nom}: falta el bloc «cobertura» al catàleg")
         sobren = {c.camp for c in taula.columnes} - esquema_db[nom]
         if sobren:
             problemes.append(f"{nom}: columnes del catàleg que no hi són: {sorted(sobren)}")

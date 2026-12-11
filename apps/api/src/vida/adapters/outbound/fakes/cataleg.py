@@ -1,8 +1,9 @@
 """Fake de CatalegPort: una tabla de ejemplo con la fuente del fixture (Aimé)."""
 
+from vida.adapters.outbound.duckdb.cataleg import text_cobertura, text_esquema
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 from vida.domain.errors import NoTrobat
-from vida.domain.models import ColumnaCataleg, Font, TaulaCataleg
+from vida.domain.models import CoberturaCataleg, ColumnaCataleg, Font, TaulaCataleg
 
 _NOM = "poblacio_municipis"
 
@@ -14,6 +15,11 @@ class FakeCataleg:
             nom=_NOM,
             descripcio="Població empadronada per municipi i any (Dades de mostra).",
             font=r.fonts[0],
+            cobertura=CoberturaCataleg(
+                ambit="Catalunya: 947 municipis i 43 comarques",
+                periode="2009–2025 (sense 2018)",
+                restriccions="Dades de mostra.",
+            ),
             columnes=[
                 ColumnaCataleg(camp="periode", etiqueta="Any", tipus="any"),
                 ColumnaCataleg(
@@ -34,6 +40,12 @@ class FakeCataleg:
     def resum(self) -> str:
         t = self._taula()
         return f"- {t.nom}: {t.descripcio}"
+
+    def cobertura(self) -> str:
+        return text_cobertura([self._taula()])
+
+    def esquema_complet(self) -> str:
+        return text_esquema([self._taula()])
 
     def descriu(self, taula: str) -> TaulaCataleg:
         if taula != _NOM:
