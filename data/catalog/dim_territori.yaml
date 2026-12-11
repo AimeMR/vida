@@ -23,3 +23,6 @@ columnes:
 exemples:
   - "Quants municipis té la comarca d'Osona?"
   - "A quina comarca és Cardona?"
+pistes:
+  - "Per agregar per província, uneix les taules de dades amb aquesta per codi_municipi i agrupa per provincia."
+  - "Per saber si un municipi existeix o a quina comarca és: municipi = '…' (nom exacte). No busquis municipis a la columna comarca."

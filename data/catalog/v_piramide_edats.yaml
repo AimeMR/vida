@@ -24,3 +24,6 @@ columnes:
   - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: persones }
 exemples:
   - "Com és la piràmide d'edats de Girona?"
+pistes:
+  - "Una piràmide necessita sexe: SELECT edat_inici_grup, grup_edat, sexe, SUM(poblacio) AS poblacio … GROUP BY edat_inici_grup, grup_edat, sexe ORDER BY edat_inici_grup. Sense la columna sexe no es pot dibuixar."
+  - "Catalunya sencera: agrupa sense filtre territorial. Una comarca o un municipi: filtra per comarca o municipi abans d'agrupar. Només hi ha un any (el darrer)."

@@ -20,3 +20,6 @@ columnes:
   - { camp: variacio_punts, etiqueta: Variació 2023-2024, tipus: decimal, unitat: punts }
 exemples:
   - "Compara l'atur per comarques entre 2023 i 2024"
+pistes:
+  - "No té columna periode: l'any és al nom de la columna. Atur de 2024 per comarques: SELECT codi_comarca, comarca, taxa_atur_2024 FROM v_atur_comarques. No filtris l'any amb WHERE."
+  - "Una fila per comarca (43), amb codi_comarca: va bé per a mapes i rànquings de comarques."

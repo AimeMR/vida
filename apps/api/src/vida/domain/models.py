@@ -484,6 +484,8 @@ class TaulaCataleg(Model):
     cobertura: CoberturaCataleg | None = None
     columnes: list[ColumnaCataleg]
     exemples: list[str] = []
+    pistes: list[str] = []
+    """Cómo consultarla bien (agregar por comarca, columnas de año…): las lee el agente SQL."""
 
     @classmethod
     def des_de_yaml(cls, cru: dict[str, Any]) -> "TaulaCataleg":
@@ -495,6 +497,7 @@ class TaulaCataleg(Model):
             font=Font(**cru["font"], taules=[cru["taula"]]),
             columnes=cru["columnes"],
             exemples=cru.get("exemples", []),
+            pistes=cru.get("pistes", []),
         )
 
 

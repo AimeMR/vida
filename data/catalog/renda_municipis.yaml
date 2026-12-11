@@ -6,7 +6,7 @@ descripcio: >-
 cobertura:
   ambit: "470 municipis de més de 5.000 habitants (els petits no hi són)"
   periode: "2010–2023 (no hi ha 2024 ni 2025)"
-  restriccions: "Renda familiar disponible bruta (RFDB) total en milers d'euros, per habitant en euros i índex Catalunya = 100. No hi ha renda per llar ni per persona individual."
+  restriccions: "Renda familiar disponible bruta (RFDB) total en milers d'euros, per habitant en euros i índex Catalunya = 100. No hi ha renda per llar ni per persona individual. La renda per comarques o per províncies sí que es pot donar: s'agrega a partir dels municipis (vegeu «Com consultar-la»)."
 font:
   id: idescat_rfdb
   nom: "Idescat · Renda familiar disponible bruta territorial"
@@ -24,3 +24,7 @@ columnes:
 exemples:
   - "Quins municipis tenen més renda per habitant?"
   - "Com es distribueix la renda per habitant als municipis?"
+pistes:
+  - "La renda per comarques SÍ que és dins la cobertura (no declaris fora_cobertura): s'agrega a partir dels municipis. Per habitant, ponderada: SELECT r.codi_comarca, r.comarca, ROUND(SUM(r.rfdb_milers_eur) * 1000 / SUM(p.poblacio)) AS rfdb_per_habitant FROM renda_municipis r JOIN poblacio_municipis p ON p.codi_municipi = r.codi_municipi AND p.periode = r.periode WHERE r.periode = 2023 GROUP BY r.codi_comarca, r.comarca. Total: SUM(rfdb_milers_eur). No facis AVG(rfdb_per_habitant), que pesa igual un municipi petit que un de gran."
+  - "Surten les 43 comarques, calculades amb els seus municipis de més de 5.000 habitants: esmenta-ho a la resposta, però respon igualment."
+  - "Un municipi concret: filtra pel nom exacte (municipi = '…') o per codi_municipi, no amb ILIKE '%…%'."
