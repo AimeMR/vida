@@ -15,7 +15,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Web: preguntar por texto, card con texto, tabla, consulta, fuentes | ✅ |
 | Datos reales (DuckDB), guardado de conversaciones, Excel/CSV/Parquet | ✅ |
 | Pintar los 16 tipos de gráfico, PNG/SVG y simuladores en modo mostra | ✅ (frontend) |
-| Mapa de Cataluña (`MapaCatalunya`, 43 comarcas y 947 municipios) y `geo.py` | ✅ (falta `construir_geo()`) |
+| Mapa de Cataluña (`MapaCatalunya`, 43 comarcas y 947 municipios) y `geo.py` | ✅ |
 | Guarda SQL, guarda de la pregunta, ficheros temporales, `/seguretat/bloquejades` | ✅ |
 | STT (whisper) y `POST /consultes/veu` | 🟡 código hecho, sin prueba real |
 | **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | ⬜ hoy da 401: bloquea toda la IA real |
@@ -30,7 +30,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 **Aimé**
 1. **A5b** 🟡 · conexión con Aina: URL BSC y `AINA_API_KEY` con alias hechos. Falta la clave `sk-…` en `apps/api/.env` y que `AinaDecisio` (Gerard) reciba el `AsyncOpenAI` compartido.
 2. **A5** ✅ · `cobertura()` (Fase 2A) y `esquema_complet()` (agente SQL, ~2k tokens) hechos, con bloque `cobertura` en los 8 YAML. Desbloquea G3 y G4.
-3. **A10** · completar `construir_geo(resultat, camp_codi, camps_valor)` sobre el `geo.py` actual. Lo necesita G5.
+3. **A10** ✅ · `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None` y `spec_mapa(...)` (el `ChartSpec` de mapa entero, con `mode_mapa`) en `domain/geo.py`. Listo para G5.
 4. **Petición de Enric** · estado `bloquejada` en el contrato (rama `contract/…`) y llamada a `revisar_pregunta()` antes de catdecide.
 5. **Propuesta (a confirmar con Gerard):** Aimé asume el informe PDF (G7–G8). Si Gerard lo cede por escrito, se cambia el dueño en §1.
 6. **A12** · ensayo general de la demo (h 18–22). Sin guion del pitch en la documentación.
@@ -147,7 +147,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | — | 9 | **Integración `i2`** (abre `fase/i3-veu-informe`) | — | — | — | Texto de punta a punta con pipeline 2A/2B + cobertura BD |
 | A8 ✅ | 9–11 | P12-1 Excel de una respuesta (tabla con nombre + gráfico nativo) | `p12-sortides/xlsx` | `outbound/export/xlsx.py`, `exportar_dades.py`, `http/export.py` | — | Se abre en Excel |
 | A9 ✅ | 11–12 | P12-3 `DownloadMenu` (solo xlsx) | `p12-sortides/menu` | `export/DownloadMenu.tsx`, `textos/export.ts` | — | Descarga desde la card |
-| A10 🟡 | 12–13 | P11-1 `geo.py`: `construir_geo()` con códigos Idescat y `geo.capes` (llamado desde `visualitzacio.py` de Gerard) | `p11-mapes/geo` | `domain/geo.py` | — | Construye `Geo` válido para comarcas/municipios con 1 o 2 capas |
+| A10 ✅ | 12–13 | P11-1 `geo.py`: `construir_geo()` con códigos Idescat y `geo.capes` (llamado desde `visualitzacio.py` de Gerard) | `p11-mapes/geo` | `domain/geo.py` | — | Construye `Geo` válido para comarcas/municipios con 1 o 2 capas |
 | A11 ✅ | 13–16 | P11-2 `MapaCatalunya`: coropleta y extrusión | `p11-mapes/coropleta` | `answer/map/`, `public/geo/`, `textos/mapa.ts` | — | Pinta comarcas y municipios |
 | — | 14 | **Integración `i3`** (abre `fase/i4-visual`) | — | — | — | Voz e informe PDF manual |
 | — | 16–18 | Descanso | — | — | — | Enric vigila `main` |
