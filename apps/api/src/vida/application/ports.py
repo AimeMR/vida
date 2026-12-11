@@ -8,42 +8,74 @@ from typing import Protocol
 
 from vida.domain.models import (
     Aclariment,
+    Camp,
     Comanda,
     ConsultaBloquejada,
     Conversa,
     ConversaResum,
     DadesInforme,
     Fet,
+    Fila,
     Font,
     FormatExport,
-    Intencio,
     MissatgeAgent,
+    NivellSQL,
     PasAgent,
     Redaccio,
     Resposta,
+    RespostaSqlDirecta,
     Resultat,
+    SintesiResposta,
     SqlValidada,
     TaulaCataleg,
+    TipusGrafic,
+    TornPrevi,
+    TriatgeConsulta,
 )
 
 
 class AgentLLMPort(Protocol):
-    """prelude-9b con tools; alia-40b si `respatller` (Gerard)."""
+    """Pipeline LLM escalonado: `alia-40b` rápido/razonamiento y `prelude-9b` (Gerard)."""
+
+    async def generar_sql_directa(
+        self,
+        pregunta: str,
+        esquema: str,
+        historial: list[MissatgeAgent],
+    ) -> RespostaSqlDirecta:
+        """Fase 3 Nivel 0: SQL 1-shot sin tools con `alia-40b` rápido (`sql_trivial.md`)."""
+        ...
 
     async def generar_sql(
         self,
         pregunta: str,
-        cataleg: str,
+        esquema: str,
         historial: list[MissatgeAgent],
-        respatller: bool = False,
-    ) -> PasAgent: ...
+        nivell: NivellSQL = "estandard",
+    ) -> PasAgent:
+        """Fase 3 Niveles 1 y 2: agente SQL con tools (`prelude-9b` o `alia-40b` razonamiento)."""
+        ...
 
-    async def redactar(self, fets: list[Fet], pregunta: str, sql: str) -> Redaccio: ...
+    async def sintetitzar_resposta(
+        self,
+        pregunta: str,
+        sql: str | None,
+        esquema_resultat: list[Camp],
+        fets: list[Fet],
+        mostra: list[Fila],
+        tipus_preferit: TipusGrafic | None = None,
+    ) -> SintesiResposta:
+        """Fase 4: llamada única JSON con redacción, explicación, voz y visualizaciones."""
+        ...
+
+    async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
+        """Una pregunta corta + 2–4 opciones dentro de la cobertura real (`aclariment.md`)."""
+        ...
 
     async def resumir(self, fets: list[Fet]) -> str: ...
 
-    async def aclarir(self, pregunta: str, cataleg: str) -> Aclariment:
-        """Una pregunta corta + 2–4 opciones (`aclariment.md`)."""
+    async def redactar(self, fets: list[Fet], pregunta: str, sql: str) -> Redaccio:
+        """Transicional hasta G6 (`respondre_pregunta.py` migra a `sintetitzar_resposta`)."""
         ...
 
 
@@ -60,11 +92,31 @@ class VeuPort(Protocol):
 
 
 class DecisioPort(Protocol):
-    """catdecide-1 (Gerard)."""
+    """catdecide-1 vía `/chat/completions` (Gerard, Fases 2A y 2B)."""
 
-    async def classificar(self, text: str) -> Intencio: ...
+    async def triar(
+        self,
+        pregunta: str,
+        resum_cobertura: str,
+        torn_previ: TornPrevi | None = None,
+    ) -> TriatgeConsulta:
+        """Fase 2A: cobertura BD, intención y atajo `nomes_explicacio_previa`."""
+        ...
+
+    async def puntuar_complexitat(
+        self,
+        pregunta: str,
+        taules: str,
+        historial_sql: list[str],
+    ) -> NivellSQL:
+        """Fase 2B: complejidad SQL (`trivial` | `estandard` | `complexa`)."""
+        ...
 
     async def comanda(self, text: str) -> Comanda: ...
+
+    async def classificar(self, text: str) -> str:
+        """Transicional hasta G6 (`respondre_pregunta.py` migra a `triar`)."""
+        ...
 
 
 class ConsultaDadesPort(Protocol):

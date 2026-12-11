@@ -353,9 +353,36 @@ class Fet(Model):
     etiqueta: str | None = None  # a qué categoría se refiere ("Terrassa")
 
 
-Intencio = Literal["dades", "informe", "fora_abast", "ambigua", "no_ho_diu"]
+Intencio = Literal["dades", "fora_abast", "ambigua", "no_ho_diu"]
+NivellSQL = Literal["trivial", "estandard", "complexa"]
 
-NomEina = Literal["descriu_taula", "executa_sql"]
+NomEina = Literal["descriu_taula", "executa_sql", "declarar_fora_cobertura"]
+
+
+class TornPrevi(Model):
+    """Resumen breve del último turno `ok` enviado a `catdecide-1` en Fase 2A."""
+
+    pregunta_previa: str
+    text_resposta_previa: str
+    columnes_previes: list[str] = []
+
+
+class TriatgeConsulta(Model):
+    """Resultado de `catdecide-1` Fase 2A (cobertura BD, intención y atajo follow-up)."""
+
+    intencio: Intencio
+    confianca: float = Field(ge=0, le=1)
+    decidit: bool
+    nomes_explicacio_previa: bool = False
+    decidit_explicacio: bool = False
+
+
+class RespostaSqlDirecta(Model):
+    """Salida 1-shot de `alia-40b` rápido en Fase 3 Nivel 0 (`sql_trivial.md`)."""
+
+    estat: Literal["sql", "fora_cobertura"]
+    sql: str | None = None
+    motiu: str | None = None
 
 
 class CridaEina(Model):
@@ -379,9 +406,54 @@ class PasAgent(Model):
     crides: list[CridaEina] = []
     text: str | None = None
     model: str
+    motiu_fi: str | None = None
+
+
+class ResultatAgent(Model):
+    """Salida del agente SQL escalonado (Fase 3)."""
+
+    estat: Literal["ok", "fora_cobertura", "sense_dades"]
+    resultat: Resultat | None = None
+    sql: str | None = None
+    motiu: str | None = None
+    model: str
+    intents: int
+
+
+class CodificacioProposta(Model):
+    """Nombres de columnas propuestos por el agente post-SQL (validados por `visualitzacio.py`)."""
+
+    x: str | None = None
+    y: list[str] = []
+    serie: str | None = None
+    mida: str | None = None
+    jerarquia: list[str] = []
+
+
+class PropostaVisualitzacio(Model):
+    """Una propuesta de gráfico devuelta por `alia-40b` rápido en Fase 4."""
+
+    tipus: TipusGrafic
+    titol: str
+    subtitol: str | None = None
+    puntuacio: float = Field(ge=0, le=1)
+    motiu: str
+    codificacio: CodificacioProposta = CodificacioProposta()
+    opcions: OpcionsGrafic = OpcionsGrafic()
+
+
+class SintesiResposta(Model):
+    """Salida JSON estructurada de Fase 4 (`sintesi_visualitzacio.md`)."""
+
+    text_resposta: str
+    explicacio: str | None = None
+    frases_veu: list[str] = []
+    visualitzacions: list[PropostaVisualitzacio] = []
 
 
 class Redaccio(Model):
+    """Tipo transicional hasta G6 (`respondre_pregunta.py` migra a `SintesiResposta`)."""
+
     text_resposta: str
     explicacio: str | None = None  # None → se usa la plantilla
     frases: list[str] = []  # para TTS, en orden
