@@ -26,3 +26,5 @@ columnes:
   - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: persones }
 exemples:
   - "Quanta gent de més de 65 anys viu a Lleida?"
+pistes:
+  - "Per a una piràmide per grups de 5 anys, millor v_piramide_edats. Aquesta taula és per edat simple (0 a 100)."

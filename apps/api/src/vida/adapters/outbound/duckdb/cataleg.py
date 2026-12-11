@@ -49,6 +49,9 @@ def text_esquema(taules: list[TaulaCataleg]) -> str:
                 linies.append(f"Límits: {c.restriccions}")
         linies.append("Columnes:")
         linies += [_columna(c) for c in t.columnes]
+        if t.pistes:
+            linies.append("Com consultar-la:")
+            linies += [f"  - {' '.join(p.split())}" for p in t.pistes]
         blocs.append("\n".join(linies))
     peu = (
         "Codis territorials en VARCHAR amb zeros a l'esquerra (codi_municipi de 6 dígits, "

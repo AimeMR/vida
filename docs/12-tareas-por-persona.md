@@ -44,6 +44,11 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 | Mapa de la població per comarques 2024 | ❌ `sense_dades` y casi agota el tope de 90 s | 73 s |
 | «Quines dades tens?» | ❌ **error visible** `SQL_BLOQUEJADA`: catdecide lo manda al agente SQL y, si todos los intentos se bloquean, `agent.py` lanza la excepción | 19 s |
 
+**Tras A16 (h 13, catálogo con pistas):** con la API real, el follow-up «I a Lleida?» da las cifras correctas (138.144 → 143.094); el atur por comarques 2024 hace la SQL buena; salen el primer `mapa` de comarques (43, en 36 s) y la primera `piramide`. Siguen mal, y quedan para G10:
+- **Renta por comarques:** «renda per habitant de cada comarca» hace `SUM(rfdb_per_habitant)` (suma rentas por habitante: 96.535 €), aunque la pista da la fórmula ponderada; lo escribe `alia-40b`. «Renda mitjana per comarques» sigue en `sense_dades`.
+- **El texto atribuye cifras a la comarca equivocada:** «12,7 % al Priorat» (es el Baix Penedès); antes, «màxim a l'Alt Camp». La comprobación de cifras de G10 (7) tiene que mirar también a qué fila pertenece cada número.
+- **Gráfico inestable:** la misma pregunta de Girona sale una vez en `linia` y otra en `taula`.
+
 **Causas comunes:** el agente no sabe agregar tablas municipales por comarca (`GROUP BY codi_comarca, comarca`); empieza casi siempre con `prelude-9b`; el follow-up pierde el tema de la pregunta anterior; y en la pirámide la síntesis no puede proponer `piramide` sin la columna `sexe`. Con la SQL correcta, el ensamblador sí monta la `piramide` (comprobado aislando la Fase 4).
 
 ### Por qué están en amarillo 🟡
@@ -193,7 +198,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A13 ⬜ | Extra | P13 Historial: `/converses` + `HistoryDrawer` | `p13-historial/…` | `http/converses.py`, `gestionar_converses.py`, `history/`, `queries/converses.ts` | — | Buscar y reabrir una conversación |
 | A14 🟡 | Extra | Power BI: `dades.csv`, `.pbids`, `PowerBiMenu`; Excel de la conversación; Parquet | `p12-sortides/powerbi` | `outbound/export/`, `http/export.py`, `export/PowerBiMenu.tsx` | — | Power BI conecta por URL |
 | A15 ✅ | Extra | Mapas: calor y comparativa | `p11-mapes/comparativa` | `answer/map/` | — | Dos capas sincronizadas |
-| A16 ⬜ | 12,5–13 | Pistas de agregación en el catálogo para el agente: agrupar por comarca, columnas de año de `v_atur_comarques`, pirámide con `sexe` | `p03-datos/pistes-cataleg` | `data/catalog/*.yaml` | — | `esquema_complet()` las incluye y sigue en ≤ 4k tokens |
+| A16 ✅ | 12,5–13 | Pistas de agregación en el catálogo para el agente: bloque `pistes` en los 8 YAML (agrupar por comarca, renta por habitante ponderada, columnas de año de `v_atur_comarques`, pirámide con `sexe`, municipio por nombre exacto) y sección «Com consultar-la» en `esquema_complet()` | `p03-datos/pistes-cataleg` | `data/catalog/*.yaml`, `domain/models.py` (`TaulaCataleg.pistes`), `outbound/duckdb/cataleg.py` | — | `esquema_complet()` las incluye (~2,7k tokens, ≤ 4k) |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 

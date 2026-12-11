@@ -19,3 +19,5 @@ columnes:
   - { camp: dones, etiqueta: Dones, tipus: enter, unitat: habitants }
 exemples:
   - "Com ha evolucionat la població de Catalunya?"
+pistes:
+  - "Evolució de Catalunya sencera: SELECT periode, poblacio FROM v_poblacio_any ORDER BY periode. Per a municipis o comarques, poblacio_municipis."

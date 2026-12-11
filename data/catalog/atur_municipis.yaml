@@ -22,3 +22,6 @@ columnes:
   - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: habitants }
 exemples:
   - "Quins municipis del Bages tenen més atur?"
+pistes:
+  - "Per comarques, millor v_atur_comarques. Si cal un altre agregat: mitjana ponderada SUM(taxa_atur * poblacio) / SUM(poblacio) agrupant per codi_comarca, comarca."
+  - "Un municipi concret: filtra pel nom exacte (municipi = '…') o per codi_municipi, no amb ILIKE '%…%'."
