@@ -15,8 +15,10 @@ import { formatValor, type PaletteTokens } from '@/theme/format';
 import { TEXTOS_MAPA } from '@/theme/textos/mapa';
 
 import {
+  contrastDeterministaCodi,
   type EscalaMapa,
   expressioColor,
+  expressioColorDegradat,
   expressioNivellQuantil,
   FONS_MAR_BLAU_MARI,
   RAMPA_MAPA_CALOR,
@@ -30,6 +32,7 @@ import {
   crearIndexValors,
   type LimitsMapa,
   limitsPerAmbit,
+  REQUADRE_CANARIES,
   type Territoris,
 } from './geometries';
 
@@ -43,17 +46,42 @@ const LAYER_FILL = 'territoris-fill';
 const LAYER_CALOR = 'calor';
 const LAYER_VORA = 'territoris-vora';
 const LAYER_HOVER = 'territoris-hover';
+const LAYER_MARC_CANARIES = 'marc-canaries';
 const LAYER_EXTRUSIO = 'territoris-extrusio';
 const SOURCE_TERRITORIS = 'territoris';
 const SOURCE_CENTRES = 'centres';
+const SOURCE_MARC_CANARIES = 'marc-canaries-src';
 
 const COLOR_VORA_NORMAL = '#1e293b';
 const COLOR_VORA_CALOR = '#7c96b8';
 const COLOR_OMBRA_3D = '#040c1a';
+const COLOR_MARC_CANARIES = '#93c5fd';
 
 const EMPTY_FC = {
   type: 'FeatureCollection' as const,
   features: [],
+};
+
+const [[CAN_MIN_X, CAN_MIN_Y], [CAN_MAX_X, CAN_MAX_Y]] = REQUADRE_CANARIES;
+
+const MARC_CANARIES_FC = {
+  type: 'FeatureCollection' as const,
+  features: [
+    {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: {
+        type: 'LineString' as const,
+        coordinates: [
+          [CAN_MIN_X, CAN_MIN_Y],
+          [CAN_MAX_X, CAN_MIN_Y],
+          [CAN_MAX_X, CAN_MAX_Y],
+          [CAN_MIN_X, CAN_MAX_Y],
+          [CAN_MIN_X, CAN_MIN_Y],
+        ],
+      },
+    },
+  ],
 };
 
 export interface CameraCommand {
@@ -70,6 +98,7 @@ export interface MapaCapaProps {
   camp: Camp | null;
   etiquetes: Record<string, string>;
   evitarEncreuamentComarca?: boolean;
+  permetreComarcaCatalanaEnEspanya?: boolean;
   mode: Exclude<ModeMapa, 'comparativa'>;
   escala: EscalaMapa;
   palette: PaletteTokens;
@@ -80,7 +109,7 @@ export interface MapaCapaProps {
 }
 
 function minZoomPerAmbit(ambit: AmbitMapa): number {
-  return ambit === 'espanya' ? 3.2 : 5.8;
+  return ambit === 'espanya' ? 3.4 : 5.8;
 }
 
 function ambValors(
@@ -89,8 +118,15 @@ function ambValors(
   etiquetes: Record<string, string>,
   capaGeografica: CapaGeografica,
   evitarEncreuamentComarca: boolean,
+  permetreComarcaCatalanaEnEspanya: boolean,
 ) {
-  const index = crearIndexValors(capa, etiquetes, capaGeografica, evitarEncreuamentComarca);
+  const index = crearIndexValors(
+    capa,
+    etiquetes,
+    capaGeografica,
+    evitarEncreuamentComarca,
+    permetreComarcaCatalanaEnEspanya,
+  );
   return {
     type: 'FeatureCollection' as const,
     features: territoris.features.map((t) => {
@@ -101,7 +137,12 @@ function ambValors(
         properties: {
           codi,
           nom: index.etiquetaDe(codi, t.properties.nom),
-          ...(typeof valor === 'number' ? { valor } : {}),
+          ...(typeof valor === 'number'
+            ? {
+                valor,
+                contrast_codi: contrastDeterministaCodi(codi),
+              }
+            : {}),
         },
       };
     }),
@@ -122,22 +163,24 @@ function centres(dades: ReturnType<typeof ambValors>) {
 }
 
 /**
- * Altura 3D escalada per quantils, àmbit (Catalunya vs Espanya) i zoom:
- * tots els territoris amb dada s'eleven clarament sobre la base plana (16 % – 100 %),
- * amb relleu pronunciat a vista de país i proporció llegible en fer zoom municipal.
+ * Altura 3D escalada per quantils, àmbit (Catalunya vs Espanya) i zoom, amb una micro-variació
+ * determinista per `codi` (±3 %) perquè dos prismes contigus amb valors gairebé idèntics
+ * generin una aresta lateral sombreada llegible.
  */
 function expressioAlturaExtrusio(escala: EscalaMapa, ambit: AmbitMapa): ExpressionSpecification {
   const valorNorm = expressioNivellQuantil(escala, 0.16);
+  const modulacioMicro = ['+', 1, ['*', ['coalesce', ['get', 'contrast_codi'], 0], 0.9]];
+  const alturaRelativa = ['*', valorNorm, modulacioMicro];
 
   const parades: Array<[number, number]> =
     ambit === 'espanya'
       ? [
-          [4, 240_000],
-          [6, 115_000],
-          [8, 38_000],
-          [10, 12_000],
-          [12, 3_800],
-          [15, 800],
+          [4, 210_000],
+          [6, 105_000],
+          [8, 36_000],
+          [10, 11_500],
+          [12, 3_600],
+          [15, 780],
         ]
       : [
           [5, 95_000],
@@ -150,7 +193,7 @@ function expressioAlturaExtrusio(escala: EscalaMapa, ambit: AmbitMapa): Expressi
 
   const expr: unknown[] = ['interpolate', ['linear'], ['zoom']];
   for (const [zoom, alturaMax] of parades) {
-    expr.push(zoom, ['*', valorNorm, alturaMax]);
+    expr.push(zoom, ['*', alturaRelativa, alturaMax]);
   }
   return expr as ExpressionSpecification;
 }
@@ -283,6 +326,7 @@ export function MapaCapa({
   camp,
   etiquetes,
   evitarEncreuamentComarca = false,
+  permetreComarcaCatalanaEnEspanya = false,
   mode,
   escala,
   palette,
@@ -307,8 +351,23 @@ export function MapaCapa({
   onReenquadraRef.current = onReenquadra;
 
   const dades = useMemo(
-    () => ambValors(territoris, capa, etiquetes, capaGeografica, evitarEncreuamentComarca),
-    [territoris, capa, etiquetes, capaGeografica, evitarEncreuamentComarca],
+    () =>
+      ambValors(
+        territoris,
+        capa,
+        etiquetes,
+        capaGeografica,
+        evitarEncreuamentComarca,
+        permetreComarcaCatalanaEnEspanya,
+      ),
+    [
+      territoris,
+      capa,
+      etiquetes,
+      capaGeografica,
+      evitarEncreuamentComarca,
+      permetreComarcaCatalanaEnEspanya,
+    ],
   );
 
   const dadesCentres = useMemo(() => (mode === 'calor' ? centres(dades) : null), [dades, mode]);
@@ -377,7 +436,11 @@ export function MapaCapa({
       lastCentresRef.current = curCentres;
     }
 
-    const color = expressioColor(curEscala, TERRA_SENSE_DADA) as ExpressionSpecification;
+    const colorCoropleta = expressioColor(curEscala, TERRA_SENSE_DADA) as ExpressionSpecification;
+    const colorDegradat = expressioColorDegradat(
+      curEscala,
+      TERRA_SENSE_DADA,
+    ) as ExpressionSpecification;
     const moltsTerritoris = curTerritoris.features.length > 500;
     const pocsPuntsCalor = (curCentres?.features.length ?? curTerritoris.features.length) <= 80;
 
@@ -393,9 +456,18 @@ export function MapaCapa({
     map.setLayoutProperty(LAYER_CALOR, 'visibility', curMode === 'calor' ? 'visible' : 'none');
     map.setLayoutProperty(LAYER_VORA, 'visibility', 'visible');
     map.setLayoutProperty(LAYER_HOVER, 'visibility', curMode === 'extrusio' ? 'none' : 'visible');
+    map.setLayoutProperty(
+      LAYER_MARC_CANARIES,
+      'visibility',
+      curAmbit === 'espanya' ? 'visible' : 'none',
+    );
 
     // Mode Normal / base fosca per al mapa de calor
-    map.setPaintProperty(LAYER_FILL, 'fill-color', curMode === 'calor' ? TERRA_CALOR : color);
+    map.setPaintProperty(
+      LAYER_FILL,
+      'fill-color',
+      curMode === 'calor' ? TERRA_CALOR : colorCoropleta,
+    );
     map.setPaintProperty(
       LAYER_FILL,
       'fill-opacity',
@@ -409,18 +481,18 @@ export function MapaCapa({
           ] as ExpressionSpecification),
     );
 
-    // Relleu 3D (extrusió) amb llum direccional i ombres projectades sobre la base plana
+    // Relleu 3D (extrusió) amb degradat continu, ombres laterals calibrades i ressaltat hover nítid
     map.setPaintProperty(LAYER_BASE_3D, 'fill-color', TERRA_SENSE_DADA);
     map.setPaintProperty(LAYER_BASE_3D, 'fill-opacity', 0.96);
     map.setPaintProperty(LAYER_OMBRA, 'fill-color', COLOR_OMBRA_3D);
-    map.setPaintProperty(LAYER_OMBRA, 'fill-opacity', 0.52);
+    map.setPaintProperty(LAYER_OMBRA, 'fill-opacity', 0.54);
     map.setPaintProperty(LAYER_OMBRA, 'fill-translate', [8, 10]);
 
     map.setPaintProperty(LAYER_EXTRUSIO, 'fill-extrusion-color', [
       'case',
       ['boolean', ['feature-state', 'hover'], false],
       '#ffffff',
-      color,
+      colorDegradat,
     ] as ExpressionSpecification);
     map.setPaintProperty(
       LAYER_EXTRUSIO,
@@ -428,7 +500,7 @@ export function MapaCapa({
       expressioAlturaExtrusio(curEscala, curAmbit),
     );
     map.setPaintProperty(LAYER_EXTRUSIO, 'fill-extrusion-base', 0);
-    map.setPaintProperty(LAYER_EXTRUSIO, 'fill-extrusion-opacity', 0.96);
+    map.setPaintProperty(LAYER_EXTRUSIO, 'fill-extrusion-opacity', 0.97);
     map.setPaintProperty(LAYER_EXTRUSIO, 'fill-extrusion-vertical-gradient', true);
 
     // Mapa de calor: punts tèrmics de groc clar a vermell fort (zoom 4..15)
@@ -507,11 +579,12 @@ export function MapaCapa({
       container: element,
       style: {
         version: 8,
+        // Llum lateral obliqua calibrada perquè les cares verticals de prismes veïns contrastin en 3D
         light: {
           anchor: 'viewport',
-          color: '#fff8ec',
-          intensity: 0.72,
-          position: [1.5, 125, 28],
+          color: '#fff6e5',
+          intensity: 0.78,
+          position: [1.6, 132, 54],
         },
         sources: {},
         layers: [
@@ -583,6 +656,10 @@ export function MapaCapa({
         type: 'geojson',
         data: EMPTY_FC,
       } as GeoJSONSourceSpecification);
+      map.addSource(SOURCE_MARC_CANARIES, {
+        type: 'geojson',
+        data: MARC_CANARIES_FC,
+      } as GeoJSONSourceSpecification);
 
       map.addLayer({
         id: LAYER_BASE_3D,
@@ -600,7 +677,7 @@ export function MapaCapa({
         layout: { visibility: 'none' },
         paint: {
           'fill-color': COLOR_OMBRA_3D,
-          'fill-opacity': 0.52,
+          'fill-opacity': 0.54,
           'fill-translate': [8, 10],
           'fill-translate-anchor': 'viewport',
         },
@@ -638,6 +715,20 @@ export function MapaCapa({
         paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': 0 },
       });
 
+      // Requadre cartogràfic discret en línia discontínua per emmarcar les Illes Canàries aproximades
+      map.addLayer({
+        id: LAYER_MARC_CANARIES,
+        type: 'line',
+        source: SOURCE_MARC_CANARIES,
+        layout: { visibility: 'none' },
+        paint: {
+          'line-color': COLOR_MARC_CANARIES,
+          'line-width': 1.25,
+          'line-opacity': 0.65,
+          'line-dasharray': [5, 4],
+        },
+      });
+
       map.addLayer({
         id: LAYER_EXTRUSIO,
         type: 'fill-extrusion',
@@ -648,7 +739,7 @@ export function MapaCapa({
           'fill-extrusion-color': TERRA_SENSE_DADA,
           'fill-extrusion-height': 0,
           'fill-extrusion-base': 0,
-          'fill-extrusion-opacity': 0.96,
+          'fill-extrusion-opacity': 0.97,
           'fill-extrusion-vertical-gradient': true,
         },
       });
@@ -761,6 +852,7 @@ export function MapaCapa({
     if (!map || !cameraCommand || cameraCommand.seq === lastCameraSeqRef.current) return;
     lastCameraSeqRef.current = cameraCommand.seq;
 
+    map.resize();
     map.setMinZoom(minZoomPerAmbit(estatRef.current.ambit));
     map.fitBounds(cameraCommand.bounds, {
       padding: 16,
