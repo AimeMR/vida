@@ -4,6 +4,10 @@ descripcio: >-
   Població empadronada per municipi i any (de 2009 a 2025, sense 2018, que la font no
   publica), total i per sexe. Per a la
   població de tot Catalunya per any, millor la vista v_poblacio_any.
+cobertura:
+  ambit: "Catalunya: 947 municipis i 43 comarques"
+  periode: "2009–2025 (sense 2018, que la font no publica)"
+  restriccions: "Dades anuals per municipi i sexe. No hi ha barris, districtes, edat ni nacionalitat."
 font:
   id: padro_municipal
   nom: "Dades Obertes de Catalunya · Padró municipal d'habitants per municipi, any i sexe"

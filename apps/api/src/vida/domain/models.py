@@ -395,12 +395,21 @@ class ColumnaCataleg(Model):
     nivell: Literal["comarca", "municipi"] | None = None
 
 
+class CoberturaCataleg(Model):
+    """Qué cubre una tabla: ámbito, años y límites (doble barrera de BD acotada, D56)."""
+
+    ambit: str
+    periode: str
+    restriccions: str | None = None
+
+
 class TaulaCataleg(Model):
     """Una tabla o vista del catálogo YAML (`data/catalog/*.yaml`)."""
 
     nom: str
     descripcio: str
     font: Font
+    cobertura: CoberturaCataleg | None = None
     columnes: list[ColumnaCataleg]
     exemples: list[str] = []
 
@@ -410,6 +419,7 @@ class TaulaCataleg(Model):
         return cls(
             nom=cru["taula"],
             descripcio=cru["descripcio"],
+            cobertura=cru.get("cobertura"),
             font=Font(**cru["font"], taules=[cru["taula"]]),
             columnes=cru["columnes"],
             exemples=cru.get("exemples", []),

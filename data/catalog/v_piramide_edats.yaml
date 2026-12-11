@@ -3,6 +3,10 @@ taula: v_piramide_edats
 descripcio: >-
   Piràmide d'edats per municipi: població per sexe ("Homes", "Dones") i grups de 5 anys
   ("0-4", "5-9"… "85 i més"), del darrer any disponible. Ordena per edat_inici_grup.
+cobertura:
+  ambit: "Catalunya: 947 municipis i 43 comarques"
+  periode: "Només el darrer any disponible (2026); no hi ha evolució temporal"
+  restriccions: "Grups de 5 anys (de \"0-4\" a \"85 i més\"). Ve del CatSalut, no del padró."
 font:
   id: catsalut_rca
   nom: "CatSalut · Registre central de població per municipi"

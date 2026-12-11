@@ -3,6 +3,10 @@ taula: atur_municipis
 descripcio: >-
   Taxa d'atur registral per municipi, anys 2023 i 2024, amb la població del municipi. Per
   comparar comarques entre els dos anys, millor la vista v_atur_comarques.
+cobertura:
+  ambit: "Catalunya: 947 municipis i 43 comarques"
+  periode: "2023 i 2024"
+  restriccions: "Taxa d'atur registral anual (no és l'EPA). No hi ha atur per sexe, edat ni sector, ni dades mensuals."
 font:
   id: observatori_territori
   nom: "Observatori del Territori · Indicadors territorials"
