@@ -353,7 +353,7 @@ class Fet(Model):
     etiqueta: str | None = None  # a qué categoría se refiere ("Terrassa")
 
 
-Intencio = Literal["dades", "fora_abast", "ambigua", "no_ho_diu"]
+Intencio = Literal["dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu"]
 NivellSQL = Literal["trivial", "estandard", "complexa"]
 
 NomEina = Literal["descriu_taula", "executa_sql", "declarar_fora_cobertura"]
