@@ -108,6 +108,12 @@ def construir(settings: Settings) -> CasosUs:
         log.info("Puertos en fake: %s", ", ".join(sorted(fakes)))
 
     canal = CanalEvents()
+    generar_informe = GenerarInforme(
+        llm=ports.llm,
+        render=ports.informe,
+        converses=ports.converses,
+        fitxers=ports.fitxers,
+    )
     return CasosUs(
         ports=ports,
         canal=canal,
@@ -122,14 +128,10 @@ def construir(settings: Settings) -> CasosUs:
             fitxers=ports.fitxers,
             converses=ports.converses,
             canal=canal,
+            informe=generar_informe,
             veu_per_defecte=settings.tts_voice,
         ),
         exportar=ExportarDades(exportador=ports.exportador, fitxers=ports.fitxers),
-        informe=GenerarInforme(
-            llm=ports.llm,
-            render=ports.informe,
-            converses=ports.converses,
-            fitxers=ports.fitxers,
-        ),
+        informe=generar_informe,
         converses=GestionarConverses(converses=ports.converses),
     )

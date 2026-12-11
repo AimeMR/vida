@@ -45,6 +45,14 @@ class CanalEvents:
             raise NoTrobat("No he trobat aquesta consulta.", consulta_id)
         return consulta
 
+    def actualitzar_resposta(self, consulta_id: str, resposta: Resposta) -> None:
+        """Sustituye la `Resposta` que devuelve `GET /consultes/{id}` sin emitir evento.
+
+        Lo usa `RespondrePregunta` para añadir el `audio_url` cuando la voz acaba
+        después de `resultat`.
+        """
+        self._obtenir(consulta_id).estat.resposta = resposta
+
     async def publicar(self, consulta_id: str, event: Event) -> None:
         consulta = self._obtenir(consulta_id)
         if consulta.tancada:
