@@ -24,10 +24,10 @@ La demo de 24 h tiene que ser lo más bonita y funcional posible. **El MVP tiene
 | Orbe | three.js con los 8 estados (D47) y la transición a la izquierda | Deformación táctil gaussiana (D46) |
 | Respuesta | Texto, tabla (hasta 2.000 filas), consulta en palabras y SQL, fuente | — |
 | Estados especiales | Mensaje + 4 preguntas genéricas (D49) | — |
-| Gráficos | `ChartSpec` + alternativas; tipos de las preguntas estrella (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`, `mapa`) | Los 9 tipos restantes del catálogo de 16 |
+| Gráficos | Selección coherente por el agente (`alia-40b` rápido) + validación/ensamblado `ChartSpec` en Python (D58); plantillas MVP (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`, `mapa`) | Los 9 tipos restantes del catálogo de 16 |
 | Mapas | Coropleta y extrusión 3D | Calor y comparativa |
 | Salidas | Excel de una respuesta (D52) | Power BI (URL CSV, `.pbids`), Excel de la conversación, Parquet, PNG/SVG |
-| Informe | **PDF desde la card (requisito mínimo, D52)** | Pedirlo por voz («Fes-me un informe») |
+| Informe | **PDF activado manualmente desde la card (requisito mínimo, D52, D59)** | — (fuera del router de voz/respuestas, D59) |
 | Historial | Guardar conversaciones | Listar, buscar, borrar |
 | Seguridad | Guarda SQL, solo lectura, rate limit | Página de consultas bloqueadas para el pitch |
 | Accesibilidad | Sin requisitos formales (D50) | — |

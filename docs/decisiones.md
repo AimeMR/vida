@@ -17,9 +17,9 @@ Se añade una fila por cada cambio; nunca se borra una fila (si una decisión ca
 | D09 | Arquitectura | Primero el contrato: OpenAPI como fuente de verdad, tipos generados | Aceptada |
 | D10 | Backend | Python 3.12 + FastAPI con arquitectura hexagonal | Aceptada |
 | D11 | Datos | DuckDB en solo lectura con datos abiertos precargados | Aceptada |
-| D12 | IA | Agente con `prelude-9b` + tools; `alia-40b` de respaldo | Aceptada |
-| D13 | IA | Voz con whisper-large-v3-ca y matxa-tts-ca; triaje con catdecide-1 | Aceptada |
-| D14 | IA | El tipo de gráfico lo deciden reglas del dominio, no el LLM | Aceptada |
+| D12 | IA | Agente con `prelude-9b` + tools; `alia-40b` de respaldo | **Ampliada por D56** |
+| D13 | IA | Voz con whisper-large-v3-ca y matxa-tts-ca; triaje con catdecide-1 | **Actualizada por D57** |
+| D14 | IA | El tipo de gráfico lo deciden reglas del dominio, no el LLM | **Sustituida por D58** |
 | D15 | API | POST + SSE | Aceptada |
 | D16 | Interacción | Push-to-talk, sin palabra de activación | Aceptada |
 | D17 | Seguridad | Mínima y demostrable: guarda SQL, solo lectura, rate limit, secreto en el backend | Aceptada |
@@ -81,9 +81,19 @@ Resumen: ChartSpec principal + alternativas desde el backend; Tailwind + shadcn/
 | D54 | Equipo | **Fases = integraciones:** `fase/i1-esqueleto`, `fase/i2-text`, `fase/i3-veu-informe`, `fase/i4-visual`, `fase/i5-mvp`, `fase/i6-extres`. Ramas de paso `pNN-<parte>/<tarea>` contra la fase abierta en ese momento | Concreta D45 | Une el flujo de ramas con el plan por partes |
 | D55 | Equipo | **Propiedad exclusiva de ficheros:** cada fichero o carpeta tiene un único dueño (`docs/12-tareas-por-persona.md`). Ni una persona ni su IA editan ficheros de otro: se pide el cambio al dueño | Amplía D45 | Que no haya conflictos entre 4 personas y 4 IA |
 
+## Pipeline agéntico definitivo (D56–D60)
+
+| # | Ámbito | Decisión | Sustituye / modifica | Motivo |
+| --- | --- | --- | --- | --- |
+| D56 | IA | **Pipeline agéntico escalonado con doble barrera de BD acotada y router en dos pasos (2A/2B):** `catdecide-1` en 2A evalúa `intencio` (`dades`/`fora_abast`/`ambigua`/`no_ho_diu`) con resumen de cobertura de la BD + `nomes_explicacio_previa` (`noul`, solo si hay historial); si requiere BD, 2B puntúa `complexitat_sql` (`score` 0/1/2) en un `state` limpio. El agente SQL arranca en el tier elegido (`0`: `alia-40b` rápido 1-shot sin tools · `1`: `prelude-9b` con razonamiento + tools · `2`: `alia-40b` con razonamiento + tools) con escalado unidireccional hacia arriba (`ANR → PR → AR`, máx. 4 intentos), `GuardaSQL` obligatoria y detección explícita de `fora_cobertura` / 0 filas → `sense_dades`. Sin caché hardcodeada de preguntas estrella | Amplía D12 | Minimiza latencia en consultas simples, evita mezclar decisiones dispares en CatDecide, protege ante preguntas fuera de la BD acotada y mantiene generalidad real |
+| D57 | IA | **Especificación oficial AINA Hack 2026:** URL base `https://hackathon-api.applied-intelligence.bsc.es/v1`, clave `AINA_API_KEY`, `catdecide-1` vía `POST /chat/completions` con el SDK `AsyncOpenAI` (no `/systemone`), cuota de equipo de **60 req/min y 20 concurrentes**, `stream=True` obligatorio en razonamiento (timeout 45 s/llamada, 90 s globales, evita corte `408`) y concurrencia acotada (`Semaphore(2)`) en `matxa-tts-ca` | Actualiza D13 | Alineación exacta con `AINA_Hack_2026__Guia_dels_models.html` |
+| D58 | Visualización | **Selección de visualizaciones dirigida por el agente + ensamblado determinista en Python:** tras DuckDB, Python calcula esquema + `fets` + muestra (≤ 20 filas) —nunca la tabla cruda entera— y una sola llamada JSON a `alia-40b` rápido (`enable_thinking=False`) produce `text_resposta`, `explicacio`, `frases_veu` y `visualitzacions` (principal + 0–3 alternativas coherentes con `codificacio`, `opcions` y `motiu`). Python valida columnas y aplica solo cálculos exactos (`estadistica`, `mostreig`, `geo`), con fallback determinista a `taula` si falla el JSON | **Sustituye D14** (actualiza D26) | Permite que el agente elija las opciones de visualización coherentes con la pregunta y los datos sin perder exactitud matemática ni romper ECharts/MapLibre/Excel/PDF |
+| D59 | Alcance | **Generación de informes PDF solo manual desde el frontend:** se retira la intención `informe` del router de respuestas (`catdecide-1`) y la tarea de pedir informe por voz; este pipeline se centra exclusivamente en generar respuestas visualizables + voz para el frontend | Modifica D52 y flujo de `docs/08` | Reduce ramas del router y enfoca el pipeline agéntico en respuestas interactivas |
+| D60 | Equipo | **Gerard asume el desarrollo íntegro del nuevo pipeline agéntico:** `aina/{client,llm,decide}.py`, `aina/prompts/*`, `passos/agent.py`, el ensamblador/validador `domain/visualitzacio.py` y la adaptación de `application/respondre_pregunta.py` + firmas internas en `ports.py`/`models.py` (en coordinación con Aimé). Jose queda liberado de `perfil.py` y las reglas de puntuación (mantiene `estadistica.py`, `mostreig.py` y todo el frontend de gráficos) | Concreta D55 | Un único responsable de punta a punta para el rediseño del pipeline de modelos |
+
 ## Pendientes
 
-- [ ] **D19:** preguntar a events@eurecat.org por los datasets y la `HELMCODE_API_KEY`.
+- [ ] **D19:** preguntar a events@eurecat.org por los datasets y la `AINA_API_KEY`.
 - [ ] **D20, D22:** confirmar la licencia y validar el `.pbids` en Power BI Desktop.
 - [ ] **Voz de matxa:** elegir 1 de las 8.
 - [x] **Nombre definitivo** del asistente: VIDA (D03). Falta el del equipo.
