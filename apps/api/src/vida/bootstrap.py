@@ -88,7 +88,9 @@ def construir(settings: Settings) -> CasosUs:
     informe: RenderInformePort = FakeRenderInforme() if fake("informe") else PdfInforme(tmp)
     fitxers: FitxersPort = FakeFitxers() if fake("fitxers") else FitxersTemporals(tmp)
     converses: ConversesPort = (
-        FakeConverses() if fake("converses") else SqliteConverses(settings.sqlite_path)
+        FakeConverses()
+        if fake("converses")
+        else SqliteConverses(settings.sqlite_path, tmp / "resultats")
     )
 
     ports = Ports(
