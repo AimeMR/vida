@@ -25,7 +25,8 @@ void main() {
   vec3 colHighlight = vec3(1.000, 0.984, 0.840); // crema groguenca
   vec3 colMid       = vec3(0.996, 0.894, 0.435); // groc mantega
   vec3 colShadow    = vec3(1.000, 0.784, 0.478); // #FFC87A
-  vec3 colMint      = vec3(0.518, 0.875, 0.729); // #84DFBA
+  vec3 colSenyeraRed    = vec3(0.878, 0.247, 0.212); // vermell càlid senyera (#E03F36) · Jose
+  vec3 colSenyeraYellow = vec3(0.996, 0.824, 0.220); // groc daurat viu (#FED238) · Jose
   vec3 colPeach     = vec3(1.000, 0.706, 0.588); // préssec suau per pensar
   vec3 colError     = vec3(0.949, 0.545, 0.510); // #F28B82
   vec3 colErrorSoft = vec3(0.980, 0.859, 0.847); // #FADBD8
@@ -49,15 +50,36 @@ void main() {
   color += colHighlight * spec * (1.0 + 1.5 * proc);
   color = mix(color, colShadow, fresnel * 0.14);
 
-  // Escoltant: halo menta que creix amb la veu del micro
-  color = mix(color, colMint, esc * fresnel * (0.6 + 0.35 * uNivellAudio * uNivellAudio));
+  // Escoltar i parlar: ones en vermell i groc de la senyera (disseny de Jose, P11-2), reactives a
+  // la veu. Cada bloc calcula el color del seu estat i es barreja amb el seu pes.
+  float audio = uNivellAudio * uNivellAudio;
+  if (esc > 0.001) {
+    float stripePhase =
+      N.y * 9.0 - uTemps * 3.4 + sin(N.x * 3.6 + uTemps * 1.9) * 0.65;
+    float waveBand = smoothstep(-0.25, 0.58, sin(stripePhase));
+    vec3 senyeraColor = mix(colSenyeraYellow, colSenyeraRed, waveBand);
+    float rimEnergy = fresnel * (0.68 + 0.30 * audio);
+    float bodyRipple =
+      (0.16 + 0.30 * audio) * (0.38 + 0.62 * (0.5 + 0.5 * sin(uTemps * 4.4 - ndv * 5.2)));
+    vec3 cEsc = mix(color, senyeraColor, clamp(rimEnergy + bodyRipple * waveBand, 0.0, 0.88));
+    cEsc += colSenyeraYellow * (1.0 - waveBand) * fresnel * (0.10 + 0.18 * audio);
+    color = mix(color, cEsc, esc);
+  }
 
   // Pensant: el to va i ve entre groc i préssec, a poc a poc
   float to = 0.5 + 0.5 * sin(uTemps * 0.8);
   color = mix(color, mix(colPeach, colHighlight, to), pens * (0.22 + 0.25 * fresnel));
 
-  // Parlant: s'il·lumina amb cada síl·laba
-  color = mix(color, colHighlight, parl * (0.06 + 0.3 * uNivellAudio * uNivellAudio) * (0.4 + fresnel));
+  if (parl > 0.001) {
+    float flowWave =
+      0.5 + 0.5 * sin(uTemps * 5.0 + N.y * 5.6 + cos(N.x * 3.2 - uTemps * 2.5) * 0.8);
+    float flowBand = smoothstep(0.20, 0.82, flowWave);
+    vec3 speakColor = mix(colSenyeraYellow, colSenyeraRed, flowBand);
+    float speakEnergy = (0.24 + 0.44 * audio) * (0.44 + 0.56 * fresnel);
+    vec3 cParl = mix(color, speakColor, clamp(speakEnergy, 0.0, 0.84));
+    cParl = mix(cParl, colHighlight, softGlow * (0.12 + 0.22 * audio));
+    color = mix(color, cParl, parl);
+  }
 
   // Transició al xat: una mica més brillant mentre es mou
   color = mix(color, colHighlight, trans * 0.12);

@@ -19,6 +19,7 @@ import { useVida } from '@/state/store';
 import deformacioGlsl from './shaders/deformacio.glsl?raw';
 import orbFragGlsl from './shaders/orb.frag.glsl?raw';
 import orbVertGlsl from './shaders/orb.vert.glsl?raw';
+import { createBarretina3D } from './barretina';
 import { createOrbTouchController, type OrbTouchController } from './useOrbTouch';
 
 const ESTAT_TO_INT: Record<EstatOrbe, number> = {
@@ -42,6 +43,11 @@ const DETALL_GRAN = [28, 20, 14] as const;
 const DETALL_PETIT = [10, 7, 5] as const;
 const FRAME_LENT_MS = 33;
 
+// Barretina de Jose (P11-2): inclinació de repòs i enquadrament perquè es vegi sencera.
+const BARRETINA_ROT_X = 0.06;
+const BARRETINA_ROT_Y = -0.14;
+const BARRETINA_ROT_Z = -0.09;
+
 const TOC_MAX_PX = 10;
 const TOC_MAX_MS = 300;
 
@@ -52,6 +58,7 @@ interface Motor {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   mesh: THREE.Mesh;
+  barretina: THREE.Group;
   uniforms: {
     uTemps: { value: number };
     uTempsEstat: { value: number };
@@ -143,8 +150,12 @@ function obtenirMotor(): Motor | null {
   canvas.style.touchAction = 'none';
 
   const scene = new THREE.Scene();
+  // Enquadrament de Jose: la barretina es veu sencera i sense retalls a 200 px i a 48 px.
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-  camera.position.set(0, 0, 4.1);
+  camera.position.set(0, 0.02, 4.95);
+  const grupOrbe = new THREE.Group();
+  grupOrbe.position.set(-0.04, -0.24, 0);
+  scene.add(grupOrbe);
 
   const uniforms: Motor['uniforms'] = {
     uTemps: { value: 0 },
@@ -162,7 +173,10 @@ function obtenirMotor(): Motor | null {
     transparent: true,
   });
   const mesh = new THREE.Mesh(geometria(DETALL_GRAN[0]), material);
-  scene.add(mesh);
+  grupOrbe.add(mesh);
+  // Germana de l'esfera, no filla: no gira amb ella ni entra al raycasting tàctil.
+  const barretina = createBarretina3D().group;
+  grupOrbe.add(barretina);
 
   // L'estat pot haver canviat entre la càrrega del mòdul i el primer orbe.
   const inicial = useVida.getState();
@@ -177,7 +191,7 @@ function obtenirMotor(): Motor | null {
     nivellObjectiu = state.nivellAudio;
   });
 
-  motor = { renderer, scene, camera, mesh, uniforms };
+  motor = { renderer, scene, camera, mesh, barretina, uniforms };
   return motor;
 }
 
@@ -308,6 +322,7 @@ function animar(ara: number): void {
 
   // Gira a poc a poc; més de pressa mentre processa i pensa.
   m.mesh.rotation.y += dt * (0.12 + 0.6 * pesos[3]! + 0.25 * pesos[4]!);
+  moureBarretina(m.barretina, u.uTemps.value, u.uNivellAudio.value);
 
   const t0 = performance.now();
   m.renderer.render(m.scene, m.camera);
@@ -316,6 +331,33 @@ function animar(ara: number): void {
     tempsRender[nMesures % MESURES] = performance.now() - t0;
     nMesures += 1;
   }
+}
+
+/**
+ * La barretina segueix la superfície: mateixa fórmula de radi que `radi()` a orb.vert.glsl
+ * (sense el soroll) i un marge per al soroll, perquè l'esfera no la travessi mai.
+ */
+function moureBarretina(barretina: THREE.Group, t: number, nivell: number): void {
+  const [repos, pres, esc, proc, pens, trans, parl] = pesos as [
+    number, number, number, number, number, number, number,
+  ];
+  const nv = nivell * nivell;
+  const radi =
+    1 +
+    (repos + trans) * 0.016 * Math.sin(t * 1.3) +
+    pens * 0.032 * Math.sin(t * 2.1) -
+    pres * 0.025 +
+    (parl * 0.06 + esc * 0.025) * nv;
+  const marge =
+    0.018 + 0.03 * pens + 0.02 * proc + esc * (0.01 + 0.09 * nv) + parl * (0.008 + 0.07 * nv);
+  barretina.scale.setScalar(radi + marge * 0.8);
+
+  // Balanceig suau de Jose; amb la veu s'aixeca una mica.
+  const aixecament = (esc + parl) * nivell * 0.032;
+  barretina.position.y = aixecament * 0.55;
+  barretina.rotation.x = BARRETINA_ROT_X + Math.sin(t * 1.1) * 0.022;
+  barretina.rotation.y = BARRETINA_ROT_Y + Math.sin(t * 0.75) * 0.055;
+  barretina.rotation.z = BARRETINA_ROT_Z + Math.cos(t * 1.35) * 0.02 - aixecament * 0.55;
 }
 
 // Només en desenvolupament (Vite ho elimina del build de producció). A la consola:

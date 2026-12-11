@@ -663,6 +663,12 @@ def ensamblar_visualitzacio(
         if preferit_idx is not None and preferit_idx > 0:
             preferit = specs.pop(preferit_idx)
             specs.insert(0, preferit)
+    elif specs[0].tipus == "taula" and len(specs) > 1:
+        # Si el agente devolvió `taula` primero junto a un gráfico válido, prioriza el gráfico.
+        grafic_idx = next((i for i, s in enumerate(specs) if s.tipus != "taula"), None)
+        if grafic_idx is not None:
+            grafic = specs.pop(grafic_idx)
+            specs.insert(0, grafic)
 
     return Visualitzacio(principal=specs[0], alternatives=specs[1 : 1 + MAX_ALTERNATIVES])
 

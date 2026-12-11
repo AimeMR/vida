@@ -120,6 +120,39 @@ export const TEXTOS_COMU = {
       mapa: "Compara l'atur per comarques entre 2023 i 2024",
       taula: "Mostra la taula completa d'indicadors socioeconòmics de les capitals de comarca",
     } satisfies Record<TipusGrafic, string>,
+    mapesTitol: 'Mapes complets (Catalunya i Espanya)',
+    mapesPresets: [
+      {
+        id: 'cat_comarques',
+        etiqueta: 'Catalunya · Comarques',
+        detall: '43/43 completes',
+        pregunta: "Compara l'atur per comarques entre 2023 i 2024",
+      },
+      {
+        id: 'cat_municipis',
+        etiqueta: 'Catalunya · Municipis',
+        detall: '133 municipis Idescat',
+        pregunta: 'Mostra la renda disponible per municipis de Catalunya al mapa',
+      },
+      {
+        id: 'esp_comarques',
+        etiqueta: "Espanya · Comarques",
+        detall: '334/334 · Relleu 3D',
+        pregunta: "Mostra la renda per comarques d'Espanya en relleu 3D",
+      },
+      {
+        id: 'esp_provincies',
+        etiqueta: "Espanya · Províncies",
+        detall: '52/52 · Comparativa',
+        pregunta: "Compara la taxa d'ocupació per províncies d'Espanya entre 2020 i 2024",
+      },
+      {
+        id: 'esp_ccaa',
+        etiqueta: 'Espanya · CC. AA.',
+        detall: '19/19 · PIB/hab',
+        pregunta: "Mostra el PIB per càpita per comunitats autònomes d'Espanya",
+      },
+    ],
   },
 
   devtoolDispar: {
@@ -159,5 +192,33 @@ export const TEXTOS_COMU = {
       mapa: 'Contrast extrem de densitat de població entre comarques catalanes (2020 vs. 2024)',
       taula: 'Taula d’estrès amb xifres extremes, valors negatius, decimals mínims i noms llargs',
     } satisfies Record<TipusGrafic, string>,
+    mapesTitol: 'Mapes dispars (Catalunya i Espanya)',
+    mapesPresets: [
+      {
+        id: 'dispar_cat_comarques',
+        etiqueta: 'Catalunya · Comarques',
+        detall: '43/43 · Ràtio 3.200:1',
+        pregunta: 'Contrast extrem de densitat de població entre comarques catalanes (2020 vs. 2024)',
+      },
+      {
+        id: 'dispar_esp_comarques',
+        etiqueta: "Espanya · Comarques",
+        detall: '334/334 · Relleu 3D',
+        pregunta: "Contrast extrem de densitat per comarques d'Espanya en relleu 3D",
+      },
+      {
+        id: 'dispar_esp_provincies',
+        etiqueta: "Espanya · Províncies",
+        detall: '52/52 · Comparativa',
+        pregunta: "Contrast extrem de densitat per províncies d'Espanya (2020 vs. 2024)",
+      },
+      {
+        id: 'dispar_esp_municipis',
+        etiqueta: "Espanya · Municipis",
+        detall: '178 municipis · 52 prov.',
+        pregunta:
+          "Contrast poblacional extrem entre municipis d'Espanya (capitals, illes i micropobles)",
+      },
+    ],
   },
 } as const;

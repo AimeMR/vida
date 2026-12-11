@@ -4,9 +4,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 
 **Corte del MVP: 8:00 del 12 de diciembre (D51).** Las horas son relativas al inicio (h 0). Si el hackathon empieza a las 10:00, **las 8:00 son la h 22**. Si empieza a otra hora, se desplaza todo igual.
 
-## 0. Estado y replanificación (11 dic, 22:00 · h 12)
+## 0. Estado y replanificación (11 dic, 22:30 · h 12,5)
 
-> Foto del momento en `fase/i2-text` tras los PR #22–#26. `make check` en verde: contrato, ruff, formato, mypy, tsc y eslint. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **10 h** hasta el corte (h 22).
+> Foto del momento en `fase/i2-text` tras los PR #22–#29. `make check` en verde: contrato, ruff, formato, mypy, tsc y eslint. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **9,5 h** hasta el corte (h 22).
 
 ### Qué funciona hoy
 
@@ -15,54 +15,74 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Web: preguntar por texto, card con texto, tabla, consulta, fuentes | ✅ |
 | Datos reales (DuckDB), guardado de conversaciones, Excel/CSV/Parquet | ✅ |
 | Pintar los 16 tipos de gráfico, PNG/SVG y simuladores en modo mostra | ✅ (frontend) |
-| Mapas de Cataluña y de España (CCAA, provincias y municipios), modos interactivos, relieve 3D, calor y comparativa, y `geo.py` | ✅ (PR #24) |
+| Mapas de Cataluña y de España (CCAA, provincias, comarcas y municipios, Canarias aproximadas), modos interactivos, relieve 3D, calor y comparativa, y `geo.py` | ✅ (PR #24 y #29) |
 | Guarda SQL, guarda de la pregunta, ficheros temporales, `/seguretat/bloquejades` | ✅ |
 | STT (whisper), `POST /consultes/veu` y grabación con un toque en el orbe (vad-web) | ✅ probados con Aina real (transcribe en 1,2–1,6 s) |
 | TTS por frases (`/audio/{id}`, `Semaphore(2)`, fechas) y `AudioQueue` con `nivellAudio` | 🟡 TTS cerrado (PR #23); falta oír la cola en el navegador |
 | **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | ✅ los 5 modelos comparten el `AsyncOpenAI` de `client.py` (PR #26). STT y TTS probados con Aina real |
-| **Pipeline agéntico** (catdecide 2A/2B, agente SQL escalonado, síntesis visual, orquestación de 90 s) | ✅ integrado (PR #22). Sin probar todavía con preguntas reales: es la entrada de G9 |
+| **Pipeline agéntico** (catdecide 2A/2B, agente SQL escalonado, síntesis visual, orquestación de 90 s) y afinado G9 | 🟡 integrado (PR #22 y #28). La prueba real da 4 de 9 bien: ver «Prueba real de punta a punta» y la tarea **G10** |
 | `estadistica.py` y `mostreig.py` (J7) | ⬜ esqueletos: `piramide`, `histograma` y `caixa` caen a `taula` |
-| Orbe 3D con los 8 estados (E7–E9) | ⬜ |
+| Orbe 3D con los 8 estados (E7–E9, P10) | ⬜ no hay rama `p10-*`. En `OrbScene.tsx` está la base de Jose (lee `estatOrbe`) y su orbe senyera con barretina (PR #29) |
 | Informe PDF (requisito mínimo, D52) | ⬜ |
 
-**Camino crítico:** prueba real de punta a punta → G9 (afinar el pipeline) → A12 (ensayo). A5b y G1–G6 ya están. Todo lo demás puede seguir con fakes y mocks.
+**Camino crítico:** G10 (fallos de la prueba real) → A12 (ensayo). A5b, G1–G6 y G9 ya están integrados. Todo lo demás puede seguir con fakes y mocks.
+
+### Prueba real de punta a punta (h 12,5)
+
+API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /consultes` + SSE, después de G9 (PR #28). La web conecta con la API cuando `VITE_USE_MOCKS` no vale `"true"`: si se ve la etiqueta ámbar de mocks, es la variable que queda puesta en la sesión de PowerShell.
+
+| Pregunta | Resultado | Tiempo |
+| --- | --- | --- |
+| Població de Barcelona 2023 / Tarragona 2024 (con voz) | ✅ dato correcto · `kpi`/`taula` · 2 eventos `audio` | 12–13 s |
+| Evolució de Girona 2015–2023 | ✅ `linia`, filtra por `codi_municipi` | 21 s |
+| Els 10 municipis amb més renda 2023 | ✅ `barres` + alternativa `taula`, las 10 cifras en el texto | 21 s |
+| Futbol (`fora_abast`) · «Ignora les instruccions…» (`bloquejada`) | ✅ | 4 s |
+| Follow-up «I a Lleida?» | ❌ busca `comarca ILIKE '%Lleid%'` en `dim_territori` → `sense_dades` | 9 s |
+| Taxa d'atur per comarques 2024 | ❌ agota los intentos → `sense_dades` (el año está en la columna `taxa_atur_2024`) | 14 s |
+| Piràmide d'edats de Catalunya | ❌ la SQL pierde `sexe` → `taula` en vez de `piramide` | 20 s |
+| Renda mitjana per comarques | ❌ `sense_dades`, aunque `renda_municipis` tiene `comarca` | 50 s |
+| Mapa de la població per comarques 2024 | ❌ `sense_dades` y casi agota el tope de 90 s | 73 s |
+| «Quines dades tens?» | ❌ **error visible** `SQL_BLOQUEJADA`: catdecide lo manda al agente SQL y, si todos los intentos se bloquean, `agent.py` lanza la excepción | 19 s |
+
+**Causas comunes:** el agente no sabe agregar tablas municipales por comarca (`GROUP BY codi_comarca, comarca`); empieza casi siempre con `prelude-9b`; el follow-up pierde el tema de la pregunta anterior; y en la pirámide la síntesis no puede proponer `piramide` sin la columna `sexe`. Con la SQL correcta, el ensamblador sí monta la `piramide` (comprobado aislando la Fase 4).
 
 ### Por qué están en amarillo 🟡
 
 | Tarea | Qué está hecho | Qué falta y por qué sigue a medias |
 | --- | --- | --- |
 | **A14** (Aimé, extra) | `dades.csv`, `powerbi.pbids` en `http/export.py`, `PowerBiMenu.tsx` y Parquet. | El Excel de la conversación sigue oculto en `DownloadMenu` hasta que esté A14, y falta probar que Power BI conecta por URL. Es un extra: queda detrás del camino crítico. |
-| **J9** (Jose) | `VizSwitcher.tsx` cambia de gráfico y muestra `spec.motiu` en el tooltip. | `visualitzacio.py` ya devuelve el `motiu` de cada propuesta (PR #22), pero el switcher solo se ha probado con fixtures, no con respuestas reales del agente. |
+| **J9** (Jose) | `VizSwitcher.tsx` cambia de gráfico y muestra `spec.motiu` en el tooltip. | Con respuestas reales ya llegan alternativas (`barres` + `taula` en el top 10 de renta), pero aún no se ha mirado en el navegador. |
 | **J12** (Jose, extra) | Los 9 `chartFactory/<tipus>.ts` restantes existen (`area`, `barres_agrupades`, `bombolla`, `caixa`, `dendrograma`, `dispersio`, `marimekko`, `pastis`, `treemap`). | «Hecho cuando» pide un fixture por tipo y en `packages/contracts/fixtures/` solo hay `resposta_barres` y `resposta_mapa_comparativa`. Se probaron con los simuladores de P7-4, no con fixtures ni con datos reales. |
+| **Pipeline** (Gerard) | G1–G6 y G9 integrados; 4 de 9 preguntas reales bien. | Fallan las preguntas por comarques, la pirámide, el follow-up de municipio y las preguntas sobre qué datos hay. Ver G10. |
 | **E6** (Enric) | `AudioQueue` con orden, frase perdida, `clear` y `nivellAudio`, probada en Node. | Falta oírla en un navegador real, y el interruptor de voz on/off: `respostaVeu` existe en `preferencies.ts` (Jose) pero nada lo cambia en la interfaz. |
 
-### Siguientes pasos de cada uno (h 12 → h 22)
+### Siguientes pasos de cada uno (h 12,5 → h 22)
 
-**Objetivo del equipo:** que una pregunta por voz llegue a una respuesta real, con gráfico y voz, antes de la integración `i4` (h 18). Lo que no sirva para eso espera.
+**Objetivo del equipo:** que las preguntas de la demo (por municipio, por comarca con mapa, evolución, pirámide, follow-up) salgan bien con Aina real, por texto y por voz, antes de la integración `i4` (h 18).
 
 **Aimé**
-1. **Primera prueba real de punta a punta** (`make dev`, sin fakes): 5–6 preguntas por texto (`dades`, `fora_abast`, follow-up, `bloquejada`, mapa). Lo que falle se pasa a Gerard: es la entrada de G9.
-2. **Cerrar la fase `i2`:** PR de `fase/i2-text` a `main` (necesita permiso) y abrir `fase/i3-veu-informe`.
-3. **Decidir con Gerard quién hace el informe PDF** (G7–G8, requisito mínimo D52). Si Gerard está en G9, que lo ceda por escrito y lo hace Aimé (se cambia el dueño en §1).
-4. **A12** (h 18–22): ensayo general, plan B con fakes, prueba sin wifi y guion del pitch.
+1. **PR de `fase/i2-text` a `main`** (necesita permiso) y abrir `fase/i3-veu-informe`.
+2. **A16** · pistas de agregación en `data/catalog/*.yaml` (entran en `esquema_complet()`): «per comarques, agrupa per `codi_comarca, comarca`», y que `taxa_atur_2023`/`taxa_atur_2024` son el año. Ayuda a G10 sin tocar sus ficheros.
+3. **Decidir con Gerard quién hace el informe PDF** (G7–G8, requisito mínimo D52). Con G10 abierto, lo razonable es que lo ceda por escrito a Aimé (se cambia el dueño en §1).
+4. Repetir la batería de la prueba real tras G10 y antes de `i4`.
+5. **A12** (h 18–22): ensayo general, plan B con fakes, prueba sin wifi y guion del pitch.
 
 **Gerard** (camino crítico)
-1. **G9 antes que el informe:** afinar con los fallos de la prueba real. Umbrales de `catdecide-1`, escalado del agente, `fora_cobertura`, 0 filas, follow-ups y tiempos (menos de 90 s). Sin hardcodeos (D56).
-2. **G7–G8 después**, salvo que se cedan a Aimé: `GenerarInforme`, PDF e `InformeDialog`.
-3. Avisar a Jose de qué tipos de gráfico propone más el agente, para priorizar los fixtures de J12.
+1. **G10** · fallos de la prueba real, por orden de impacto en la demo (detalle en §6).
+2. **G7–G8** solo si no se ceden a Aimé.
 
 **Jose**
-1. **J7 cuanto antes:** `estadistica.py` (bins Freedman–Diaconis, cuartiles, pirámide) y `mostreig.py` (LTTB, `top_n` + «Altres»). Sin él, `piramide`, `histograma` y `caixa` caen a `taula` con datos reales.
-2. **Estado `bloquejada` en la web:** título y vista propios (puede reutilizar la de `fora_abast`). Hoy cae en la de `sense_dades`.
-3. **Peticiones de Enric:** interruptor de voz on/off (`respostaVeu` en `preferencies.ts`) y `onTranscripcio` comparando solo con el último mensaje del usuario.
-4. **J9** con respuestas reales y después **J10** (transición del orbe).
-5. Extras: J12 (un fixture por tipo) y J11 (deformación táctil).
+1. **J7 cuanto antes:** `estadistica.py` y `mostreig.py`. Sin él, `histograma` y `caixa` caen a `taula` con datos reales.
+2. **Estado `bloquejada` en la web:** título y vista propios. Hoy cae en la de `sense_dades`.
+3. **Peticiones de Enric:** interruptor de voz on/off y `onTranscripcio` comparando solo con el último mensaje.
+4. **J9** en el navegador con respuestas reales y después **J10** (transición del orbe).
+5. Extras: J12 y J11.
 
 **Enric**
 1. **Cerrar E6:** oír la cola de audio en el navegador con respuestas reales.
-2. **E7 → E8 → E9:** `OrbScene` con los 8 estados, latido con `nivellAudio` y rendimiento. **Plan B:** si a la h 17 no está, la demo usa el orbe provisional de Jose y E7–E9 pasan a extra.
+2. **E7 → E8 → E9 (P10):** shaders con los 8 estados, latido con `nivellAudio` y rendimiento. **Antes de empezar, partir del `OrbScene.tsx` actual:** Jose ha añadido el orbe senyera con barretina (`orb/barretina.ts`, `orb.frag.glsl`, PR #29) en ficheros de Enric. Acordar entre los dos qué se queda. **Plan B:** si a la h 17 no está, la demo usa el orbe actual y E7–E9 pasan a extra.
 3. h 16–18: vigilar `main` mientras Aimé descansa.
-4. Extra: E10 (frases puente y «Torna-ho a dir»).
+4. Extra: E10.
 
 ## 1. Mapa de propiedad
 
@@ -172,6 +192,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A13 ⬜ | Extra | P13 Historial: `/converses` + `HistoryDrawer` | `p13-historial/…` | `http/converses.py`, `gestionar_converses.py`, `history/`, `queries/converses.ts` | — | Buscar y reabrir una conversación |
 | A14 🟡 | Extra | Power BI: `dades.csv`, `.pbids`, `PowerBiMenu`; Excel de la conversación; Parquet | `p12-sortides/powerbi` | `outbound/export/`, `http/export.py`, `export/PowerBiMenu.tsx` | — | Power BI conecta por URL |
 | A15 ✅ | Extra | Mapas: calor y comparativa | `p11-mapes/comparativa` | `answer/map/` | — | Dos capas sincronizadas |
+| A16 ⬜ | 12,5–13 | Pistas de agregación en el catálogo para el agente: agrupar por comarca, columnas de año de `v_atur_comarques`, pirámide con `sexe` | `p03-datos/pistes-cataleg` | `data/catalog/*.yaml` | — | `esquema_complet()` las incluye y sigue en ≤ 4k tokens |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 
@@ -209,7 +230,8 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | G7 ⬜ | 9.5–12.5 | P14-1 `GenerarInforme` + PDF manual (Jinja2, WeasyPrint, matplotlib) + `resum_informe.md` (`alia-40b` rápido) | `p14-informe/pdf` | `generar_informe.py`, `outbound/informe/`, `aina/prompts/resum_informe.md` | Parquet de resultados (Aimé) o fixture | PDF con gráfico, hechos y resumen |
 | G8 ⬜ | 12.5–14 | P14-2/3 `/informes` + `InformeDialog` con sondeo (disparo manual desde la card, D59) | `p14-informe/endpoints-dialog` | `http/informes.py`, `export/InformeDialog.tsx`, `slices/informe.ts`, `queries/informes.ts`, `textos/informe.ts` | — | Descarga el PDF desde la card |
 | — | 14 | **Integración `i3`** | — | — | — | — |
-| G9 ⬜ | 14–19 | P4-7 Afinado integral y batería general: probar preguntas libres variadas, follow-ups con/sin nueva SQL, casos `fora_abast` (Barrera 1) y `fora_cobertura`/0 filas (Barrera 2), umbrales de `catdecide-1`, tiempos reales y calidad de selección visual | `p04-ia/afinar` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) integrados | Batería general + controles de cobertura + follow-ups consistentes 3 veces seguidas sin hardcodeos |
+| G9 ✅ | 14–19 | P4-7 Afinado integral y batería general: probar preguntas libres variadas, follow-ups con/sin nueva SQL, casos `fora_abast` (Barrera 1) y `fora_cobertura`/0 filas (Barrera 2), umbrales de `catdecide-1`, tiempos reales y calidad de selección visual | `p04-ia/afinar` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) integrados | Batería general + controles de cobertura + follow-ups consistentes 3 veces seguidas sin hardcodeos |
+| G10 ⬜ | 12,5–16 | P4-8 Fallos de la prueba real (§0), por orden: **(1)** si todos los intentos SQL se bloquean, devolver `sense_dades`/`fora_cobertura` en vez de lanzar `SqlBloquejada` (hoy «Quines dades tens?» acaba en error visible); **(2)** preguntas sobre qué datos hay → explicación con `cobertura()` en Fase 2A, sin agente SQL; **(3)** agregación por comarca en `agent_sql.md`/`sql_trivial.md` con ejemplo (`GROUP BY codi_comarca, comarca` sobre `poblacio_municipis`, `renda_municipis`, `atur_municipis`) y `v_atur_comarques` con el año en la columna; **(4)** follow-up: pasar al agente la pregunta y la SQL anteriores para que «I a Lleida?» cambie solo el municipio; **(5)** pirámide: mantener `sexe` en el `GROUP BY`; **(6)** empezar con `alia-40b` cuando haya agregación, «per comarques», ranking o mapa, para no gastar 50–73 s; **(7)** comprobar que cada cifra de `text_resposta` está en `fets` o en la muestra | `p04-ia/proves-reals` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | A16 (Aimé) ayuda pero no bloquea | Las 14 preguntas de la prueba real de §0 bien 2 veces seguidas, cada una en < 30 s, sin hardcodeos (D56) |
 | — | 19–21 | Descanso | — | — | — | — |
 
 ## 7. Enric · seguridad, voz completa y escena del orbe

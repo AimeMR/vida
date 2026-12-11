@@ -73,6 +73,41 @@ def _formatar_mostra_eina(resultat: Resultat) -> str:
     )
 
 
+_TAULES_MULTIANY = ("poblacio_municipis", "atur_municipis", "renda_municipis")
+
+
+_TAULES_DADES = (
+    "poblacio_municipis",
+    "atur_municipis",
+    "renda_municipis",
+    "piramide_edats",
+    "v_poblacio_any",
+    "v_atur_comarques",
+    "v_piramide_edats",
+)
+
+
+def _es_nomes_dim_territori(sql: str) -> bool:
+    """Detecta una consulta exploratoria solo sobre `dim_territori` (sin datos estadísticos)."""
+    sql_min = sql.lower()
+    return "dim_territori" in sql_min and not any(t in sql_min for t in _TAULES_DADES)
+
+
+def _falta_periode_multiany(sql: str, resultat: Resultat) -> bool:
+    """Detecta un `A(nr)` sobre taula multi-any que no filtra ni selecciona `periode`."""
+    sql_min = sql.lower()
+    if any(t in sql_min for t in _TAULES_MULTIANY) and "periode" not in sql_min:
+        return True
+    camps = {c.camp for c in resultat.columnes}
+    if "periode" in camps or "sexe" in camps or "grup_edat" in camps:
+        return False
+    clau = "municipi" if "municipi" in camps else ("comarca" if "comarca" in camps else None)
+    if clau is None or len(resultat.files) < 2:
+        return False
+    noms = [str(f.get(clau)) for f in resultat.files if f.get(clau) is not None]
+    return len(noms) != len(set(noms))
+
+
 async def executar_agent_escalonat(
     pregunta: str,
     historial: list[MissatgeAgent],
@@ -114,66 +149,102 @@ async def executar_agent_escalonat(
             )
         else:
             if directa.estat == "fora_cobertura":
-                return ResultatAgent(
-                    estat="fora_cobertura",
-                    resultat=None,
-                    sql=None,
-                    motiu=directa.motiu or _MOTIU_FORA_COBERTURA_DEFECTE,
-                    model="alia-40b",
-                    intents=intents,
+                # A(nr) sin razonamiento puede falsamente descartar cobertura; confirmamos con P(r).
+                log.info(
+                    "[%s] A(nr) suggereix fora_cobertura, verificant amb P(r): %s",
+                    consulta_id,
+                    directa.motiu,
                 )
-            sql_bruta = (directa.sql or "").strip()
-            intents_sql_provats += 1
-            try:
-                sql_validada = guarda.validar(sql_bruta, consulta_id)
-                resultat = await consulta.executar(sql_validada)
-            except SqlBloquejada as exc:
-                intents_bloquejats += 1
-                ultima_bloquejada = exc
-                log.info("[%s] A(nr) SQL bloquejada, escalant a P(r): %s", consulta_id, exc.motiu)
                 missatges.append(
                     MissatgeAgent(
                         rol="user",
                         contingut=(
-                            f"La SQL directa `{sql_bruta}` ha estat bloquejada per seguretat: "
-                            f"{exc.missatge}. Genera un SELECT vàlid sobre les taules del catàleg."
-                        ),
-                    )
-                )
-            except ErrorVida as exc:
-                log.info("[%s] A(nr) error DuckDB, escalant a P(r): %s", consulta_id, exc.missatge)
-                missatges.append(
-                    MissatgeAgent(
-                        rol="user",
-                        contingut=(
-                            f"La SQL directa `{sql_bruta}` ha donat error a DuckDB: "
-                            f"{exc.missatge}. Corregeix-la amb l'eina `executa_sql`."
+                            "Comprova atentament l'esquema i la cobertura real (recorda que "
+                            "`v_piramide_edats` té tots els municipis i comarques del 2026). "
+                            "Si la dada existeix, executa la SQL amb `executa_sql`; si realment "
+                            "no existeix, crida `declarar_fora_cobertura`."
                         ),
                     )
                 )
             else:
-                ultima_sql = sql_validada.sql
-                if resultat.files_totals > 0:
-                    return ResultatAgent(
-                        estat="ok",
-                        resultat=resultat,
-                        sql=sql_validada.sql,
-                        motiu=None,
-                        model="alia-40b",
-                        intents=intents,
+                sql_bruta = (directa.sql or "").strip()
+                intents_sql_provats += 1
+                try:
+                    sql_validada = guarda.validar(sql_bruta, consulta_id)
+                    resultat = await consulta.executar(sql_validada)
+                except SqlBloquejada as exc:
+                    intents_bloquejats += 1
+                    ultima_bloquejada = exc
+                    log.info(
+                        "[%s] A(nr) SQL bloquejada, escalant a P(r): %s", consulta_id, exc.motiu
                     )
-                ultim_resultat_buit = resultat
-                log.info("[%s] A(nr) ha retornat 0 files, escalant a P(r)", consulta_id)
-                missatges.append(
-                    MissatgeAgent(
-                        rol="user",
-                        contingut=(
-                            f"La SQL directa `{sql_validada.sql}` ha retornat 0 files. "
-                            "Revisa els noms de columna (`comarca` vs `codi_comarca`), accents "
-                            "(fes servir ILIKE) i el `periode`, i resol-ho amb les eines."
-                        ),
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="user",
+                            contingut=(
+                                f"La SQL directa `{sql_bruta}` ha estat bloquejada per seguretat: "
+                                f"{exc.missatge}. Genera un SELECT vàlid sobre les taules del "
+                                "catàleg."
+                            ),
+                        )
                     )
-                )
+                except ErrorVida as exc:
+                    log.info(
+                        "[%s] A(nr) error DuckDB, escalant a P(r): %s", consulta_id, exc.missatge
+                    )
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="user",
+                            contingut=(
+                                f"La SQL directa `{sql_bruta}` ha donat error a DuckDB: "
+                                f"{exc.missatge}. Corregeix-la amb l'eina `executa_sql`."
+                            ),
+                        )
+                    )
+                else:
+                    ultima_sql = sql_validada.sql
+                    if resultat.files_totals > 0 and not _falta_periode_multiany(
+                        sql_validada.sql, resultat
+                    ):
+                        return ResultatAgent(
+                            estat="ok",
+                            resultat=resultat,
+                            sql=sql_validada.sql,
+                            motiu=None,
+                            model="alia-40b",
+                            intents=intents,
+                        )
+                    if resultat.files_totals > 0:
+                        log.info(
+                            "[%s] A(nr) sobre taula multi-any sense `periode`, escalant a P(r)",
+                            consulta_id,
+                        )
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="user",
+                                contingut=(
+                                    f"La SQL directa `{sql_validada.sql}` consulta una taula "
+                                    "multi-any sense filtrar per `periode` (suma o repeteix anys "
+                                    "diferents). Filtra pel darrer any disponible amb "
+                                    "`WHERE periode = (SELECT MAX(periode) FROM taula)` i "
+                                    "executa la consulta definitiva amb `executa_sql`."
+                                ),
+                            )
+                        )
+                    else:
+                        ultim_resultat_buit = resultat
+                        log.info("[%s] A(nr) ha retornat 0 files, escalant a P(r)", consulta_id)
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="user",
+                                contingut=(
+                                    f"La SQL directa `{sql_validada.sql}` ha retornat 0 files. "
+                                    "Revisa els noms de columna (`comarca` vs `codi_comarca`), "
+                                    "accents (fes servir ILIKE) i el `periode`, i resol-ho amb "
+                                    "les eines."
+                                ),
+                            )
+                        )
 
     # ------------------------------------------------------------ Niveles 1 y 2: P(r) → A(r)
     nivell_actual: NivellSQL = "complexa" if nivell_inicial == "complexa" else "estandard"
@@ -301,6 +372,36 @@ async def executar_agent_escalonat(
 
                 ultima_sql = sql_validada.sql
                 if resultat.files_totals > 0:
+                    if intents < MAX_INTENTS and _es_nomes_dim_territori(sql_validada.sql):
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="tool",
+                                contingut=(
+                                    f"Resultat de consulta auxiliar sobre dim_territori:\n"
+                                    f"{_formatar_mostra_eina(resultat)}\n"
+                                    "Ara executa la consulta definitiva sobre la taula de dades "
+                                    "corresponent amb `executa_sql`."
+                                ),
+                                crida_id=crida.id,
+                            )
+                        )
+                        continue
+                    if intents < MAX_INTENTS and _falta_periode_multiany(
+                        sql_validada.sql, resultat
+                    ):
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="tool",
+                                contingut=(
+                                    "La consulta sobre una taula multi-any no filtra per "
+                                    "`periode` (retorna anys barrejats o repetits). Afegeix "
+                                    "`WHERE periode = (SELECT MAX(periode) FROM taula)` i "
+                                    "torna a cridar `executa_sql`."
+                                ),
+                                crida_id=crida.id,
+                            )
+                        )
+                        continue
                     log.info(
                         "[%s] SQL resolta amb %s en %d intent(s) (%d files)",
                         consulta_id,

@@ -3,7 +3,6 @@ import eventsVeuRaw from '../../../../../packages/contracts/fixtures/events_veu.
 import frasesPontRaw from '../../../../../packages/contracts/fixtures/frases_pont.json';
 import respostaAclarimentRaw from '../../../../../packages/contracts/fixtures/resposta_aclariment.json';
 import respostaBarresRaw from '../../../../../packages/contracts/fixtures/resposta_barres.json';
-import respostaMapaRaw from '../../../../../packages/contracts/fixtures/resposta_mapa_comparativa.json';
 
 import type {
   ConsultaBloquejada,
@@ -28,6 +27,17 @@ import {
   FIXTURE_RESPOSTA_TREEMAP,
 } from './chartFixtures';
 import { FIXTURE_RESPOSTA_DISPAR_BY_TIPUS } from './disparateChartFixtures';
+import {
+  FIXTURE_DISPAR_MAPA_CATALUNYA_COMARQUES,
+  FIXTURE_DISPAR_MAPA_ESPANYA_COMARQUES,
+  FIXTURE_DISPAR_MAPA_ESPANYA_MUNICIPIS,
+  FIXTURE_DISPAR_MAPA_ESPANYA_PROVINCIES,
+  FIXTURE_MAPA_CATALUNYA_COMARQUES,
+  FIXTURE_MAPA_CATALUNYA_MUNICIPIS,
+  FIXTURE_MAPA_ESPANYA_CCAA,
+  FIXTURE_MAPA_ESPANYA_COMARQUES,
+  FIXTURE_MAPA_ESPANYA_PROVINCIES,
+} from './mapFixtures';
 
 export type MockFixtureVariant = 'equilibrat' | 'dispar';
 
@@ -35,7 +45,7 @@ export const FIXTURE_EVENTS_VEU_SSE: string = eventsVeuRaw;
 export const FIXTURE_CONVERSES: ConversaResum[] = conversesRaw as unknown as ConversaResum[];
 export const FIXTURE_FRASES_PONT: FrasePont[] = frasesPontRaw as unknown as FrasePont[];
 export const FIXTURE_RESPOSTA_BARRES: Resposta = respostaBarresRaw as unknown as Resposta;
-export const FIXTURE_RESPOSTA_MAPA: Resposta = respostaMapaRaw as unknown as Resposta;
+export const FIXTURE_RESPOSTA_MAPA: Resposta = FIXTURE_MAPA_CATALUNYA_COMARQUES;
 export const FIXTURE_RESPOSTA_ACLARIMENT: Resposta = respostaAclarimentRaw as unknown as Resposta;
 
 export const FIXTURE_RESPOSTA_LINIA: Resposta = {
@@ -488,6 +498,58 @@ function clonarFixture(base: Resposta, tag: string, pregunta: string): Resposta 
   };
 }
 
+function normalitzarConsulta(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function seleccionarFixtureMapaPerPregunta(
+  pregunta: string,
+  variant: MockFixtureVariant,
+): { fixture: Resposta; tag: string } {
+  const q = normalitzarConsulta(pregunta);
+  const esEspanya = /\bespanya\b|\bestat\b|\bestatal\b|\bcanaries\b|\bbalears\b|\bceuta\b|\bmelilla\b/.test(
+    q,
+  );
+  const esCcaa = /\bcc\.?\s*aa\.?\b|\bcomunitat(s)?\s+autonom/.test(q);
+  const esProvincia = /\bprovinc/.test(q);
+  const esMunicipi = /\bmunicipi/.test(q);
+  const esComarca = /\bcomarc/.test(q);
+
+  if (esCcaa) {
+    return { fixture: FIXTURE_MAPA_ESPANYA_CCAA, tag: 'mapa_esp_ccaa' };
+  }
+
+  if (esEspanya && esMunicipi) {
+    return { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_MUNICIPIS, tag: 'mapa_esp_municipis' };
+  }
+
+  if (esProvincia) {
+    return variant === 'dispar'
+      ? { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_PROVINCIES, tag: 'dispar_mapa_esp_provincies' }
+      : { fixture: FIXTURE_MAPA_ESPANYA_PROVINCIES, tag: 'mapa_esp_provincies' };
+  }
+
+  if (esEspanya || (esComarca && q.includes('espany'))) {
+    return variant === 'dispar'
+      ? { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_COMARQUES, tag: 'dispar_mapa_esp_comarques' }
+      : { fixture: FIXTURE_MAPA_ESPANYA_COMARQUES, tag: 'mapa_esp_comarques' };
+  }
+
+  if (esMunicipi) {
+    return variant === 'dispar'
+      ? { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_MUNICIPIS, tag: 'dispar_mapa_esp_municipis' }
+      : { fixture: FIXTURE_MAPA_CATALUNYA_MUNICIPIS, tag: 'mapa_cat_municipis' };
+  }
+
+  return variant === 'dispar'
+    ? { fixture: FIXTURE_DISPAR_MAPA_CATALUNYA_COMARQUES, tag: 'dispar_mapa_cat_comarques' }
+    : { fixture: FIXTURE_MAPA_CATALUNYA_COMARQUES, tag: 'mapa_cat_comarques' };
+}
+
 export function seleccionarFixtureMock(
   pregunta: string,
   tipusPreferit?: TipusGrafic | null,
@@ -495,6 +557,11 @@ export function seleccionarFixtureMock(
 ): Resposta {
   const registre = FIXTURE_REGISTRE_PER_VARIANT[variant];
   const tagPrefix = variant === 'dispar' ? 'dispar_' : '';
+
+  if (tipusPreferit === 'mapa') {
+    const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, variant);
+    return clonarFixture(fixture, tag, pregunta);
+  }
 
   if (tipusPreferit) {
     return clonarFixture(registre[tipusPreferit], `${tagPrefix}${tipusPreferit}`, pregunta);
@@ -509,10 +576,21 @@ export function seleccionarFixtureMock(
         return clonarFixture(fixture, `dispar_${tipus}`, pregunta);
       }
     }
+    const qDispar = normalitzarConsulta(pregunta);
+    if (
+      qDispar.includes('mapa') ||
+      qDispar.includes('espanya') ||
+      qDispar.includes('provinc') ||
+      qDispar.includes('comarc')
+    ) {
+      const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, 'dispar');
+      return clonarFixture(fixture, tag, pregunta);
+    }
     return clonarFixture(FIXTURE_RESPOSTA_DISPAR_BY_TIPUS.barres, 'dispar_barres', pregunta);
   }
 
   const q = pregunta.toLowerCase();
+  const qNorm = normalitzarConsulta(pregunta);
 
   if (q.includes('fora') || q.includes('temps fa') || q.includes('futbol')) {
     return {
@@ -604,8 +682,19 @@ export function seleccionarFixtureMock(
     return clonarFixture(FIXTURE_RESPOSTA_TAULA, 'taula', pregunta);
   }
 
-  if (q.includes('atur') || q.includes('mapa') || q.includes('comarc')) {
-    return clonarFixture(FIXTURE_RESPOSTA_MAPA, 'mapa', pregunta);
+  if (
+    qNorm.includes('espanya') ||
+    qNorm.includes('provinc') ||
+    qNorm.includes('comunitats autonom') ||
+    qNorm.includes('ccaa') ||
+    qNorm.includes('cc. aa.') ||
+    qNorm.includes('atur') ||
+    qNorm.includes('mapa') ||
+    qNorm.includes('comarc') ||
+    (qNorm.includes('municipis') && !qNorm.includes('valles') && !qNorm.includes('distribuc'))
+  ) {
+    const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, 'equilibrat');
+    return clonarFixture(fixture, tag, pregunta);
   }
 
   if (q.includes('piràmide') || q.includes('piramide') || q.includes('edat')) {

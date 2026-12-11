@@ -46,18 +46,19 @@ _MAPA_COMPLEXITAT: dict[str, NivellSQL] = {
 
 _CRITERIS_INTENCIO: dict[str, str] = {
     "dades": (
-        "Consulta de dades sobre els temes de dades_disponibles (encara que no indiqui "
-        "l'any exacte), o bé una repregunta que continua, canvia el territori o demana "
-        "resumir o explicar la resposta_anterior."
+        "Consulta de xifres, rànquings, mapes, comparatives o evolucions sobre població, "
+        "piràmide d'edats, taxa d'atur o renda de Catalunya (encara que no indiqui l'any), "
+        "o bé una repregunta que continua, filtra o demana explicar la resposta_anterior."
     ),
     "fora_abast": (
-        "Demana un tema concret que NO és a dades_disponibles (com el temps meteorològic, "
-        "futbol, trànsit, preus de lloguer, habitatge, sanitat, educació, turisme o altres països)."
+        "Pregunta sobre un tema concret i clarament aliè a dades_disponibles (com el temps "
+        "meteorològic, esports/futbol, trànsit, preus de lloguer, habitatge, sanitat, educació, "
+        "turisme, política o altres països)."
     ),
     "ambigua": (
-        "Pregunta massa genèrica o incompleta on falta saber quin indicador o tema es vol "
-        "consultar i no es pot deduir de pregunta_anterior (per exemple: 'quina és l'evolució?' "
-        "o 'dona'm dades')."
+        "Pregunta massa vaga o incompleta sense indicar quin tema ni quin indicador es vol "
+        "(per exemple: 'quina és l'evolució?', 'dona'm dades', 'com estem?') i sense conversa "
+        "anterior que ho concreti."
     ),
     "no_ho_diu": "El text no conté cap petició comprensible o és inintel·ligible.",
 }
