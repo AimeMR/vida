@@ -1,7 +1,7 @@
-import { Compass, Globe2, Layers, MapPin } from 'lucide-react';
+import { Compass, Layers, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { CapaGeo, ChartSpec, ModeMapa } from '@/api/types';
+import type { CapaGeo, ChartSpec, Geo, ModeMapa } from '@/api/types';
 import { Badge } from '@/components/ui/badge';
 import { Tabs } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,7 @@ import {
   detectarTerritori,
   type EnquadramentEspanya,
   limitsPerAmbit,
+  type Nivell,
   resoldreCapaGeografica,
   type Territoris,
 } from './geometries';
@@ -34,6 +35,8 @@ import { type CameraCommand, MapaCapa } from './MapaCapa';
 // Àmbit dual (Catalunya i Espanya completa amb CC. AA., províncies, comarques, municipis i Canàries
 // aproximades per convenció cartogràfica) i 4 modes: normal (coropleta), relleu 3D (extrusió amb
 // degradat continu), calor (groc→vermell amb llegenda) i comparativa (2 capes independents).
+// Només s'ofereixen els nivells i l'àmbit que porten dades (A18): el nivell de `geo` i, si el backend
+// l'ha calculat, `geo.alternatiu`; l'àmbit és el que detecta `detectarTerritori`, sense selector.
 
 export interface MapaCatalunyaProps {
   consultaId: string;
@@ -55,12 +58,9 @@ const ENQUADRAMENTS_ORDRE: readonly EnquadramentEspanya[] = [
   'ceuta_melilla',
 ];
 
-const AMBITS_ORDRE: readonly AmbitMapa[] = ['catalunya', 'espanya'];
+const NIVELLS_ORDRE: readonly Nivell[] = ['comarca', 'municipi'];
 
-const CAPES_PER_AMBIT: Record<AmbitMapa, readonly CapaGeografica[]> = {
-  catalunya: ['catalunya_comarques', 'catalunya_municipis'],
-  espanya: ['espanya_ccaa', 'espanya_provincies', 'espanya_comarques', 'espanya_municipis'],
-};
+type GeoNivell = NonNullable<Geo['alternatiu']>;
 
 const GRADIENT_CALOR_CSS = `linear-gradient(to right, ${RAMPA_MAPA_CALOR.join(', ')})`;
 const GRADIENT_RELLEU_CSS = `linear-gradient(to right, ${RAMPA_RELLEU_3D.join(', ')})`;
@@ -80,44 +80,53 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const setModeMapa = useVida((s) => s.setModeMapa);
   const palette = useMemo(() => readPaletteTokens(), []);
 
-  const geo = spec.geo;
-  const nivell = geo?.nivell ?? 'comarca';
-  const capes = useMemo(() => geo?.capes ?? [], [geo]);
-  const etiquetes = useMemo(() => geo?.etiquetes ?? {}, [geo]);
-  const teComparativa = capes.length >= 2;
+  const geoBase = spec.geo;
+  // Nivells amb dades: el de `geo` i el de `geo.alternatiu`, si porta algun valor.
+  const nivellsAmbDades = useMemo(() => {
+    const perNivell = new Map<Nivell, GeoNivell>();
+    if (!geoBase) return perNivell;
+    perNivell.set(geoBase.nivell, geoBase);
+    const alternatiu = geoBase.alternatiu;
+    if (
+      alternatiu &&
+      alternatiu.nivell !== geoBase.nivell &&
+      alternatiu.capes.some((capa) => valorsNumerics(capa).length > 0)
+    ) {
+      perNivell.set(alternatiu.nivell, alternatiu);
+    }
+    return perNivell;
+  }, [geoBase]);
 
-  const deteccio = useMemo(() => detectarTerritori(geo), [geo]);
-  const capaInicial = useMemo(
-    () => resoldreCapaGeografica(deteccio.ambit, nivell, deteccio.agregatEspanya),
-    [deteccio.agregatEspanya, deteccio.ambit, nivell],
-  );
-
-  const [ambitManual, setAmbitManual] = useState<AmbitMapa | null>(null);
-  const [capaManual, setCapaManual] = useState<CapaGeografica | null>(null);
+  const [nivellManual, setNivellManual] = useState<Nivell | null>(null);
   const [enquadrament, setEnquadrament] = useState<EnquadramentEspanya>('estat');
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const seqRef = useRef(0);
 
+  const nivell: Nivell =
+    nivellManual && nivellsAmbDades.has(nivellManual)
+      ? nivellManual
+      : (geoBase?.nivell ?? 'comarca');
+  const geo = nivellsAmbDades.get(nivell);
+  const capes = useMemo(() => geo?.capes ?? [], [geo]);
+  const etiquetes = useMemo(() => geo?.etiquetes ?? {}, [geo]);
+  const teComparativa = capes.length >= 2;
+  const nivellsDisponibles = NIVELLS_ORDRE.filter((n) => nivellsAmbDades.has(n));
+
+  const deteccio = useMemo(() => detectarTerritori(geoBase), [geoBase]);
+
   // Reinicia els selectors manuals quan canvia la consulta o el spec geogràfic.
   useEffect(() => {
-    setAmbitManual(null);
-    setCapaManual(null);
+    setNivellManual(null);
     setEnquadrament('estat');
-  }, [consultaId, spec.id, geo]);
+  }, [consultaId, spec.id, geoBase]);
 
-  const ambitActiu: AmbitMapa = ambitManual ?? deteccio.ambit;
-  const capaGeografica: CapaGeografica = useMemo(() => {
-    if (capaManual && ambitDeCapa(capaManual) === ambitActiu) {
-      return capaManual;
-    }
-    if (ambitActiu === deteccio.ambit) {
-      return capaInicial;
-    }
-    if (ambitActiu === 'espanya') {
-      return nivell === 'municipi' ? 'espanya_municipis' : 'espanya_comarques';
-    }
-    return nivell === 'municipi' ? 'catalunya_municipis' : 'catalunya_comarques';
-  }, [ambitActiu, capaInicial, capaManual, deteccio.ambit, nivell]);
+  const ambitActiu: AmbitMapa = deteccio.ambit;
+  const capaGeografica: CapaGeografica = useMemo(
+    () => resoldreCapaGeografica(deteccio.ambit, nivell, deteccio.agregatEspanya),
+    [deteccio.agregatEspanya, deteccio.ambit, nivell],
+  );
+  const capaDeNivell = (n: Nivell): CapaGeografica =>
+    resoldreCapaGeografica(deteccio.ambit, n, deteccio.agregatEspanya);
 
   const [geometria, setGeometria] = useState<EstatGeometria>({
     carregant: true,
@@ -248,16 +257,9 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
       : []),
   ];
 
-  const seleccionarAmbit = (nouAmbit: AmbitMapa) => {
-    if (nouAmbit === ambitActiu) return;
-    setAmbitManual(nouAmbit);
-    setCapaManual(null);
-    setEnquadrament('estat');
-  };
-
-  const seleccionarCapaNivell = (novaCapa: CapaGeografica) => {
-    if (novaCapa === capaGeografica) return;
-    setCapaManual(novaCapa);
+  const seleccionarNivell = (nouNivell: Nivell) => {
+    if (nouNivell === nivell) return;
+    setNivellManual(nouNivell);
   };
 
   const seleccionarEnquadrament = (nouEnquadrament: EnquadramentEspanya) => {
@@ -282,7 +284,8 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
       : escala
         ? (escala.min + escala.max) / 2
         : null;
-  const capesNivellDisponibles = CAPES_PER_AMBIT[ambitActiu];
+  const mostrarNivells = nivellsDisponibles.length > 1;
+  const mostrarEnquadraments = ambitActiu === 'espanya';
 
   return (
     <div className="flex flex-col gap-3 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
@@ -302,90 +305,68 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
         />
       </div>
 
-      {/* Selector d'àmbit (Catalunya / Espanya), nivell territorial i accessos ràpids d'Espanya */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label={TEXTOS_MAPA.controls.ambitAria}
-            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
-          >
-            <Globe2 className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-            {AMBITS_ORDRE.map((opcioAmbit) => {
-              const actiu = opcioAmbit === ambitActiu;
-              return (
-                <button
-                  key={opcioAmbit}
-                  type="button"
-                  onClick={() => seleccionarAmbit(opcioAmbit)}
-                  className={cn(
-                    'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                    actiu
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                  )}
-                >
-                  {TEXTOS_MAPA.ambits[opcioAmbit]}
-                </button>
-              );
-            })}
-          </div>
+      {/* Nivell territorial (només els que porten dades) i accessos ràpids d'Espanya */}
+      {mostrarNivells || mostrarEnquadraments ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {mostrarNivells ? (
+            <div
+              role="group"
+              aria-label={TEXTOS_MAPA.controls.nivellAria}
+              className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
+            >
+              <Layers className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              {nivellsDisponibles.map((opcioNivell) => {
+                const actiu = opcioNivell === nivell;
+                return (
+                  <button
+                    key={opcioNivell}
+                    type="button"
+                    onClick={() => seleccionarNivell(opcioNivell)}
+                    className={cn(
+                      'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                      actiu
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {TEXTOS_MAPA.nivellsCurts[capaDeNivell(opcioNivell)]}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span />
+          )}
 
-          <div
-            role="group"
-            aria-label={TEXTOS_MAPA.controls.nivellAria}
-            className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
-          >
-            <Layers className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-            {capesNivellDisponibles.map((opcioCapa) => {
-              const actiu = opcioCapa === capaGeografica;
-              return (
-                <button
-                  key={opcioCapa}
-                  type="button"
-                  onClick={() => seleccionarCapaNivell(opcioCapa)}
-                  className={cn(
-                    'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                    actiu
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                  )}
-                >
-                  {TEXTOS_MAPA.nivellsCurts[opcioCapa]}
-                </button>
-              );
-            })}
-          </div>
+          {mostrarEnquadraments ? (
+            <div
+              role="group"
+              aria-label={TEXTOS_MAPA.controls.enquadramentAria}
+              className="flex flex-wrap items-center gap-1"
+            >
+              <Compass className="mr-0.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              {ENQUADRAMENTS_ORDRE.map((preset) => {
+                const actiu = preset === enquadrament;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => seleccionarEnquadrament(preset)}
+                    className={cn(
+                      'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                      actiu
+                        ? 'border-[var(--sky-series)]/40 bg-[var(--sky-bg)] text-[var(--sky-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {TEXTOS_MAPA.enquadraments[preset]}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
-
-        {ambitActiu === 'espanya' ? (
-          <div
-            role="group"
-            aria-label={TEXTOS_MAPA.controls.enquadramentAria}
-            className="flex flex-wrap items-center gap-1"
-          >
-            <Compass className="mr-0.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-            {ENQUADRAMENTS_ORDRE.map((preset) => {
-              const actiu = preset === enquadrament;
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => seleccionarEnquadrament(preset)}
-                  className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                    actiu
-                      ? 'border-[var(--sky-series)]/40 bg-[var(--sky-bg)] text-[var(--sky-text)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
-                  )}
-                >
-                  {TEXTOS_MAPA.enquadraments[preset]}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
+      ) : null}
 
       {evitarEncreuamentComarca ? (
         <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">

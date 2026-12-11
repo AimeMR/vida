@@ -116,9 +116,17 @@ Las geometrías salen de la cartografía oficial del ICGC, simplificadas (`mapsh
     { "camp_valor": "atur_2023", "etiqueta": "Atur 2023", "unitat": "%", "valors": { "13": 9.1, "40": 8.7 } },
     { "camp_valor": "atur_2024", "etiqueta": "Atur 2024", "unitat": "%", "valors": { "13": 8.6, "40": 8.2 } }
   ],
-  "etiquetes": { "13": "Barcelonès", "40": "Vallès Occidental" }
+  "etiquetes": { "13": "Barcelonès", "40": "Vallès Occidental" },
+  "alternatiu": {
+    "nivell": "municipi",
+    "camp_codi": "codi_municipi",
+    "capes": [{ "camp_valor": "atur_2023", "etiqueta": "Atur 2023", "unitat": "%", "valors": { "080193": 7.8 } }],
+    "etiquetes": { "080193": "Barcelona" }
+  }
 }
 ```
+
+**Niveles según los datos (A18).** `alternatiu` (opcional, `GeoNivell`) es el mismo indicador al otro nivel (comarca ↔ municipio), calculado por el backend (G11). El mapa ofrece el selector Comarques/Municipis solo si llega `alternatiu` con algún valor; si no, muestra solo `nivell`. El ámbito (Catalunya o Espanya) lo decide `detectarTerritori()` a partir de los códigos y no tiene selector: mientras los datos sean solo de Catalunya, no aparece Espanya (A19 traerá datos de España).
 
 ### Modos (`opcions.mode_mapa`)
 
