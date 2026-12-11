@@ -127,12 +127,29 @@ html[data-font-size='large'] {
     border-color: var(--border);
   }
 
+  html,
   body {
     margin: 0;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
+    cursor: default;
+    user-select: none;
+    caret-color: transparent;
     -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'] {
+    cursor: text;
+    user-select: text;
+    caret-color: var(--text-primary);
+  }
+
+  a[href],
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }
 

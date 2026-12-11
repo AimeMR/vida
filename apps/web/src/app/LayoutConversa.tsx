@@ -1,3 +1,5 @@
+import { motion } from 'motion/react';
+
 import { ConversaThread } from '@/chat/ConversaThread';
 import { TextComposer } from '@/composer/TextComposer';
 
@@ -8,7 +10,13 @@ export function LayoutConversa() {
         <ConversaThread />
       </div>
       <div className="shrink-0 border-t border-[var(--border-grid)] bg-[var(--bg-canvas)]/95 backdrop-blur-xs">
-        <TextComposer />
+        <motion.div
+          layoutId="vida-composer-container"
+          transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+          className="w-full"
+        >
+          <TextComposer dropdownSide="top" />
+        </motion.div>
       </div>
     </div>
   );

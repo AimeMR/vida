@@ -51,7 +51,7 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2), 3));
     renderer.setClearColor(0x000000, 0);
 
     const canvas = renderer.domElement;
@@ -66,8 +66,12 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
     camera.position.set(0, 0, 4.1);
 
-    let detailLevel = 5;
-    let geometry: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1.0, detailLevel);
+    const DETAIL_LEVELS = [28, 20, 14] as const;
+    let detailIdx = 0;
+    let geometry: THREE.BufferGeometry = new THREE.IcosahedronGeometry(
+      1.0,
+      DETAIL_LEVELS[detailIdx],
+    );
 
     const touchController = createOrbTouchController(interactive);
     const initialState = useVida.getState();
@@ -96,6 +100,7 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
     const updateSize = () => {
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
+      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2), 3));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -119,13 +124,13 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
       const frameMs = now - lastTime;
       lastTime = now;
 
-      // Protecció de rendiment: si un frame triga > 33 ms de manera sostinguda, baixa el detall
-      if (frameMs > 33 && detailLevel > 2) {
+      // Protecció de rendiment: si un frame triga > 33 ms de manera sostinguda (ignorant pauses de pestanya), baixa el detall mantenint silueta circular
+      if (frameMs > 33 && frameMs < 250 && detailIdx < DETAIL_LEVELS.length - 1) {
         slowFrames += 1;
-        if (slowFrames >= 8) {
-          detailLevel -= 1;
+        if (slowFrames >= 10) {
+          detailIdx += 1;
           slowFrames = 0;
-          const nextGeometry = new THREE.IcosahedronGeometry(1.0, detailLevel);
+          const nextGeometry = new THREE.IcosahedronGeometry(1.0, DETAIL_LEVELS[detailIdx]!);
           mesh.geometry = nextGeometry;
           geometry.dispose();
           geometry = nextGeometry;
@@ -180,14 +185,32 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
 
   return (
     <div
-      ref={containerRef}
       className={className}
       style={{
+        position: 'relative',
         width: size,
         height: size,
-        filter: 'drop-shadow(0 10px 24px var(--orb-glow))',
       }}
-    />
+    >
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: '14%',
+          borderRadius: '9999px',
+          pointerEvents: 'none',
+          boxShadow: `0 ${Math.round(size * 0.05)}px ${Math.round(size * 0.16)}px ${Math.round(size * 0.04)}px var(--orb-glow)`,
+        }}
+      />
+      <div
+        ref={containerRef}
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+        }}
+      />
+    </div>
   );
 }
 

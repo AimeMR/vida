@@ -26,12 +26,15 @@ const TOTS_TIPUS: readonly TipusGrafic[] = [
 export function VizSelector({
   value,
   onChange,
+  side = 'top',
 }: {
   value: TipusGrafic | null;
   onChange: (next: TipusGrafic | null) => void;
+  side?: 'top' | 'bottom';
 }) {
   return (
     <DropdownMenu
+      side={side}
       trigger={
         <button
           type="button"
@@ -45,13 +48,13 @@ export function VizSelector({
       }
     >
       {(close) => (
-        <div className="max-h-64 overflow-y-auto">
+        <div className="max-h-40 overflow-y-auto">
           <DropdownMenuItem
             onClick={() => {
               onChange(null);
               close();
             }}
-            className={value === null ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}
+            className={`py-1.5 ${value === null ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}`}
           >
             {TEXTOS_COMU.vizSelector.automatic}
           </DropdownMenuItem>
@@ -62,7 +65,7 @@ export function VizSelector({
                 onChange(tipus);
                 close();
               }}
-              className={value === tipus ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}
+              className={`py-1.5 ${value === tipus ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}`}
             >
               {TEXTOS_COMU.tipusGrafic[tipus]}
             </DropdownMenuItem>

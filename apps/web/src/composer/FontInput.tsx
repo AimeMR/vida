@@ -7,9 +7,11 @@ import { TEXTOS_COMU } from '@/theme/textos/comu';
 export function FontInput({
   value,
   onChange,
+  side = 'top',
 }: {
   value: string | null;
   onChange: (next: string | null) => void;
+  side?: 'top' | 'bottom';
 }) {
   const { data: fonts = [] } = useFonts();
   const activeFont = fonts.find((f) => f.id === value);
@@ -18,6 +20,7 @@ export function FontInput({
 
   return (
     <DropdownMenu
+      side={side}
       trigger={
         <button
           type="button"
@@ -33,13 +36,13 @@ export function FontInput({
       }
     >
       {(close) => (
-        <div className="max-h-56 overflow-y-auto">
+        <div className="max-h-40 overflow-y-auto">
           <DropdownMenuItem
             onClick={() => {
               onChange(null);
               close();
             }}
-            className={value === null ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}
+            className={`py-1.5 ${value === null ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}`}
           >
             {TEXTOS_COMU.fontSelector.totes}
           </DropdownMenuItem>
@@ -50,7 +53,7 @@ export function FontInput({
                 onChange(font.id);
                 close();
               }}
-              className={value === font.id ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}
+              className={`py-1.5 ${value === font.id ? 'bg-[var(--bg-user-bubble)] font-bold' : ''}`}
             >
               {font.nom}
             </DropdownMenuItem>

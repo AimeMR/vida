@@ -11,8 +11,8 @@ export function LayoutInici() {
   const errorOrbe = useVida((s) => s.errorOrbe);
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-8">
+    <div className="flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pb-20">
+      <div className="flex w-full max-w-[840px] flex-col items-center gap-6">
         <motion.div
           layoutId="vida-orb-container"
           transition={{ type: 'spring', stiffness: 220, damping: 26 }}
@@ -29,16 +29,20 @@ export function LayoutInici() {
           </p>
         </div>
 
+        <motion.div
+          layoutId="vida-composer-container"
+          transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+          className="w-full"
+        >
+          <TextComposer dropdownSide="bottom" />
+        </motion.div>
+
         {estatOrbe === 'error' && errorOrbe ? (
           <div className="flex items-center gap-2 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-2 text-xs font-semibold text-[#7a231d]">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             <span>{errorOrbe}</span>
           </div>
         ) : null}
-      </div>
-
-      <div className="shrink-0">
-        <TextComposer />
       </div>
     </div>
   );

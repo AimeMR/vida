@@ -76,11 +76,11 @@ export function QueryExplainer({ consulta }: { consulta: ConsultaExplicada }) {
           </div>
 
           {tab === 'paraules' ? (
-            <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+            <p className="select-text text-sm leading-relaxed text-[var(--text-primary)]">
               {consulta.explicacio}
             </p>
           ) : (
-            <pre className="vida-sql-code overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+            <pre className="vida-sql-code select-text overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               <code dangerouslySetInnerHTML={{ __html: highlightedSql }} />
             </pre>
           )}

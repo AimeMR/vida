@@ -71,7 +71,7 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
       <div className="min-w-0 flex-1 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xs">
         <div className="flex flex-col gap-4">
           {/* Text resposta en Markdown limitat (D35: sense HTML ni taules) */}
-          <div className="space-y-2 text-sm leading-relaxed text-[var(--text-primary)] [&_a]:underline [&_a]:decoration-[var(--orb-shadow)] [&_code]:rounded-md [&_code]:bg-[var(--bg-sidebar)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_li]:ml-5 [&_li]:list-disc [&_ol_li]:list-decimal [&_strong]:font-bold">
+          <div className="select-text space-y-2 text-sm leading-relaxed text-[var(--text-primary)] [&_a]:underline [&_a]:decoration-[var(--orb-shadow)] [&_code]:rounded-md [&_code]:bg-[var(--bg-sidebar)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_li]:ml-5 [&_li]:list-disc [&_ol_li]:list-decimal [&_strong]:font-bold">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               allowedElements={ALLOWED_MARKDOWN_ELEMENTS}

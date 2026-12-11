@@ -6,10 +6,17 @@ export interface DropdownMenuProps {
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
   align?: 'left' | 'right';
+  side?: 'top' | 'bottom';
   className?: string;
 }
 
-export function DropdownMenu({ trigger, children, align = 'left', className }: DropdownMenuProps) {
+export function DropdownMenu({
+  trigger,
+  children,
+  align = 'left',
+  side = 'bottom',
+  className,
+}: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +44,8 @@ export function DropdownMenu({ trigger, children, align = 'left', className }: D
       {open ? (
         <div
           className={cn(
-            'absolute z-40 mt-1.5 min-w-48 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg',
+            'absolute z-40 min-w-48 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg',
+            side === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >

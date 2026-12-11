@@ -11,7 +11,7 @@ import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { FontInput } from './FontInput';
 import { VizSelector } from './VizSelector';
 
-export function TextComposer() {
+export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 'bottom' }) {
   const [text, setText] = useState('');
   const [tipusPreferit, setTipusPreferit] = useState<TipusGrafic | null>(null);
   const [fontPreferida, setFontPreferida] = useState<string | null>(null);
@@ -58,8 +58,8 @@ export function TextComposer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-grid)] pt-2">
-          <VizSelector value={tipusPreferit} onChange={setTipusPreferit} />
-          <FontInput value={fontPreferida} onChange={setFontPreferida} />
+          <VizSelector value={tipusPreferit} onChange={setTipusPreferit} side={dropdownSide} />
+          <FontInput value={fontPreferida} onChange={setFontPreferida} side={dropdownSide} />
         </div>
       </div>
     </form>
