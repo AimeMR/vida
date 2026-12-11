@@ -48,6 +48,9 @@ export function useConsultesBloquejades(enabled = false) {
   });
 }
 
+/** L'Excel de tota la conversa és un extra (A14): fins que el backend el tingui, s'amaga. */
+export const EXCEL_CONVERSA_DISPONIBLE = false;
+
 export const exportUrls = {
   consulta: apiUrls.exportConsulta,
   conversa: apiUrls.exportConversa,
