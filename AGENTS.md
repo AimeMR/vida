@@ -21,7 +21,7 @@ data/                catalog/*.yaml · scripts/ · (raw/, *.duckdb, *.sqlite: ig
 docs/                Documentación (empieza por docs/00-indice.md)
 ```
 
-Documentos clave: `docs/11-plan-de-implementacion.md` (partes, MVP, fases), `docs/12-tareas-por-persona.md` (tareas y propiedad de ficheros), `docs/13-referencia-api-aina.md` (cómo llamar a los modelos de Aina), `docs/decisiones.md` (D01–D55).
+Documentos clave: `docs/11-plan-de-implementacion.md` (partes, MVP, fases), `docs/12-tareas-por-persona.md` (tareas y propiedad de ficheros), `docs/08-ia-y-agente.md` (pipeline agéntico definitivo), `docs/13-referencia-api-aina.md` (cómo llamar a los modelos de Aina en BSC), `docs/decisiones.md` (D01–D60).
 
 **Orden de autoridad si algo no cuadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > `docs/12` > el resto de `docs/`.
 
@@ -32,10 +32,10 @@ Documentos clave: `docs/11-plan-de-implementacion.md` (partes, MVP, fases), `doc
 3. **Dependencias hacia dentro.**
    - Backend: `adapters → application → domain`. `domain/` solo importa la librería estándar y pydantic. `application/` no importa adaptadores ni librerías externas. Solo `bootstrap.py` conoce a la vez el núcleo y los adaptadores.
    - Frontend: `presentación → state → api/voice`. Ningún componente usa `fetch` ni importa `api/client.ts`. three.js solo en `orb/`; MapLibre solo en `answer/map/`.
-4. **El backend decide y agrega; el frontend pinta.** Todo número (agregados, bins, cuartiles, LTTB) se calcula en `apps/api/src/vida/domain/`. El frontend filtra, ordena y recoloca, nunca recalcula. El LLM nunca inventa números: redacta a partir de `fets`.
+4. **El backend decide y agrega; el frontend pinta (D26, D58).** El agente post-SQL selecciona las visualizaciones coherentes; Python valida columnas y calcula todo número exacto (agregados, `fets`, bins, cuartiles, pirámide, LTTB, capas geo) en `apps/api/src/vida/domain/`. El frontend filtra, ordena y recoloca, nunca recalcula. El LLM nunca inventa números: redacta a partir de `fets` y muestra ≤ 20 filas.
 5. **Catalán** para el usuario y el dominio (`Resposta`, `consulta_id`, textos de la UI, prompts, mensajes de error). **Inglés** para piezas técnicas (`XlsxExporter`, `AudioQueue`). **Documentación en español.**
 6. **Sin dependencias nuevas** fuera de las listas de `docs/03-backend.md` y `docs/04-frontend.md`. Si hace falta una, para y pregunta.
-7. **Secretos:** `HELMCODE_API_KEY` solo en `apps/api/.env`. Nunca en código, en el frontend, en los logs ni en commits. No leas ni muestres ficheros `.env`.
+7. **Secretos:** `AINA_API_KEY` (alias compatible `HELMCODE_API_KEY`) solo en `apps/api/.env`. Nunca en código, en el frontend, en los logs ni en commits. No leas ni muestres ficheros `.env`.
 8. **Sin tests** (decisión del equipo). Verifica con `make check` y un recorrido con `make fakes` / `make mocks`. No crees ficheros de test.
 9. **Sin autenticación** en la demo. No añadas login ni JWT.
 10. **MVP primero** (corte: 8:00 del 12 dic). No empieces una tarea marcada como *Extra* si la persona tiene tareas MVP pendientes.

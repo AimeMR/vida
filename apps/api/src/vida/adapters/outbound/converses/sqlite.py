@@ -22,6 +22,7 @@ from pathlib import Path
 
 import polars as pl
 
+from vida.adapters.outbound.export.parquet import escriure_parquet
 from vida.domain.errors import NoTrobat
 from vida.domain.models import (
     Camp,
@@ -30,8 +31,6 @@ from vida.domain.models import (
     Fila,
     Resposta,
     Resultat,
-    TipusCamp,
-    Valor,
 )
 
 MAX_TITOL = 80
@@ -59,16 +58,6 @@ CREATE TABLE IF NOT EXISTS consultes (
 CREATE INDEX IF NOT EXISTS consultes_conversa ON consultes(conversa_id, ordre);
 """
 
-_POLARS: dict[TipusCamp, type[pl.DataType]] = {
-    "text": pl.String,
-    "codi_geo": pl.String,
-    "data": pl.String,
-    "enter": pl.Int64,
-    "any": pl.Int64,
-    "decimal": pl.Float64,
-    "percentatge": pl.Float64,
-}
-
 
 def _pla(text: str) -> str:
     sense_accents = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
@@ -77,22 +66,6 @@ def _pla(text: str) -> str:
 
 def _ara() -> str:
     return datetime.now(UTC).isoformat()
-
-
-def _a_columna(valor: Valor, tipus: TipusCamp) -> Valor:
-    """Ajusta un valor al tipo de su columna para que Polars no falle al construir."""
-    if valor is None:
-        return None
-    dtype = _POLARS[tipus]
-    if dtype is pl.String:
-        return str(valor)
-    if isinstance(valor, bool):
-        return int(valor)
-    if dtype is pl.Int64:
-        if isinstance(valor, float) and valor.is_integer():
-            return int(valor)
-        return valor if isinstance(valor, int) else None
-    return float(valor) if isinstance(valor, (int, float)) else None
 
 
 @dataclass
@@ -124,19 +97,8 @@ class SqliteConverses:
 
     async def desar(self, resposta: Resposta, resultat: Resultat | None = None) -> None:
         if resultat is not None:
-            await asyncio.to_thread(self._escriure_parquet, resposta.consulta_id, resultat)
+            await asyncio.to_thread(escriure_parquet, resultat, self._parquet(resposta.consulta_id))
         await asyncio.to_thread(self._desar, resposta, resultat)
-
-    def _escriure_parquet(self, consulta_id: str, resultat: Resultat) -> None:
-        schema = {c.camp: _POLARS[c.tipus] for c in resultat.columnes}
-        dades = {
-            c.camp: [_a_columna(f.get(c.camp), c.tipus) for f in resultat.files]
-            for c in resultat.columnes
-        }
-        desti = self._parquet(consulta_id)
-        tmp = desti.with_suffix(".parquet.tmp")
-        pl.DataFrame(dades, schema=schema).write_parquet(tmp)
-        tmp.replace(desti)
 
     def _desar(self, resposta: Resposta, resultat: Resultat | None) -> None:
         ara = _ara()
@@ -204,6 +166,18 @@ class SqliteConverses:
             files_totals=int(fila["files_totals"] or len(files)),
             temps_ms=int(fila["temps_ms"] or 0),
         )
+
+    async def resposta(self, consulta_id: str) -> Resposta:
+        return await asyncio.to_thread(self._resposta, consulta_id)
+
+    def _resposta(self, consulta_id: str) -> Resposta:
+        with self._conn() as c:
+            fila = c.execute(
+                "SELECT resposta FROM consultes WHERE consulta_id = ?", (consulta_id,)
+            ).fetchone()
+        if fila is None:
+            raise NoTrobat("No he trobat aquesta consulta.", consulta_id)
+        return Resposta.model_validate_json(fila["resposta"])
 
     # ------------------------------------------------------------ historial
 

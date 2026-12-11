@@ -22,7 +22,7 @@ export const buildBombolla: ChartBuilder = (spec, ctx) => {
 
   return {
     ...baseChartOption(ctx),
-    grid: { top: 24, right: 28, bottom: 28, left: 20, containLabel: true },
+    grid: { top: 28, right: 28, bottom: 38, left: 24, containLabel: true },
     tooltip: {
       ...baseTooltip(ctx),
       trigger: 'item',
@@ -33,12 +33,16 @@ export const buildBombolla: ChartBuilder = (spec, ctx) => {
     },
     xAxis: {
       type: 'value',
+      scale: true,
       name: xCamp?.etiqueta,
+      nameLocation: 'middle',
+      nameGap: 24,
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
       axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(xCamp) },
     },
     yAxis: {
       type: 'value',
+      scale: true,
       name: yCamp?.etiqueta,
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
       axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(yCamp) },

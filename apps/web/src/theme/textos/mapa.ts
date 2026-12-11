@@ -1,4 +1,4 @@
-// Esquelet P2 (dueño: Aimé — P11 Mapes).
+// Textos del mapa (Aimé, P11).
 
 export const TEXTOS_MAPA = {
   modes: {
@@ -11,7 +11,9 @@ export const TEXTOS_MAPA = {
     comarca: 'Comarques de Catalunya',
     municipi: 'Municipis de Catalunya',
   },
-  geometriaPendent:
-    'Geometria TopoJSON local pendent d’ingesta (`public/geo/`). Es mostren els valors territorials per capa.',
+  carregant: 'Carregant el mapa…',
+  errorGeometria: 'No s’ha pogut carregar el mapa. Es mostren els valors en una llista.',
+  senseGeo: 'Aquesta resposta no té dades territorials.',
   senseValor: 'Sense dada',
+  font: 'Límits: ICGC',
 } as const;

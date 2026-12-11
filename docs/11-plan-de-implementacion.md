@@ -13,21 +13,21 @@ VIDA se construye en **16 partes**, cada una con **un solo dueño de punta a pun
 | P1 Plataforma API | Aimé | 0–3 | Todo | — |
 | P2 Plataforma web | Jose | 0–3 | Todo (incluye `orbMachine` con 8 estados, D47) | — |
 | P3 Datos | Aimé | 3–6 | Todo | — |
-| P4 Cerebro IA | Gerard | 0–9, 14–19 | Triaje, agente SQL, redacción; afinar hasta 6/6 | — |
-| P5 Orquestación | Aimé | 6–9 | Todo | — |
+| P4 Pipeline IA y Visualización | Gerard | 0–10, 14–19 | Router 2A/2B (`catdecide-1`), agente SQL escalonado (`A(nr)→P(r)→A(r)`), post-SQL JSON (`A(nr)`), validador/ensamblador `visualitzacio.py`, adaptación de `respondre_pregunta.py` (D56–D60) | — |
+| P5 Orquestación base | Aimé | 6–9 | Base `RespondrePregunta`, `fets.py`, Parquet, SQLite, `settings`/`bootstrap` oficial BSC y `cobertura()` en catálogo | — |
 | P6 Respuesta | Jose | 3–8 | Card, tabla, consulta, 4 gráficos base, composer, 4 preguntas genéricas (D49) | — |
-| P7 Visualización | Jose | 8–14 | Reglas y plantillas de `barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`; alternativas; estadística | 9 tipos restantes, PNG/SVG |
+| P7 Visualización (cálculo + frontend) | Jose | 8–14 | `estadistica.py`, `mostreig.py`; plantillas `chartFactory` MVP (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`); `VizSwitcher` | 9 tipos restantes, PNG/SVG |
 | P8 Seguridad | Enric | 0–3 | Guarda SQL, ficheros | Página de bloqueadas |
-| P9 Voz | Enric | 3–10 | whisper, TTS por frases, vad-web, cola de audio | Frases puente, «Torna-ho a dir» |
+| P9 Voz | Enric | 3–10 | whisper, TTS por frases (`Semaphore(2)`), vad-web, cola de audio | Frases puente, «Torna-ho a dir» |
 | P10 Orbe (escena) | Enric | 10–16 | Shader con los 8 estados, `nivellAudio`, rendimiento | — |
-| P11 Mapas | Aimé | 12–16 | `geo.py`, coropleta, extrusión | Calor, comparativa |
+| P11 Mapas | Aimé | 12–16 | `geo.py` (`geo.capes`), coropleta, extrusión | Calor, comparativa |
 | P12 Salidas | Aimé | 9–12 | Excel de una respuesta | Power BI (URL CSV, `.pbids`), Excel de la conversación, Parquet |
 | P13 Historial | Aimé | Extra | (el guardado ya está en P5) | Listar, buscar, borrar |
-| P14 Informe PDF | Gerard | 9–14 | **PDF desde la card** | Pedirlo por voz |
-| P15 Demo | Aimé | 18–22 | Ensayo, caché de preguntas estrella, plan B, pitch | — |
+| P14 Informe PDF | Gerard | 10–14 | **PDF manual desde la card (D52, D59)** | — (retirado el informe por voz, D59) |
+| P15 Demo | Aimé | 18–22 | Ensayo general (consultas libres + cobertura BD + follow-ups), plan B con fakes, pitch (sin caché hardcodeada) | — |
 | P16 Orbe táctil | Jose | Extra (desde h 15) | — | Deformación gaussiana (D46) |
 
-**P11 Mapas es de Aimé**, para que Gerard pueda meter el informe PDF en el MVP y afinar el agente. **La transición del orbe es de Jose**, porque vive en sus layouts.
+**Gerard asume el desarrollo íntegro del nuevo pipeline agéntico (D60)** —incluyendo `domain/visualitzacio.py` (validador/ensamblador de propuestas del agente) y la adaptación del flujo en `respondre_pregunta.py`— liberando a Jose del motor de puntuación heurístico (`perfil.py`). **P11 Mapas sigue siendo de Aimé** y **la transición del orbe, de Jose**.
 
 ## Dependencias
 
@@ -58,12 +58,12 @@ Ramas por fase (D45, D54): `main` ← `fase/<integración>` ← `pNN-<parte>/<ta
 | Fase | Horas | Entra | Se comprueba al mergear a `main` |
 | --- | --- | --- | --- |
 | `fase/i1-esqueleto` | 0–3 | P1, P2, P8 | `make fakes` + `make mocks` muestran `resposta_barres.json` por SSE |
-| `fase/i2-text` | 3–9 | P3, P4, P5, P6 | Texto → agente real → barras, tabla, SQL y fuente (4/6 preguntas) |
-| `fase/i3-veu-informe` | 9–14 | P9, P12, P14 | 3 preguntas por voz seguidas; Excel y PDF desde la card |
-| `fase/i4-visual` | 14–18 | P7, P10, P11 | Orbe real con los 8 estados, gráficos MVP, mapa |
-| `fase/i5-mvp` | 18–22 | P4-5, P15 y lo MVP que falte | **8:00 · `v1.0-mvp`:** las 6 preguntas estrella, 3 veces, por texto y voz |
+| `fase/i2-text` | 3–9 | P3, P4, P5, P6 | Texto → router 2A/2B → agente escalonado → síntesis + visualización coherente + tabla + SQL + cobertura BD |
+| `fase/i3-veu-informe` | 9–14 | P9, P12, P14 | 3 preguntas por voz seguidas (con follow-up); Excel y PDF manual desde la card |
+| `fase/i4-visual` | 14–18 | P7, P10, P11 | Orbe real con los 8 estados, gráficos MVP ensamblados desde propuestas del agente, mapa |
+| `fase/i5-mvp` | 18–22 | P4-afinar, P15 y lo MVP que falte | **8:00 · `v1.0-mvp`:** batería general (datos, follow-ups, `fora_abast`, `sense_dades`), por texto y voz, sin hardcodeos |
 | `fase/i6-extres` | 22 → pitch | Extras por prioridad | `v1.0-demo` antes del pitch |
 
-**Prioridad de los extras** (para que la demo sea lo más bonita posible): 1) orbe táctil, 2) frases puente, 3) tipos de gráfico restantes, 4) calor y comparativa, 5) historial, 6) Power BI, 7) informe por voz, 8) página de bloqueadas.
+**Prioridad de los extras** (para que la demo sea lo más bonita posible): 1) orbe táctil, 2) frases puente, 3) tipos de gráfico restantes, 4) calor y comparativa, 5) historial, 6) Power BI, 7) página de bloqueadas.
 
 Si una parte no llega a su integración, entra en la siguiente fase y `main` sigue con su fake o su mock.

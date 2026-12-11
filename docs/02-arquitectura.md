@@ -28,7 +28,7 @@ flowchart LR
       API --- TMP
     end
 
-    API -- "HTTPS (clave solo aquí)" --> AINA["API Aina · helmcode<br/>prelude-9b · alia-40b<br/>whisper-ca · matxa-tts · catdecide"]
+    API -- "HTTPS (clave solo aquí)" --> AINA["API Aina · BSC<br/>hackathon-api.applied-intelligence.bsc.es/v1<br/>prelude-9b · alia-40b · whisper-ca · matxa-tts · catdecide-1"]
 
     OPEN["Dades obertes<br/>Idescat · Dades Obertes Cat"] -. "make ingest (antes de la demo)" .-> DUCK
     API -. "xlsx · csv · pbids" .-> PBI["Power BI Desktop"]
@@ -40,7 +40,7 @@ flowchart LR
 
 1. **Contrato primero.** `packages/contracts/openapi.yaml` es la fuente de verdad. Los tipos del frontend se generan (`make types`) y los modelos pydantic del backend se escriben a partir de él. Cualquier cambio de forma empieza ahí.
 2. **Las dependencias apuntan hacia dentro.** En el backend: adaptadores → aplicación → dominio. En el frontend: presentación → estado → servicios. Nunca al revés.
-3. **El backend decide y agrega; el frontend pinta.** El backend elige el gráfico, calcula todos los números (también los bins de un histograma y los cuartiles de un boxplot) y los manda listos. El frontend traduce el `ChartSpec` a ECharts o MapLibre. Puede filtrar, ordenar y recolocar en local, pero nunca recalcula un valor. Así la tabla, el gráfico, el Excel y el PDF siempre cuadran.
+3. **El backend decide y agrega; el frontend pinta (D26, D58).** El agente post-SQL (`alia-40b` rápido) selecciona las visualizaciones coherentes (principal + 0–3 alternativas) a partir de la pregunta, el esquema, los `fets` y una muestra ≤20 filas; Python valida columnas y calcula todos los números exactos (`fets`, bins de histograma, cuartiles de boxplot, pirámide, LTTB y capas geo Idescat) y envía los `ChartSpec` listos. El frontend traduce el `ChartSpec` a ECharts o MapLibre. Puede filtrar, ordenar y recolocar en local, pero nunca recalcula un valor. Así la tabla, el gráfico, el Excel y el PDF siempre cuadran.
 
 ## 3. Backend: hexagonal
 
@@ -60,10 +60,11 @@ flowchart TB
       end
       subgraph DOM["domain/"]
         MOD["models.py"]
-        VIS["visualitzacio.py<br/>reglas → ChartSpec + alternativas"]
-        EST["estadistica.py<br/>bins · cuartiles"]
-        MOS["mostreig.py · LTTB"]
+        VIS["visualitzacio.py<br/>valida propuestas del agente → ChartSpec + alternativas"]
+        EST["estadistica.py<br/>bins · cuartiles · pirámide"]
+        MOS["mostreig.py · LTTB · top_n"]
         FETS["fets.py · máximo, mínimo, variación"]
+        GEO["geo.py · códigos Idescat · geo.capes"]
       end
     end
 
@@ -151,26 +152,35 @@ sequenceDiagram
     W->>A: GET /consultes/{id}/events (SSE)
     W->>W: orbe = processant · reproduce frase puente
     A->>R: lanza en segundo plano
-    R->>M: whisper (STT)
+    R->>M: whisper-large-v3-ca (STT)
     R-->>W: event transcripcio
-    R->>M: catdecide (dades / fora_abast / ambigua / informe)
     R-->>W: event estat: pensant
-    loop agente (máx. 4 iteraciones, tras 2 fallos pasa a alia-40b)
-      R->>M: prelude-9b + tools (descriu_taula, executa_sql)
-      R->>R: GuardaSQL valida
-      R->>D: SELECT (read_only, timeout)
+    R->>M: catdecide-1 Fase 2A (cobertura BD + intencio + nomes_explicacio_previa)
+    alt dades que requereixen BD (no atajo follow-up)
+      R->>M: catdecide-1 Fase 2B (score complexitat_sql: 0 trivial | 1 estàndard | 2 complexa)
       R-->>W: event estat: consultant
+      loop agent SQL escalonat (màx. 4 intents: A(nr) 1-shot -> P(r) -> A(r))
+        R->>M: A(nr) 1-shot o P(r)/A(r) amb stream + tools (executa_sql, descriu_taula)
+        R->>R: GuardaSQL valida (sqlglot)
+        R->>D: SELECT (read_only, timeout)
+      end
+      R->>R: Python: esquema + fets + mostra (<=20 files)
+    else atajo follow-up (nomes_explicacio_previa decided=true)
+      R->>R: reutilitza fets + mostra del torn anterior
     end
-    R->>R: dominio: ChartSpec + alternativas + fets
     R-->>W: event estat: dibuixant
-    R->>M: redacta text_resposta + explicacio
-    R->>M: matxa-tts por frases
-    R-->>W: event audio (ordre 1)
-    R-->>W: event resultat (Resposta completa)
-    W->>W: layout = conversa · orbe a la izquierda · pinta la card
-    R-->>W: event audio (ordre 2..n)
+    R->>M: alia-40b (nr) 1 crida JSON (text_resposta + explicacio + frases_veu + visualitzacions)
+    R->>R: Python: valida columnes + estadistica/mostreig/geo -> ChartSpec
+    par entrega visual i veu en paral·lel
+      R-->>W: event resultat (Resposta completa)
+      W->>W: layout = conversa · orbe a l'esquerra · pinta la card
+    and si resposta_veu=true (Semaphore(2))
+      R->>R: normalitzador (sense Markdown, dates/números/%)
+      R->>M: matxa-tts-ca frase a frase (MP3)
+      R-->>W: event audio (ordre 1..n)
+    end
     R-->>W: event fi
-    W->>W: orbe = parlant hasta acabar la cola → repos
+    W->>W: orbe = parlant fins buidar la cua → repos
 ```
 
 ## 6. Máquina de estados del orbe (D47)

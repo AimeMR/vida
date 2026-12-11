@@ -3,11 +3,17 @@
 import tempfile
 from pathlib import Path
 
-from vida.domain.models import FormatExport, Resultat
+from vida.domain.models import FormatExport, Resposta, Resultat
 
 
 class FakeExportador:
-    async def exportar(self, resultat: Resultat, format: FormatExport, titol: str) -> Path:
+    async def exportar(
+        self,
+        resultat: Resultat,
+        format: FormatExport,
+        titol: str,
+        resposta: Resposta | None = None,
+    ) -> Path:
         camps = [c.camp for c in resultat.columnes]
         linies = [";".join(camps)] + [
             ";".join("" if f.get(c) is None else str(f.get(c)) for c in camps)

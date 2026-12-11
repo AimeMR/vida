@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from vida.application.ports import ExportadorPort, FitxersPort
-from vida.domain.errors import NoImplementat
+from vida.application.ports import ConversesPort, ExportadorPort, FitxersPort
+from vida.domain.errors import NoImplementat, NoTrobat
 from vida.domain.models import FormatExport
 
 
@@ -13,9 +13,20 @@ from vida.domain.models import FormatExport
 class ExportarDades:
     exportador: ExportadorPort
     fitxers: FitxersPort
+    converses: ConversesPort
 
     async def consulta(self, consulta_id: str, format: FormatExport) -> Path:
-        raise NoImplementat
+        """El `Resultat` guardado (Parquet) + la `Resposta` (SQLite) → fichero."""
+        resultat = await self.converses.resultat(consulta_id)
+        try:
+            resposta = await self.converses.resposta(consulta_id)
+        except NoTrobat:
+            resposta = None
+        titol = "Dades de VIDA"
+        if resposta is not None:
+            vis = resposta.visualitzacio
+            titol = vis.principal.titol if vis else resposta.pregunta
+        return await self.exportador.exportar(resultat, format, titol, resposta)
 
     async def conversa(self, conversa_id: str) -> Path:
         """Excel con una hoja por consulta (Extra)."""

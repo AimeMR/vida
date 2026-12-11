@@ -1,6 +1,6 @@
 # 03 · Backend (`apps/api`)
 
-Python 3.12 + FastAPI, arquitectura hexagonal. Quién es dueño de cada fichero: `docs/12-tareas-por-persona.md`. Sustituye a la "guía técnica del backend" y aplica las decisiones D25–D44 ([decisiones](decisiones.md)).
+Python 3.12 + FastAPI, arquitectura hexagonal. Quién es dueño de cada fichero: `docs/12-tareas-por-persona.md`. Sustituye a la "guía técnica del backend" y aplica las decisiones D25–D60 ([decisiones](decisiones.md)).
 
 ## Capas y reglas de importación
 
@@ -18,12 +18,12 @@ Si una librería aparece fuera de su capa, es un error de arquitectura. El agent
 
 | Puerto | Firma (resumen) | Adaptador real | Fake | Dueño |
 | --- | --- | --- | --- | --- |
-| `AgentLLMPort` | `generar_sql(pregunta, cataleg, historial) -> PasAgent` · `redactar(fets, pregunta) -> Redaccio` · `resumir(fets) -> str` | `aina/llm.py` (prelude-9b, alia-40b de respaldo) | SQL fija por pregunta de ejemplo | Gerard |
-| `TranscripcioPort` | `transcriure(audio: bytes, mime: str) -> str` | `aina/stt.py` (whisper-large-v3-ca) | texto fijo | Enric |
-| `VeuPort` | `sintetitzar(frase: str, veu: int) -> bytes` | `aina/tts.py` (matxa-tts-ca) | MP3 de silencio | Enric |
-| `DecisioPort` | `classificar(text) -> Intencio` · `comanda(text) -> Comanda` | `aina/decide.py` (catdecide-1, httpx) | siempre `dades` | Gerard |
+| `AgentLLMPort` | `generar_sql_directa(pregunta, esquema, historial) -> RespostaSqlDirecta` · `generar_sql(pregunta, esquema, historial, nivell) -> PasAgent` · `sintetitzar_resposta(pregunta, sql, esquema_resultat, fets, mostra, tipus_preferit) -> SintesiResposta` · `aclarir(pregunta, cobertura) -> Aclariment` · `resumir(fets) -> str` | `aina/llm.py` (`alia-40b` rápido 1-shot y post-SQL JSON; `prelude-9b` y `alia-40b` con razonamiento + tools) | SQL y síntesis fija por pregunta de ejemplo | Gerard |
+| `TranscripcioPort` | `transcriure(audio: bytes, mime: str) -> str` | `aina/stt.py` (`whisper-large-v3-ca`) | texto fijo | Enric |
+| `VeuPort` | `sintetitzar(frase: str, veu: int) -> bytes` | `aina/tts.py` (`matxa-tts-ca`, MP3, concurrencia máx. 2) | MP3 de silencio | Enric |
+| `DecisioPort` | `triar(pregunta, resum_cobertura, torn_previ) -> TriatgeConsulta` (Fase 2A) · `puntuar_complexitat(pregunta, taules, historial_sql) -> NivellSQL` (Fase 2B) · `comanda(text) -> Comanda` | `aina/decide.py` (`catdecide-1` vía `/chat/completions` con `AsyncOpenAI`) | siempre `dades` / `estandard` | Gerard |
 | `ConsultaDadesPort` | `executar(sql: SqlValidada) -> Resultat` | `duckdb/consulta_dades.py` | lee fixtures | Aimé |
-| `CatalegPort` | `resum() -> str` · `descriu(taula) -> Taula` · `fonts() -> list[Font]` | `duckdb/cataleg.py` (YAML) | YAML de ejemplo | Aimé |
+| `CatalegPort` | `resum() -> str` · `cobertura() -> str` · `esquema_complet() -> str` · `descriu(taula) -> Taula` · `fonts() -> list[Font]` · `taules() -> list[str]` | `duckdb/cataleg.py` (YAML con metadatos de cobertura) | YAML de ejemplo | Aimé |
 | `GuardaSQLPort` | `validar(sql: str) -> SqlValidada` (lanza `SqlBloquejada`) | `sqlguard/guarda.py` (sqlglot) | deja pasar SELECT | Enric |
 | `ExportadorPort` | `exportar(resultat, format) -> Path` | `export/` (XlsxWriter, DuckDB `COPY`) | CSV mínimo | Aimé |
 | `RenderInformePort` | `render(informe: DadesInforme) -> Path` | `informe/pdf.py` | PDF de una página | Gerard |
@@ -36,9 +36,9 @@ Si una librería aparece fuera de su capa, es un error de arquitectura. El agent
 
 | Caso de uso | Entrada | Pasos | Eventos SSE |
 | --- | --- | --- | --- |
-| `RespondrePregunta` | `NovaConsulta` o audio | STT → triaje → agente → guarda → DuckDB → dominio (spec, alternativas, hechos) → redacción → TTS por frases → guardar en `ConversesPort` y Parquet | `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error` |
+| `RespondrePregunta` | `NovaConsulta` o audio | STT → Fase 2A triaje cobertura/intención/follow-up (`catdecide-1`) → (si requiere BD) Fase 2B score complejidad SQL (`catdecide-1`) → agente SQL escalonado (`A(nr)→P(r)→A(r)`) + guarda + DuckDB → Python (`esquema + fets + mostra <=20`) → `alia-40b (nr)` JSON (redacción + explicación + frases + visualizaciones) → validación/ensamblado `ChartSpec` en Python → SSE `resultat` + TTS frase a frase en paralelo (`Semaphore(2)`) → guardar en `ConversesPort` y Parquet | `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error` |
 | `ExportarDades` | `consulta_id`, formato | Lee el Parquet guardado → `ExportadorPort` | — |
-| `GenerarInforme` | `NouInforme` | Respuestas guardadas → hechos → resumen LLM → `RenderInformePort` | — (polling) |
+| `GenerarInforme` | `NouInforme` (activado manualmente desde el frontend, D59) | Respuestas guardadas → hechos → resumen `alia-40b (nr)` → `RenderInformePort` | — (polling) |
 | `GestionarConverses` | listar, ver, borrar | `ConversesPort` | — |
 | `IngerirDataset` | CLI | Descarga → Polars limpia → DuckDB + YAML del catálogo | — |
 
@@ -48,21 +48,27 @@ Si una librería aparece fuera de su capa, es un error de arquitectura. El agent
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| `models.py` | `Pregunta`, `ConsultaSQL`, `SqlValidada`, `Resultat`, `Resposta`, `Font`, `Fet`, `ChartSpec`, `Geo`, `Explicacio`… (pydantic, nombres en catalán, igual que el contrato) |
-| `perfil.py` | Perfilado del `Resultat`: tipo semántico de cada columna, cardinalidad, detección de códigos Idescat, series temporales |
-| `visualitzacio.py` | Puntúa los 16 tipos según el perfil y devuelve el principal + top 3 alternativas. Reglas en [06](06-visualizacion.md) |
-| `estadistica.py` | Bins de histograma (Freedman–Diaconis, de 5 a 30 bins), cuartiles y atípicos para el boxplot, pirámide (hombres en negativo) |
+| `models.py` | `Pregunta`, `ConsultaSQL`, `SqlValidada`, `Resultat`, `Resposta`, `Font`, `Fet`, `ChartSpec`, `Geo`, `Explicacio`, `TriatgeConsulta`, `NivellSQL`, `PropostaVisualitzacio`, `SintesiResposta`… (pydantic, nombres en catalán, igual que el contrato) |
+| `visualitzacio.py` | **Validador y ensamblador determinista (D58):** valida las propuestas de visualización del agente (`principal` + 0–3 `alternatives`), comprueba existencia/compatibilidad de columnas, invoca `estadistica.py`/`mostreig.py`/`geo.py` y devuelve `Visualitzacio` válida (fallback a `taula` si falla). Dueño: Gerard (D60) |
+| `estadistica.py` | Bins de histograma (Freedman–Diaconis, de 5 a 30 bins), cuartiles para el boxplot, pirámide (hombres en negativo) |
 | `mostreig.py` | LTTB para series de más de 2.000 puntos; `top_n` + "Altres" para categorías |
-| `fets.py` | Máximo, mínimo, total, variación, rango; son los únicos números que puede citar el LLM |
-| `geo.py` | Detecta códigos Idescat, monta `geo.capes` y puntúa el tipo `mapa`; `visualitzacio.py` lo llama |
+| `fets.py` | Máximo, mínimo, total, variación, rango y `files_totals`; son la base numérica del LLM (junto a una muestra ≤ 20 filas) |
+| `geo.py` | Valida códigos Idescat y construye `geo.capes` para los `ChartSpec` de tipo `mapa` propuestos por el agente; `visualitzacio.py` lo llama |
 
-## El agente
+> `perfil.py` queda deprecado/fuera del camino principal (D58): el agente post-SQL selecciona las visualizaciones coherentes a partir de la pregunta y el esquema/muestra devueltos por DuckDB.
 
-- **Modelo:** `prelude-9b` con razonamiento activo y tool calling. Tras 2 fallos seguidos, `alia-40b`. Máximo 4 iteraciones; si se agotan, error `SENSE_DADES` con mensaje en catalán.
-- **Tools:** `descriu_taula(nom)` devuelve columnas, tipos y etiquetas; `executa_sql(sql)` pasa por la guarda y DuckDB y devuelve las 20 primeras filas + `files_totals`, o el error.
-- **Contexto inicial:** resumen del catálogo (tablas, descripción, fuentes) + las 3 últimas preguntas de la conversación.
-- **Redacción:** recibe solo `fets` + pregunta y devuelve `text_resposta` (Markdown limitado), `explicacio` y las frases para TTS. Si la explicación falla, se usa la plantilla (`origen_explicacio: plantilla`).
-- **Prompts:** `adapters/outbound/aina/prompts/*.md`, en catalán. Detalle en [08](08-ia-y-agente.md).
+## El agente (D56–D58)
+
+- **Triaje en dos pasos con `catdecide-1` (`/chat/completions`):**
+  - **Fase 2A:** sobre `pregunta + resumen de cobertura de la BD` (+ resumen breve del último turno si es follow-up), decide `intencio` (`dades`, `fora_abast`, `ambigua`, `no_ho_diu`) y, si hay historial, `nomes_explicacio_previa` (`noul`). Umbral `confidence >= 0.80` para `dades`; `decided == true` estricto para activar el atajo de follow-up sin SQL. Fail-open a `dades` si falla.
+  - **Fase 2B (solo si requiere BD):** sobre `pregunta (+ últimas SQLs) + lista de tablas/vistas`, puntúa `complexitat_sql` (`score` `0` trivial / `1` estándar / `2` compleja). Fail-open a `1` (`estandard`).
+- **Agente SQL escalonado (máx. 4 intentos totales, escalado hacia arriba `A(nr) → P(r) → A(r)`):**
+  - Nivel `0` (`trivial_1_taula`): `alia-40b` rápido 1-shot sin tools (`temp=0.1`, `enable_thinking=False`). Si falla guarda, DuckDB o da 0 filas → escala inmediatamente a `P(r)`.
+  - Nivel `1` (`estandard`): `prelude-9b` con razonamiento (`temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`) + tools (`executa_sql`, `descriu_taula`).
+  - Nivel `2` (`complexa` o respaldo tras fallos en `P(r)`): `alia-40b` con razonamiento (`temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`) + tools.
+- **Doble barrera de BD acotada:** el esquema inyectado incluye metadatos de cobertura (años, ámbito, umbrales). Si el dato pedido no existe en la BD, el agente declara `fora_cobertura` sin inventar SQL; ante 0 filas en DuckDB, se hace como máximo 1 verificación de filtro/topónimo antes de responder `estat = sense_dades` explicando la cobertura disponible.
+- **Post-SQL (1 llamada JSON a `alia-40b` rápido):** recibe esquema + `fets` + muestra (≤ 20 filas) —nunca la tabla entera— y devuelve `text_resposta`, `explicacio`, `frases_veu` (sin Markdown) y `visualitzacions` (principal + 0–3 alternativas). Python valida y ensambla los `ChartSpec` finales (1 reintento si JSON inválido; fallback a resumen `fets` + plantilla `sqlglot` + `taula`).
+- **Prompts:** `adapters/outbound/aina/prompts/*.md`, en catalán. Especificación completa en [08](08-ia-y-agente.md) y [13](13-referencia-api-aina.md).
 
 ## Estructura de carpetas
 
@@ -73,12 +79,12 @@ apps/api/
 └─ src/vida/
    ├─ domain/
    │  ├─ models.py
-   │  ├─ perfil.py
-   │  ├─ visualitzacio.py
+   │  ├─ perfil.py              # deprecado (D58)
+   │  ├─ visualitzacio.py       # validador y ensamblador desde propuestas del agente (Gerard, D60)
    │  ├─ estadistica.py
    │  ├─ mostreig.py
    │  ├─ fets.py
-   │  ├─ geo.py                 # códigos territoriales, geo.capes, puntuación del mapa (Aimé)
+   │  ├─ geo.py                 # códigos territoriales, geo.capes (Aimé)
    │  └─ errors.py              # SqlBloquejada, ForaAbast, ModelNoDisponible, SenseDades…
    ├─ application/
    │  ├─ ports.py               # 11 Protocol
@@ -123,8 +129,8 @@ apps/api/
 | `slowapi` | entrada | rate limit por IP |
 | `typer` | entrada (CLI) | `make ingest` |
 | `pydantic-settings` | composición | `.env` |
-| `openai` | salida (Aina) | prelude, alia, whisper, matxa (API compatible con OpenAI) |
-| `httpx` | salida (Aina) | catdecide `/v1/systemone` |
+| `openai` | salida (Aina) | los 5 modelos Aina: `prelude-9b`, `alia-40b`, `catdecide-1`, `whisper-large-v3-ca`, `matxa-tts-ca` (API compatible con OpenAI) |
+| `httpx` | entrada (CLI ingesta) | descarga de datos abiertos (`make ingest`) |
 | `duckdb` | salida (datos) | consultas read_only, `COPY … TO parquet` |
 | `sqlglot` | salida (seguridad) | parseo y validación |
 | `xlsxwriter` | salida (export) | Excel con tabla con nombre + gráfico nativo |
@@ -138,8 +144,8 @@ apps/api/
 
 | Variable | Ejemplo | Uso |
 | --- | --- | --- |
-| `HELMCODE_API_KEY` | (secreto) | Clave de Aina. Nunca en el repo ni en logs |
-| `AINA_BASE_URL` | `https://api.helmcode.com/v1` | Base de la API |
+| `AINA_API_KEY` | (secreto) | Clave de Aina (alias compatible: `HELMCODE_API_KEY`). Nunca en el repo ni en logs |
+| `AINA_BASE_URL` | `https://hackathon-api.applied-intelligence.bsc.es/v1` | Base oficial de la API AINA Hack 2026 (D57) |
 | `USE_FAKES` | `false` | Todos los puertos en fake |
 | `FAKE_PORTS` | `tts,stt` | Solo algunos puertos en fake |
 | `DUCKDB_PATH` | `../../data/vida.duckdb` | Datos |
