@@ -1,0 +1,20 @@
+# Catàleg (docs/07). Textos en català: els llegeix l'agent.
+taula: atur_municipis
+descripcio: >-
+  Taxa d'atur registral per municipi, anys 2023 i 2024, amb la població del municipi. Per
+  comparar comarques entre els dos anys, millor la vista v_atur_comarques.
+font:
+  id: observatori_territori
+  nom: "Observatori del Territori · Indicadors territorials"
+  url: https://analisi.transparenciacatalunya.cat/d/8aaj-ypcb
+  data_actualitzacio: 2026-03-26
+columnes:
+  - { camp: periode, etiqueta: Any, tipus: any }
+  - { camp: codi_municipi, etiqueta: Codi municipi, tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
+  - { camp: comarca, etiqueta: Comarca, tipus: text }
+  - { camp: taxa_atur, etiqueta: Taxa d'atur registral, tipus: percentatge, unitat: "%" }
+  - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: habitants }
+exemples:
+  - "Quins municipis del Bages tenen més atur?"

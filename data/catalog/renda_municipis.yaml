@@ -1,0 +1,22 @@
+# Catàleg (docs/07). Textos en català: els llegeix l'agent.
+taula: renda_municipis
+descripcio: >-
+  Renda familiar disponible bruta (RFDB) per municipi i any, de 2010 a 2023: total, per
+  habitant i índex (Catalunya = 100). Només municipis de més de 5.000 habitants (uns 470).
+font:
+  id: idescat_rfdb
+  nom: "Idescat · Renda familiar disponible bruta territorial"
+  url: https://www.idescat.cat/pub/?id=rfdbc
+  data_actualitzacio: 2026-04-29
+columnes:
+  - { camp: periode, etiqueta: Any, tipus: any }
+  - { camp: codi_municipi, etiqueta: Codi municipi, tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
+  - { camp: comarca, etiqueta: Comarca, tipus: text }
+  - { camp: rfdb_milers_eur, etiqueta: RFDB, tipus: decimal, unitat: milers d'€ }
+  - { camp: rfdb_per_habitant, etiqueta: RFDB per habitant, tipus: decimal, unitat: € }
+  - { camp: index_rfdb, etiqueta: Índex RFDB per habitant (Catalunya = 100), tipus: decimal }
+exemples:
+  - "Quins municipis tenen més renda per habitant?"
+  - "Com es distribueix la renda per habitant als municipis?"

@@ -14,13 +14,7 @@ def carregar_cataleg(carpeta: Path) -> dict[str, TaulaCataleg]:
     taules: dict[str, TaulaCataleg] = {}
     for fitxer in sorted(carpeta.glob("*.yaml")):
         cru: dict[str, Any] = yaml.safe_load(fitxer.read_text(encoding="utf-8"))
-        taula = TaulaCataleg(
-            nom=cru["taula"],
-            descripcio=cru["descripcio"],
-            font=Font(**cru["font"], taules=[cru["taula"]]),
-            columnes=cru["columnes"],
-            exemples=cru.get("exemples", []),
-        )
+        taula = TaulaCataleg.des_de_yaml(cru)
         taules[taula.nom] = taula
     return taules
 

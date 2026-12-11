@@ -404,6 +404,17 @@ class TaulaCataleg(Model):
     columnes: list[ColumnaCataleg]
     exemples: list[str] = []
 
+    @classmethod
+    def des_de_yaml(cls, cru: dict[str, Any]) -> "TaulaCataleg":
+        """Una entrada de `data/catalog/*.yaml` ya parseada (formato de docs/07)."""
+        return cls(
+            nom=cru["taula"],
+            descripcio=cru["descripcio"],
+            font=Font(**cru["font"], taules=[cru["taula"]]),
+            columnes=cru["columnes"],
+            exemples=cru.get("exemples", []),
+        )
+
 
 class DadesInforme(Model):
     titol: str
