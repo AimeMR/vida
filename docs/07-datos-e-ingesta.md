@@ -23,7 +23,7 @@ flowchart LR
     DL["data/scripts/descarrega_*.py<br/>→ data/raw/ (gitignored)"] --> PL["Polars<br/>limpieza: tipos, códigos con ceros, nombres en snake_case"]
     PL --> DB[("data/vida.duckdb")]
     PL --> Y["data/catalog/*.yaml<br/>(se revisa a mano)"]
-    DB --> V["vistas v_* para las preguntas estrella"]
+    DB --> V["vistas v_* semánticas frecuentes"]
 ```
 
 - `make ingest` = `uv run vida-ingest todo`: descarga lo que falte en `data/raw/` (`--force` para repetir), carga DuckDB y comprueba el catálogo. También `vida-ingest descarrega [font]`, `carrega` (sin red) y `comprova`.
@@ -35,13 +35,17 @@ flowchart LR
 - Toda tabla de hechos con territorio lleva `codi_comarca` o `codi_municipi` que exista en `dim_territori`.
 - La base se abre en runtime con `duckdb.connect(path, read_only=True)`.
 
-## Catálogo YAML
+## Catálogo YAML (con metadatos de cobertura)
 
-Uno por tabla en `data/catalog/`. Es lo que lee el agente (`CatalegPort`), así que las descripciones y etiquetas van en catalán y tienen que ser buenas.
+Uno por tabla o vista en `data/catalog/`. Es la fuente única de verdad para el pipeline agéntico (`CatalegPort`): alimenta tanto la **Barrera 1** (`catdecide-1` Fase 2A vía `cataleg.cobertura()`) como el **contexto de esquema y cobertura** del agente SQL (`cataleg.esquema_complet()`). Por eso las descripciones, etiquetas y límites de cobertura van en catalán y tienen que ser exactos.
 
 ```yaml
 taula: poblacio_municipis
 descripcio: Població empadronada per municipi i any.
+cobertura:
+  ambit: Catalunya (947 municipis, 43 comarques)
+  periode: "2009–2025 (sense 2018)"
+  restriccions: "Dades anuals per municipi i sexe; no inclou barris ni districtes."
 font:
   id: idescat_padro
   nom: "Idescat · Padró municipal d'habitants"
@@ -58,13 +62,13 @@ exemples:
   - "Quins són els municipis més poblats del Vallès Occidental?"
 ```
 
-`tipus` usa los mismos valores que `Camp.tipus` del contrato.
+`tipus` usa los mismos valores que `Camp.tipus` del contrato. El bloque `cobertura` es clave para la doble barrera de BD acotada (D56): permite avisar sin inventar SQL cuando el usuario pide un año ausente (p. ej. 2018 en padrón, 2025 en renta), un municipio < 5.000 hab. en `renda_municipis` o un indicador inexistente en la BD.
 
-## Preguntas estrella (demo)
+## Batería de preguntas de referencia (evaluación, no hardcodeadas)
 
-Preparar una vista `v_*` por pregunta, para que el agente acierte a la primera y el gráfico sea el esperado:
+Estas consultas sirven como **batería de prueba y validación** para medir precisión, cobertura y selección visual del pipeline; **no se hardcodean ni se cachean** (D56): el pipeline resuelve cualquier pregunta libre dentro del catálogo y avisa de las que queden fuera. Las vistas `v_*` siguen siendo útiles como capa semántica limpia en DuckDB para simplificar agregaciones frecuentes:
 
-| Pregunta | Vista | Gráfico esperado |
+| Pregunta de referencia | Vista / tabla esperada | Gráfico coherente esperado |
 | --- | --- | --- |
 | Municipis més poblats d'una comarca | `poblacio_municipis` | `barres` horizontal |
 | Evolució de la població de Catalunya | `v_poblacio_any` | `linia` |
@@ -72,6 +76,8 @@ Preparar una vista `v_*` por pregunta, para que el agente acierte a la primera y
 | Piràmide d'edats d'un municipi | `v_piramide_edats` (grupos de 5 años; `piramide_edats` por edad simple) | `piramide` |
 | Renda per municipi | `renda_municipis` | `mapa` extrusió |
 | Distribució de la renda | `renda_municipis` | `histograma` / `caixa` per comarca |
+| *(Control fuera de BD)* Accidents de trànsit a Barcelona el 2024 | — (Barrera 1: `catdecide-1`) | `estat = fora_abast` |
+| *(Control fuera de cobertura)* Renda municipal de 2025 | — (Barrera 2: agente SQL) | `estat = sense_dades` |
 
 ## Ficheros generados (gitignored)
 

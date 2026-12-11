@@ -1,228 +1,285 @@
-# 13 · Referencia de la API de Aina (Helmcode)
+# 13 · Referencia de la API de Aina (AINA Hack 2026 · BSC)
 
-Resumen técnico de la guía oficial de modelos de AinaHack 2026 aplicado a VIDA. Para parámetros, endpoints y formatos de los modelos, este documento manda sobre `docs/08`.
+Resumen técnico normativo de la guía oficial de modelos ([`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html)) aplicado al pipeline definitivo de VIDA (D56–D59). Para endpoints, nombres de modelo, cabeceras y cuotas, este documento es la referencia exacta.
 
-## Conexión y modelos
+## Conexión, límites y modelos
 
-Una sola clave sirve para los 6 modelos, todos bajo `https://api.helmcode.com/v1`. Los de texto y audio se llaman con el SDK `openai`; catdecide, con `httpx`.
+Una sola clave de equipo sirve para los **5 modelos usados por VIDA**, todos bajo `https://hackathon-api.applied-intelligence.bsc.es/v1` y **todos invocables con el SDK `openai` (`AsyncOpenAI`)**.
 
-- **Autenticación:** cabecera `Authorization: Bearer <clave>`. La clave está en `HELMCODE_API_KEY` y nunca va al código ni a Git.
-- **Documentación de la API:** [helmcode.com/es/docs/api](https://helmcode.com/es/docs/api). Las fichas de los modelos están en Hugging Face (BSC-LT).
+- **URL base:** `https://hackathon-api.applied-intelligence.bsc.es/v1`
+- **Autenticación:** cabecera `Authorization: Bearer <AINA_API_KEY>`. La clave vive solo en `apps/api/.env` y nunca va al código, frontend ni Git.
+- **Límites de uso por equipo:** **60 peticiones por minuto (RPM)** y **20 peticiones simultáneas** (`429` si se supera). La clave caduca el 14 de diciembre de 2026.
+- **Chat web de pruebas:** `hackathon.applied-intelligence.bsc.es` (útil para probar prompts en G1).
 
-| Modelo (ID) | Endpoint | Para qué | Uso en VIDA | Puerto |
+| Modelo (ID exacto) | Endpoint | Para qué | Uso en VIDA | Puerto |
 | --- | --- | --- | --- | --- |
-| `prelude-9b` | `POST /chat/completions` | Lenguaje con razonamiento y llamada a herramientas | Agente SQL, redacción | `AgentLLMPort` |
-| `alia-40b` | `POST /chat/completions` | Lenguaje (rápido o con razonamiento) | Respaldo del agente, resumen del informe | `AgentLLMPort` |
+| `alia-40b` | `POST /chat/completions` | Lenguaje (modo rápido o con razonamiento) | **Rápido `A(nr)`:** SQL trivial 1-shot, síntesis + selección visual JSON (Fase 4), aclaraciones, resumen PDF · **Razonamiento `A(r)`:** SQL compleja y respaldo del agente | `AgentLLMPort` |
+| `prelude-9b` | `POST /chat/completions` | Lenguaje compacto con razonamiento y llamada a herramientas | **Estándar `P(r)`:** agente SQL con tool calling y primer escalado desde `A(nr)` | `AgentLLMPort` |
+| `catdecide-1` | `POST /chat/completions` | Decisión tipada (`choice`, `noul`, `score`) con probabilidades calibradas | **Fase 2A:** cobertura BD + intención + atajo follow-up · **Fase 2B:** complejidad SQL (`score` 0/1/2) | `DecisioPort` |
+| `whisper-large-v3-ca` | `POST /audio/transcriptions` | Voz → texto en catalán | Preguntas por voz (Fase 1) | `TranscripcioPort` |
+| `matxa-tts-ca` | `POST /audio/speech` | Texto → voz en catalán (`mp3` o `wav`) | Respuesta hablada frase a frase y frases puente (Fase 5) | `VeuPort` |
 | `salamandra-ta-7b` | `POST /chat/completions` | Traducción ca/es/en | No se usa en la v1 | — |
-| `whisper-large-v3-ca` | `POST /audio/transcriptions` | Voz → texto en catalán | Preguntas por voz | `TranscripcioPort` |
-| `matxa-tts-ca` | `POST /audio/speech` | Texto → voz en catalán | Respuesta hablada, frases puente | `VeuPort` |
-| `catdecide-1` | `POST /systemone` | Decisión: elegir, sí/no, puntuar | Triaje de la pregunta, comandos | `DecisioPort` |
 
 ```python
-# adapters/outbound/aina/client.py — compartido por llm, stt y tts
+# adapters/outbound/aina/client.py — compartido por llm, decide, stt y tts
 from openai import AsyncOpenAI
 
-client = AsyncOpenAI(
-    base_url=settings.aina_base_url,      # https://api.helmcode.com/v1
-    api_key=settings.helmcode_api_key,
-    timeout=180, max_retries=3,           # valores de la guía sin streaming
-)
+def crear_client(base_url: str, api_key: str, timeout_s: float = 45.0) -> AsyncOpenAI:
+    return AsyncOpenAI(
+        base_url=base_url,                 # https://hackathon-api.applied-intelligence.bsc.es/v1
+        api_key=api_key or "sense-clau",
+        timeout=timeout_s,
+        max_retries=1,                     # controlado por el orquestador para no congelar 408/429
+    )
 ```
 
-## Modelos de lenguaje: prelude-9b y alia-40b
+> **Nota sobre `max_retries`:** la guía oficial advierte que el SDK de OpenAI reintenta automáticamente errores `408` y conexión, pudiendo bloquear varios minutos con `max_retries=3`. En VIDA usamos `stream=True` en llamadas con razonamiento y gestionamos el escalado explícitamente en `passos/agent.py`.
 
-Los dos razonan por defecto. Para el agente de VIDA el razonamiento tiene que quedarse activo: sin él, Prelude suele pedir confirmación en lugar de llamar a la herramienta.
+---
 
-- **Contexto:** 32.768 tokens, compartidos entre el prompt y `max_tokens`. Si se supera, error `400`.
-- **Desactivar el razonamiento:** `"chat_template_kwargs": {"enable_thinking": false}`; con el SDK, dentro de `extra_body`.
-- **Respuesta:** en `message.content`. El razonamiento va en `message.reasoning_content` y no se enseña al usuario. Hay que comprobar siempre `finish_reason`.
-- **Streaming:** `"stream": true`. Primero llegan los fragmentos de `delta.reasoning_content` y después los de `delta.content`. **Sin streaming, las peticiones de más de unos 2 minutos se cortan** (`524`). Timeouts de la guía: 600 s con streaming y 180 s con 3 reintentos sin él.
+## CatDecide-1 · `POST /chat/completions` (Fases 2A y 2B)
 
-### Perfiles recomendados por la guía
+`catdecide-1` **sí usa `POST /chat/completions` con el SDK `openai`** (no existe `/v1/systemone` en la plataforma del evento). El objeto `{state, questions}` se envía serializado como string JSON dentro de `messages[0].content`, y la respuesta llega como string JSON en `choices[0].message.content`. **No admite `temperature` ni `max_tokens`.**
 
-| Perfil | temperature | top\_p | frequency\_penalty | max\_tokens | Razonamiento | En VIDA |
-| --- | --- | --- | --- | --- | --- | --- |
-| `prelude-9b` estándar | 0,6 | 0,95 | — | 16.384 | sí | Agente SQL |
-| `prelude-9b` rápido | 0,6 | 0,95 | — | 8.192 | no | Redacción, explicación, aclaración |
-| `alia-40b` razonamiento | 0,1 | — | 0,2 | 16.384 | sí | Respaldo del agente |
-| `alia-40b` rápido | 0,1 | — | — | 8.192 | no | Resumen del informe |
+| `type` | `criteria` | `choice` devuelve | Umbral calibrado de ejemplo (guía) |
+| --- | --- | --- | --- |
+| `choice` | objeto `id: descripció` (2 o más opciones) | el `id` más probable | ~98,6 % |
+| `noul` | ninguno | `"true"` o `"false"` | ~96,0 % |
+| `score` | lista de niveles, de menos a más | índice en texto (`"0"`, `"1"`, `"2"`...) | ~98,5 % (`within_one`) |
 
-Notas de la guía: ALIA no es fiable en modo rápido para decidir si una frase se deduce de otra, y `frequency_penalty` solo se recomienda con razonamiento.
+**Buenas prácticas de la guía aplicadas a VIDA:**
+- Separar **2A (plano semántico: cobertura + intención + follow-up)** y **2B (plano técnico: complejidad SQL)** para mantener cada `state` limpio y evitar interferencias entre decisiones dispares.
+- Describir siempre cada opción con palabras claras (nunca códigos vacíos) e incluir `"no_ho_diu": "El text no ho diu"` en `choice`.
+- El texto del `state` puede influir en la respuesta: no meter tablas crudas ni texto no confiable largo.
 
-### Llamada a herramientas (agente SQL)
-
-1. Se envía `tools`: objetos `{"type": "function", "function": {name, description, parameters}}`, con `parameters` en JSON Schema.
-2. Si la respuesta trae `message.tool_calls`, se añade ese mensaje del asistente (con sus `tool_calls`) a la conversación.
-3. Se ejecuta cada herramienta y se añade un mensaje `{"role": "tool", "tool_call_id": …, "content": <resultado en JSON>}`.
-4. Se vuelve a llamar al modelo hasta que responda sin `tool_calls`, o hasta 4 iteraciones.
+### Fase 2A: Triaje de cobertura, intención y atajo follow-up
 
 ```python
-# adapters/outbound/aina/llm.py — esqueleto del bucle del agente
+# adapters/outbound/aina/decide.py — Fase 2A
+import json
+
+async def triar(client: AsyncOpenAI, pregunta: str, cobertura_bd: str, torn_previ: dict | None) -> dict:
+    state: dict = {"pregunta": pregunta, "cobertura_bd": cobertura_bd}
+    questions: dict = {
+        "intencio": {
+            "type": "choice",
+            "instructions": (
+                "Analitza `pregunta` tenint en compte les dades disponibles a `cobertura_bd` "
+                "(i `torn_anterior` si existeix). Quina és la intenció de l'usuari?"
+            ),
+            "criteria": {
+                "dades": "Demana dades, xifres, comparacions, evolucions o mapes sobre temes que SÍ són a `cobertura_bd` (o continua el `torn_anterior`).",
+                "fora_abast": "Demana un tema, indicador o territori que NO existeix a `cobertura_bd` o no té relació amb les dades disponibles.",
+                "ambigua": "Sembla relacionada amb `cobertura_bd` però falta l'indicador, el territori o què es vol consultar i no es dedueix del context.",
+                "no_ho_diu": "El text no ho diu o no s'entén la petició.",
+            },
+        }
+    }
+    if torn_previ is not None:
+        state["torn_anterior"] = torn_previ
+        questions["nomes_explicacio_previa"] = {
+            "type": "noul",
+            "instructions": (
+                "La `pregunta` es pot respondre exclusivament reformulant, resumint o aclarint "
+                "el `torn_anterior` sense cap nou filtre, territori, període ni càlcul nou a la BD?"
+            ),
+        }
+
+    r = await client.chat.completions.create(
+        model="catdecide-1",
+        messages=[{"role": "user", "content": json.dumps({"state": state, "questions": questions}, ensure_ascii=False)}],
+        timeout=20.0,
+    )
+    data = json.loads(r.choices[0].message.content or "{}")
+    if "error" in data:
+        raise RuntimeError(data["error"]["message"])
+    return data["answers"]
+```
+
+### Fase 2B: Puntuación `score` de complejidad SQL (solo si 2A pide consultar BD)
+
+```python
+# adapters/outbound/aina/decide.py — Fase 2B
+async def puntuar_complexitat(
+    client: AsyncOpenAI, pregunta: str, taules_breu: str, historial_sql: list[str]
+) -> str:
+    peticio = {
+        "state": {
+            "pregunta": pregunta,
+            "taules_disponibles": taules_breu,
+            "historial_sql": historial_sql[-3:],
+        },
+        "questions": {
+            "complexitat_sql": {
+                "type": "score",
+                "instructions": "Quina complexitat SQL en DuckDB requereix respondre `pregunta` amb `taules_disponibles`?",
+                "criteria": [
+                    "Consulta directa d'una sola taula o vista (filtre simple, top-N o selecció directa sense joins).",
+                    "Agregació (GROUP BY), comparativa, piràmide, càlcul de variació o repregunta canviant filtres.",
+                    "Encreuament de múltiples taules (JOIN), subconsultes, funcions de finestra o càlcul avançat.",
+                ],
+            }
+        },
+    }
+    r = await client.chat.completions.create(
+        model="catdecide-1",
+        messages=[{"role": "user", "content": json.dumps(peticio, ensure_ascii=False)}],
+        timeout=15.0,
+    )
+    data = json.loads(r.choices[0].message.content or "{}")
+    idx = data["answers"]["complexitat_sql"]["choice"]   # "0", "1" o "2"
+    return {"0": "trivial", "1": "estandard", "2": "complexa"}.get(idx, "estandard")
+```
+
+---
+
+## Modelos de lenguaje: `alia-40b` y `prelude-9b`
+
+Los dos razonan por defecto. **El contexto máximo es de 32.768 tokens** (compartidos entre prompt y `max_tokens`; si la suma lo supera, devuelve `400`).
+
+- **Desactivar el razonamiento:** `extra_body={"chat_template_kwargs": {"enable_thinking": False}}`.
+- **Respuesta y razonamiento:** el texto final va en `message.content`; el razonamiento va en `message.reasoning_content` (no mostrar al usuario).
+- **Streaming obligatorio con razonamiento:** `stream=True` (en streaming llegan primero `delta.reasoning_content` y luego `delta.content` / `delta.tool_calls`). Sin streaming, las peticiones de más de ~2 min fallan con **`408`**.
+- **Advertencias críticas de la guía:**
+  - Sin razonamiento, `prelude-9b` suele pedir confirmación en lugar de llamar a las herramientas.
+  - En modo rápido (`A(nr)`), `alia-40b` es poco fiable para inferencia lógica compleja (por eso solo se usa para SQL trivial 1-shot con escalado inmediato, redacción/JSON post-SQL y aclaraciones).
+  - `frequency_penalty: 0.2` en `alia-40b` solo debe usarse **con razonamiento** (ayuda a evitar bucles de repetición).
+
+### Perfiles exactos en VIDA
+
+| Perfil | Modelo | `temperature` | `top_p` | `frequency_penalty` | `max_tokens` | Razonamiento | `stream` | Uso en VIDA |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `A(nr)` SQL trivial | `alia-40b` | `0.1` | — | — | `1024` | no | no | Fase 3 Nivel 0 (1-shot JSON sin tools) |
+| `P(r)` estándar | `prelude-9b` | `0.6` | `0.95` | — | `16384` | **sí** | **sí** | Fase 3 Nivel 1 (agente SQL + tools) |
+| `A(r)` razonamiento | `alia-40b` | `0.1` | — | `0.2` | `16384` | **sí** | **sí** | Fase 3 Nivel 2 (SQL compleja y respaldo) |
+| `A(nr)` post-SQL | `alia-40b` | `0.1` | — | — | `2048` | no | no | Fase 4 (JSON único: redacción + explicación + frases voz + visualizaciones), aclaración y resumen PDF |
+
+### Ejemplo · Fase 3: Agente SQL con streaming y herramientas (`P(r)` / `A(r)`)
+
+```python
 TOOLS = [
-  {"type": "function", "function": {
-    "name": "descriu_taula",
-    "description": "Retorna les columnes, tipus i etiquetes d'una taula del catàleg",
-    "parameters": {"type": "object", "properties": {"nom": {"type": "string"}}, "required": ["nom"]}}},
-  {"type": "function", "function": {
-    "name": "executa_sql",
-    "description": "Executa un SELECT de DuckDB i retorna les 20 primeres files",
-    "parameters": {"type": "object", "properties": {"sql": {"type": "string"}}, "required": ["sql"]}}},
+    {
+        "type": "function",
+        "function": {
+            "name": "executa_sql",
+            "description": "Valida i executa un SELECT de DuckDB i retorna les 20 primeres files + files_totals",
+            "parameters": {"type": "object", "properties": {"sql": {"type": "string"}}, "required": ["sql"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "descriu_taula",
+            "description": "Retorna el detall complet de columnes i cobertura d'una taula del catàleg",
+            "parameters": {"type": "object", "properties": {"nom": {"type": "string"}}, "required": ["nom"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "declarar_fora_cobertura",
+            "description": "Crida aquesta eina si l'any, municipi o indicador demanat no existeix a la cobertura de la BD",
+            "parameters": {
+                "type": "object",
+                "properties": {"motiu": {"type": "string", "description": "Explicació clara en català de què falta i què cobreix la BD"}},
+                "required": ["motiu"],
+            },
+        },
+    },
 ]
 
-resp = await client.chat.completions.create(
-    model="prelude-9b", messages=messages, tools=TOOLS,
-    temperature=0.6, top_p=0.95, max_tokens=16384,   # razonamiento activo (por defecto)
+# Llamada con stream=True (timeout=45s) y reconstrucción de tool_calls + finish_reason
+stream = await client.chat.completions.create(
+    model="prelude-9b",                   # o "alia-40b" en Nivel 2
+    messages=messages,
+    tools=TOOLS,
+    temperature=0.6, top_p=0.95,          # en alia-40b (r): temperature=0.1, frequency_penalty=0.2
+    max_tokens=16384,
+    stream=True,
+    timeout=45.0,
 )
-msg = resp.choices[0].message
-if resp.choices[0].finish_reason == "length" and not msg.content and not msg.tool_calls:
-    ...  # el razonamiento se ha comido los tokens: subir max_tokens o pasar a alia-40b
-if msg.tool_calls:
-    messages.append(msg.model_dump(exclude_none=True))
-    for tc in msg.tool_calls:
-        resultat = await executar_eina(tc.function.name, json.loads(tc.function.arguments))
-        messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(resultat, ensure_ascii=False)})
+# Acumular delta.content, delta.tool_calls (por index) y chunk.choices[0].finish_reason.
+# Si finish_reason == "length" y no hay content ni tool_calls -> escalar a A(r).
 ```
+
+### Ejemplo · Fase 4: Llamada única JSON post-SQL (`A(nr)`)
 
 ```python
-# redacción en modo rápido
-await client.chat.completions.create(
-    model="prelude-9b", messages=messages, temperature=0.6, top_p=0.95, max_tokens=8192,
+r = await client.chat.completions.create(
+    model="alia-40b",
+    messages=[
+        {"role": "system", "content": prompt_sintesi_visualitzacio},
+        {"role": "user", "content": json.dumps(payload_compacte, ensure_ascii=False)},
+    ],
+    temperature=0.1,
+    max_tokens=2048,
     extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    timeout=30.0,
 )
+sintesi = SintesiResposta.model_validate_json(_netejar_bloc_json(r.choices[0].message.content or ""))
 ```
 
-## Voz: whisper y matxa
+---
 
-Whisper acepta el WAV que enviamos sin convertirlo; el WebM de Chrome no aparece entre los formatos probados. Matxa devuelve MP3 si se pide y recomienda sintetizar frase a frase, como ya hace VIDA.
+## Voz: `whisper-large-v3-ca` y `matxa-tts-ca`
 
-### whisper-large-v3-ca · `POST /audio/transcriptions`
+### `whisper-large-v3-ca` · `POST /audio/transcriptions`
 
 | Campo | Valor |
 | --- | --- |
-| Formato de la petición | `multipart/form-data` |
+| Formato petición | `multipart/form-data` |
 | `model` | `whisper-large-v3-ca` |
 | `language` | `ca` |
-| `file` | el audio. Formatos que han funcionado: **WAV, MP3, OGG/Opus** |
-| Duración | hasta 10 min enteros; más largo o demasiado pesado → `400` |
-| Respuesta | JSON con `text` |
-| No usar | `response_format=verbose_json` (devuelve el texto vacío); el `json` por defecto funciona |
+| `file` | **WAV, MP3 o OGG/Opus** (WebM se convierte con `ffmpeg -i in.webm -ac 1 -c:a libopus -b:a 32k out.ogg`) |
+| Duración | hasta 10 min enteros; más largo o pesado → `400` |
+| No usar | `response_format="verbose_json"` (devuelve texto vacío); usar el `json` por defecto |
 
 ```python
-# adapters/outbound/aina/stt.py
 r = await client.audio.transcriptions.create(
-    model="whisper-large-v3-ca", language="ca",
+    model="whisper-large-v3-ca",
+    language="ca",
     file=("pregunta.wav", audio_bytes, "audio/wav"),
+    timeout=30.0,
 )
 text = r.text
 ```
 
-Si llega un WebM (respaldo), ffmpeg lo convierte antes a OGG/Opus mono: `ffmpeg -i in.webm -ac 1 -c:a libopus -b:a 32k out.ogg`.
-
-### matxa-tts-ca · `POST /audio/speech`
+### `matxa-tts-ca` · `POST /audio/speech`
 
 | Campo | Valor |
 | --- | --- |
-| Formato de la petición | JSON |
+| Formato petición | JSON |
 | `model` | `matxa-tts-ca` |
-| `input` | texto en catalán |
-| `voice` | **cadena** de `"0"` a `"7"` |
-| `response_format` | `wav` (por defecto, 22.050 Hz) o `mp3`. **VIDA pide `mp3`** |
-| `speed` | opcional: `1` normal, `1.5` más rápido |
-| Respuesta | audio binario, no JSON |
-| Límites | Solo catalán. Las fechas en letras («12 de desembre», no «12/12»). Textos largos: frase a frase |
+| `input` | texto en catalán normalizado (sin Markdown; fechas en letras: «12 de desembre», no «12/12») |
+| `voice` | **cadena** de `"0"` a `"7"` (`str(settings.tts_voice)`) |
+| `response_format` | `mp3` (por defecto devuelve `wav` a 22.050 Hz) |
+| `speed` | opcional (`1` normal, `1.5` más rápido) |
+| Concurrencia VIDA | frase a frase con `asyncio.Semaphore(2)` para proteger los **60 RPM / 20 concurrentes** |
 
 ```python
-# adapters/outbound/aina/tts.py
-r = await client.audio.speech.create(
-    model="matxa-tts-ca", input=frase_normalitzada,
-    voice=str(settings.tts_voice), response_format="mp3",
-)
-mp3 = r.content
+async with semaphore_tts:   # asyncio.Semaphore(2)
+    r = await client.audio.speech.create(
+        model="matxa-tts-ca",
+        input=frase_normalitzada,
+        voice=str(settings.tts_voice),
+        response_format="mp3",
+        timeout=30.0,
+    )
+    mp3_bytes = r.content
 ```
 
-## CatDecide · `POST /systemone`
+---
 
-CatDecide no clasifica texto libre: responde preguntas cerradas sobre un `state`. El triaje de VIDA es una pregunta `choice` con las 4 intenciones y una opción «no ho diu», y `decided: false` se trata como pregunta ambigua.
+## Errores HTTP y manejo operativo en VIDA
 
-- No funciona con el SDK de OpenAI (se llama con `httpx`) y no admite `temperature` ni `max_tokens`.
-- **Petición:** `model: "catdecide-1"`, `state` (texto o JSON) y `questions` (un objeto: cada clave es una pregunta con `type`, `instructions` y, si hace falta, `criteria`).
-- **Respuesta:** `answers` con una entrada por pregunta: `choice`, `confidence` (probabilidad) y `decided` (`true` = se puede actuar automáticamente).
-- **Buenas prácticas:** todas las preguntas sobre el mismo `state` en una sola llamada, descripciones claras e incluir siempre una opción «El text no ho diu».
-
-| `type` | `criteria` | `choice` devuelve | Umbral de ejemplo de la guía |
-| --- | --- | --- | --- |
-| `choice` | objeto `id: descripció`, 2 o más opciones | el id más probable | 98,6 % |
-| `noul` | ninguno | `"true"` o `"false"` | 96,0 % |
-| `score` | lista de niveles, de menos a más | índice del nivel (`"0"` = el primero) | 98,5 % (`within_one`) |
-
-### Triaje de VIDA
-
-```python
-# adapters/outbound/aina/decide.py
-payload = {
-  "model": "catdecide-1",
-  "state": pregunta,
-  "questions": {
-    "intencio": {
-      "type": "choice",
-      "instructions": "Què vol l'usuari amb aquesta pregunta sobre dades obertes de Catalunya?",
-      "criteria": {
-        "dades": "Demana una xifra, una llista, una comparació o una evolució de dades",
-        "informe": "Demana un informe o un document de la conversa",
-        "fora_abast": "Parla d'un tema que no té res a veure amb dades de Catalunya",
-        "ambigua": "Demana dades però falta el territori, el període o l'indicador",
-        "no_ho_diu": "El text no ho diu"
-      }
-    }
-  }
-}
-r = await http.post(f"{base_url}/systemone", json=payload,
-                    headers={"Authorization": f"Bearer {api_key}"}, timeout=30)
-ans = r.json()["answers"]["intencio"]   # {"choice": "dades", "confidence": 0.99, "decided": true}
-```
-
-| Resultado | Qué hace `RespondrePregunta` |
-| --- | --- |
-| `dades` y `decided: true` | Agente SQL |
-| `informe` y `decided: true` | `GenerarInforme` |
-| `fora_abast` y `decided: true` | `estat: fora_abast` (la UI añade 4 preguntas genéricas, D49) |
-| `ambigua`, `no_ho_diu` o `decided: false` | `estat: aclariment`; las opciones las redacta prelude-9b en modo rápido |
-
-Los comandos de la visualización guiada (fase 2) usan el mismo esquema: una pregunta `choice` con `seguent`, `anterior`, `ressaltar`, `canviar_grafic`, `repetir` y `no_ho_diu`.
-
-## Errores y límites
-
-La guía no publica límites de uso (rate limits), tamaño máximo de fichero en MB ni el formato JSON completo de los errores, así que los adaptadores tienen que reintentar y traducir los errores por código HTTP.
-
-| Error | Causa | Qué hace VIDA |
+| Error | Causa según la guía | Acción exacta en VIDA |
 | --- | --- | --- |
-| `401 Invalid API key` | Clave sin definir, o con comillas o espacios | `GET /salut` marca el modelo como `caigut`; se revisa el `.env` |
-| `404 model_not_found` | ID mal escrito, o `catdecide-1` llamado fuera de `/systemone` | Error de configuración: se corrige el ID |
-| `400` | Contexto superado (32.768 tokens; 8.192 en salamandra) o audio demasiado largo | Agente: recortar el historial y el catálogo del prompt. Audio: `AUDIO_MASSA_LLARG` |
-| `524` | Respuesta larga sin streaming | Activar `stream` o bajar `max_tokens` |
-| Respuesta vacía con `finish_reason: length` | El razonamiento ha gastado todos los tokens | Subir `max_tokens` una vez; si se repite, pasar a alia-40b |
-| Conexión cortada | Red o servidor | Reintento con `timeout` (`max_retries=3`); si se repite, avisar a la organización |
+| `401` | Clave inválida, mal definida o URL base equivocada | Revisar `AINA_API_KEY` y `AINA_BASE_URL` (`hackathon-api.applied-intelligence.bsc.es/v1`); `GET /salut` marca `caigut` |
+| `403` | ID de model incorrecto o no disponible | Verificar IDs exactos con `GET /v1/models` |
+| `400` | Contexto > 32.768 tokens (prompt + `max_tokens`) o audio demasiado largo | Agente: bajar `max_tokens` si el prompt crece y mantener historial en ≤ 3 turnos. Audio: `AUDIO_MASSA_LLARG` |
+| `408` | Petición sin streaming > ~2 min (y SDK reintenta solo) | `stream=True` obligatorio en `P(r)` y `A(r)` + timeout 45 s por llamada + `max_retries=1` |
+| `429` | Superados **60 req/min** o **20 concurrentes** por equipo | `Semaphore(2)` en TTS, backoff breve en reintentos, sin llamadas redundantes |
+| `finish_reason == "length"` vacío | El razonamiento consumió todos los tokens | Escalar a `A(r)` (o error controlado si ya está en `A(r)`) |
+| Bucle repetitivo en razonamiento | Pasa con algunos prompts | Mantener `frequency_penalty=0.2` en `A(r)`, vigilar timeout de 45 s |
 
-Los errores que no se recuperan llegan al usuario como `MODEL_NO_DISPONIBLE` o `TEMPS_ESGOTAT`, con el mensaje en catalán.
-
-## Qué cambia en VIDA
-
-La arquitectura no cambia. Sí cambian los parámetros, los timeouts y el formato del triaje que se habían supuesto. **Nada de esto está aplicado al zip**: se aplica en el repo con un commit `docs:` cuando lo decídais.
-
-| Supuesto en la documentación | Según la guía | Cambio | Dónde | Dueño |
-| --- | --- | --- | --- | --- |
-| Agente con temperatura 0,1 y redacción con 0,4 | Prelude: 0,6 y `top_p` 0,95 | Usar los perfiles de la guía (tabla de perfiles) | `docs/08`, `aina/llm.py` | Gerard |
-| Timeout de 20 s por llamada y 45 s por consulta | Con razonamiento hay hasta 16.384 tokens; sin streaming se corta a los \~2 min | Agente con `stream: true`. Los timeouts se fijan tras medir en P4-1 (propuesta: 120 s por llamada y 90 s de presupuesto por consulta) | `docs/08`, `docs/05` (`TEMPS_ESGOTAT`) | Gerard |
-| Razonamiento sin especificar | Activo por defecto; sin él Prelude no llama a las herramientas | Agente con razonamiento; redacción, explicación y aclaración sin él (`enable_thinking: false`) | `aina/llm.py` | Gerard |
-| catdecide devuelve una etiqueta | Preguntas `choice` sobre un `state`, con `confidence` y `decided` | Triaje como en la sección de CatDecide; `decided: false` = aclaración | `docs/08`, `aina/decide.py` | Gerard |
-| WebM de respaldo convertido a WAV | WAV, MP3 y OGG/Opus funcionan; WebM no aparece | Se mantiene WAV desde vad-web. El respaldo convierte a OGG/Opus | `aina/stt.py` | Enric |
-| `TTS_VOICE` como número | `voice` es una cadena `"0"`–`"7"`; por defecto devuelve WAV | `str(TTS_VOICE)` y `response_format: "mp3"` siempre | `aina/tts.py` | Enric |
-| — | Fechas en letras para matxa | El normalizador ya lo hace; añadir los formatos `dd/mm` y `dd/mm/aaaa` | `aina/normalitzador.py` | Enric |
-| Contexto sin límite | 32.768 tokens entre prompt y respuesta | Resumen del catálogo < 4.000 tokens; historial: últimas 3 preguntas | `docs/08`, `cataleg.py` | Aimé |
-| Rate limit solo nuestro | La guía no publica límites | Caché en memoria de las 6 preguntas estrella para la demo | `RespondrePregunta` | Aimé |
-| «Salamandra 7B no está en la API» (D12) | Está `salamandra-ta-7b`, pero solo traduce | Sin cambio; se anota en D12 | `docs/decisiones.md` | Aimé |
-| `reasoning_content` sin tratar | Llega aparte de `content` | No se enseña al usuario ni se guarda; solo va a los logs en modo depuración | `aina/llm.py` | Gerard |
-
-**En el plan:** P4-1 (Gerard, h 0–2) mide la latencia real de prelude-9b con razonamiento. Si una respuesta pasa de 20 s, las frases puente (P9-2) pasan de *Should* a imprescindibles y el agente arranca con alia-40b rápido para las preguntas estrella.
-
-**Fuente:** [Guía de modelos de AinaHack 2026](https://storage.cdn.eurecat.org/PDF/AinaHack/aina-hack-2026-guia-models.html) · [Documentación de la API de Helmcode](https://helmcode.com/es/docs/api)
+**Fuente oficial:** [`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html) · Plataforma BSC (`https://hackathon-api.applied-intelligence.bsc.es/v1`).

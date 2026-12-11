@@ -92,7 +92,7 @@ event: error          data: {"error": {"codi": "SQL_BLOQUEJADA", "missatge": "鈥
   "fonts": [Font],
   "aclariment": null,                  // {pregunta, opcions[]} si estat = aclariment
   "guio": null,                        // fase 2
-  "informe_id": null,                  // si la intenci贸n era "informe"
+  "informe_id": null,                  // siempre null en respuestas de consulta; los informes se crean manualmente en POST /informes (D59)
   "temps_ms": { "stt": 0, "llm": 0, "sql": 0, "grafic": 0, "tts": 0 },
   "creada": "2026-12-11T10:15:00Z"
 }
@@ -111,10 +111,10 @@ Siempre `{"error": {"codi", "missatge", "consulta_id?"}}`, con `missatge` en cat
 | `AUDIO_MASSA_LLARG` | 413 | M谩s de 30 s o 5 MB |
 | `NO_TROBAT` | 404 | Id inexistente o caducado |
 | `SQL_BLOQUEJADA` | SSE | La guarda rechaz贸 todas las propuestas del agente |
-| `FORA_ABAST` | SSE | catdecide: fuera de alcance (tambi茅n puede llegar como `estat: fora_abast` en `resultat`) |
-| `SENSE_DADES` | SSE | El agente agot贸 4 iteraciones |
+| `FORA_ABAST` | SSE | `catdecide-1` Fase 2A: fuera de la cobertura de la BD acotada (normalmente llega como `estat: fora_abast` en `resultat` con explicaci贸n de los datos disponibles) |
+| `SENSE_DADES` | SSE | El dato no existe en la BD (`fora_cobertura`), 0 filas tras verificaci贸n o 4 intentos agotados (normalmente llega como `estat: sense_dades` en `resultat` con motivo de cobertura) |
 | `MODEL_NO_DISPONIBLE` | SSE / 503 | Aina no responde y no hay respaldo |
-| `TEMPS_ESGOTAT` | SSE | Timeout global de 45 s |
+| `TEMPS_ESGOTAT` | SSE | Timeout global de 90 s (45 s por llamada LLM en streaming, D57) |
 | `LIMIT_PETICIONS` | 429 | slowapi |
 | `ERROR_INTERN` | 500 / SSE | Cualquier otro error |
 

@@ -10,29 +10,30 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 
 | Ruta | Dueño | Notas |
 | --- | --- | --- |
-| `main.py`, `settings.py`, `bootstrap.py` | Aimé | Rate limit (slowapi) incluido. `bootstrap.py` ya cablea todos los adaptadores desde P1 |
-| `domain/models.py`, `domain/errors.py`, `domain/fets.py` | Aimé | Modelos completos desde P1 |
-| `domain/visualitzacio.py`, `perfil.py`, `estadistica.py`, `mostreig.py` | Jose | Esqueletos creados por Aimé en P1 |
-| `domain/geo.py` | Aimé | Firma fijada en P1: `puntuar_mapa(perfil, resultat) -> ChartSpec \| None` |
-| `application/ports.py`, `canal_events.py`, `casos_us.py` | Aimé | Los 11 puertos completos desde P1. `casos_us.py`: lo que reciben los routers (casos de uso + puertos) |
-| `application/respondre_pregunta.py` | Aimé | Orquesta; llama a los pasos de abajo |
-| `application/passos/agent.py` | Gerard | Bucle del agente (tools, respaldo alia-40b) |
-| `application/passos/veu.py` | Enric | `transcriure()` y `parlar()` (eventos `audio`) |
-| `application/generar_informe.py` | Gerard | |
+| `main.py`, `settings.py`, `bootstrap.py` | Aimé | Rate limit (`slowapi`), URL oficial BSC (`AINA_BASE_URL`), `AINA_API_KEY` e inyección de `AsyncOpenAI` compartido en `AinaDecisio` (D57) |
+| `domain/models.py` (contrato), `domain/errors.py`, `domain/fets.py` | Aimé | Modelos del contrato OpenAPI intactos. **Cesión D60:** Gerard actualiza la sección de tipos internos de IA (`TriatgeConsulta`, `NivellSQL`, `SintesiResposta`, `PropostaVisualitzacio`…) |
+| `domain/visualitzacio.py` | **Gerard (D60)** | Validador estructural y ensamblador determinista de propuestas del agente → `ChartSpec` + alternativas (invoca `estadistica.py`, `mostreig.py` y `geo.py`; fallback a `taula`) |
+| `domain/estadistica.py`, `domain/mostreig.py` | Jose | Cálculos numéricos puros (bins Freedman–Diaconis, cuartiles, pirámide, LTTB, `top_n`). `domain/perfil.py` queda deprecado (D58) |
+| `domain/geo.py` | Aimé | Valida códigos Idescat y expone `construir_geo(resultat, camp_codi, camps_valor) -> Geo \| None` para el ensamblador de Gerard |
+| `application/ports.py`, `canal_events.py`, `casos_us.py` | Aimé | **Cesión D60:** Gerard adapta las firmas internas de `AgentLLMPort` y `DecisioPort` (y sus fakes) para el pipeline 2A/2B + escalado + síntesis visual; Aimé añade `cobertura()` y `esquema_complet()` en `CatalegPort` |
+| `application/respondre_pregunta.py` | Aimé / **Gerard (D60)** | Base implementada por Aimé; Gerard la adapta al pipeline definitivo (Fases 2A/2B, atajo follow-up vía `converses.resultat()`, paso de esquema + `fets` + muestra ≤ 20 filas a Fase 4, timeout 90 s, sin intención `informe`) |
+| `application/passos/agent.py` | Gerard | Agente SQL escalonado (`A(nr)` 1-shot → `P(r)` → `A(r)`), máx. 4 intentos, `GuardaSQL`, barrera 2 `fora_cobertura`, gestión de 0 filas (D56) |
+| `application/passos/veu.py` | Enric | `transcriure()` y `parlar()` (eventos `audio` con `asyncio.Semaphore(2)` para respetar 60 RPM / 20 concurrentes, D57) |
+| `application/generar_informe.py` | Gerard | Activado manualmente desde el frontend (D59) |
 | `application/exportar_dades.py`, `gestionar_converses.py`, `ingerir_dataset.py` | Aimé | |
 | `adapters/inbound/http/__init__.py` | Aimé | Registra todos los routers desde P1 |
-| `adapters/inbound/http/{salut,consultes,converses,export,fonts,errors,limit,dependencies}.py` | Aimé | `POST /consultes/{id}/comandes` vive en `consultes.py` (pásale el cambio a Aimé) |
+| `adapters/inbound/http/{salut,consultes,converses,export,fonts,errors,limit,dependencies}.py` | Aimé | `POST /consultes/{id}/comandes` vive en `consultes.py` |
 | `adapters/inbound/http/veu.py` | Enric | `POST /consultes/veu` |
 | `adapters/inbound/http/audio.py` | Enric | `/audio/*`, `/tts` |
 | `adapters/inbound/http/seguretat.py` | Enric | |
 | `adapters/inbound/http/informes.py` | Gerard | |
 | `adapters/inbound/cli/` | Aimé | |
-| `adapters/outbound/aina/client.py`, `llm.py`, `decide.py`, `prompts/` | Gerard | `client.py` es el cliente OpenAI compartido |
+| `adapters/outbound/aina/client.py`, `llm.py`, `decide.py`, `prompts/` | Gerard | `client.py` es el `AsyncOpenAI` compartido (también por `decide.py`, D57); `prompts/`: `sql_trivial.md`, `agent_sql.md`, `sintesi_visualitzacio.md`, `aclariment.md`, `resum_informe.md` |
 | `adapters/outbound/aina/stt.py`, `tts.py`, `normalitzador.py` | Enric | Importan `client.py`, no lo editan |
-| `adapters/outbound/duckdb/`, `export/`, `converses/` | Aimé | |
+| `adapters/outbound/duckdb/`, `export/`, `converses/` | Aimé | `cataleg.py` expone `cobertura()` y `esquema_complet()` leyendo el bloque `cobertura` de `data/catalog/*.yaml` |
 | `adapters/outbound/sqlguard/`, `fitxers/` | Enric | |
 | `adapters/outbound/informe/` | Gerard | |
-| `adapters/outbound/fakes/<puerto>.py` | El dueño del puerto | Los crea Aimé en P1; después cada uno mantiene el suyo |
+| `adapters/outbound/fakes/<puerto>.py` | El dueño del puerto | Gerard mantiene `fakes/llm.py` y `fakes/decide.py` alineados con las nuevas firmas |
 | `pyproject.toml`, `uv.lock` | Aimé | Todas las dependencias se instalan en P1 |
 
 ### Frontend (`apps/web/`)
@@ -94,18 +95,19 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A3 | 2–3 | P1-4 `canal_events`, `POST /consultes`, SSE, `GET /consultes/{id}`, errores | `p01-api/sse` | `canal_events.py`, `http/{consultes,errors}.py` | — | `curl` muestra `events_veu.sse` en orden |
 | — | 3 | **Integración `i1`** (`fase/i1-esqueleto` → `main`; abre `fase/i2-text`) | — | — | — | Demo de 1 min |
 | A4 | 3–5 | P3-1 Ingesta con Polars + `dim_territori` + vistas `v_*` + catálogo YAML | `p03-datos/ingesta` | `data/`, `cli/`, `ingerir_dataset.py` | — | `make ingest` crea `vida.duckdb` |
-| A5 | 5–6 | P3-3 `ConsultaDadesPort` + `CatalegPort` + `/fonts` | `p03-datos/cataleg-consulta` | `outbound/duckdb/`, `http/fonts.py` | — | Un SELECT devuelve un `Resultat` |
-| A6 | 6–8 | P5-1 `RespondrePregunta` por texto | `p05-orquestacio/respondre-text` | `respondre_pregunta.py` | Agente (Gerard): fake de `passos/agent.py` | Evento `resultat` real |
-| A7 | 8–9 | P5-2/3 `fets`, Parquet del resultado, guardado SQLite | `p05-orquestacio/fets-converses` | `domain/fets.py`, `outbound/converses/` | `FitxersPort` (Enric) o su fake | Respuesta guardada |
-| — | 9 | **Integración `i2`** (abre `fase/i3-veu-informe`) | — | — | — | Texto de punta a punta, 4/6 preguntas |
+| A5 | 5–6 | P3-3 `ConsultaDadesPort` + `CatalegPort` (`cobertura()`, `esquema_complet()`) + bloque `cobertura` en `data/catalog/*.yaml` + `/fonts` | `p03-datos/cataleg-consulta` | `data/catalog/*.yaml`, `outbound/duckdb/`, `fakes/cataleg.py`, `http/fonts.py` | — | `cobertura()` resume temas/años y `esquema_complet()` cabe en ≤ 4k tokens |
+| A5b | 6 | **Soporte D57 para Gerard:** `settings.py` (`AINA_BASE_URL` oficial BSC + `AINA_API_KEY` con alias `HELMCODE_API_KEY`) y `bootstrap.py` (inyectar `AsyncOpenAI` compartido a `AinaDecisio`) | `p01-api/bsc-config` | `settings.py`, `bootstrap.py`, `apps/api/.env.example` | — | `AinaDecisio` recibe el cliente OpenAI y apunta a `hackathon-api.applied-intelligence.bsc.es/v1` |
+| A6 | 6–8 | P5-1 `RespondrePregunta` base (texto) | `p05-orquestacio/respondre-text` | `respondre_pregunta.py` | Agente (Gerard): fake de `passos/agent.py` | Evento `resultat` base (Gerard lo adapta en G6 al pipeline 2A/2B) |
+| A7 | 8–9 | P5-2/3 `fets`, Parquet del resultado (`converses.resultat()`), guardado SQLite | `p05-orquestacio/fets-converses` | `domain/fets.py`, `outbound/converses/` | `FitxersPort` (Enric) o su fake | Respuesta y `Resultat` Parquet guardados y recuperables para follow-up |
+| — | 9 | **Integración `i2`** (abre `fase/i3-veu-informe`) | — | — | — | Texto de punta a punta con pipeline 2A/2B + cobertura BD |
 | A8 | 9–11 | P12-1 Excel de una respuesta (tabla con nombre + gráfico nativo) | `p12-sortides/xlsx` | `outbound/export/xlsx.py`, `exportar_dades.py`, `http/export.py` | — | Se abre en Excel |
 | A9 | 11–12 | P12-3 `DownloadMenu` (solo xlsx) | `p12-sortides/menu` | `export/DownloadMenu.tsx`, `textos/export.ts` | — | Descarga desde la card |
-| A10 | 12–13 | P11-1 `geo.py`: códigos, `geo.capes`, puntuación del mapa | `p11-mapes/geo` | `domain/geo.py` | — | Spec de mapa válido con datos reales |
+| A10 | 12–13 | P11-1 `geo.py`: `construir_geo()` con códigos Idescat y `geo.capes` (llamado desde `visualitzacio.py` de Gerard) | `p11-mapes/geo` | `domain/geo.py` | — | Construye `Geo` válido para comarcas/municipios con 1 o 2 capas |
 | A11 | 13–16 | P11-2 `MapaCatalunya`: coropleta y extrusión | `p11-mapes/coropleta` | `answer/map/`, `public/geo/`, `textos/mapa.ts` | — | Pinta comarcas y municipios |
-| — | 14 | **Integración `i3`** (abre `fase/i4-visual`) | — | — | — | Voz e informe PDF |
+| — | 14 | **Integración `i3`** (abre `fase/i4-visual`) | — | — | — | Voz e informe PDF manual |
 | — | 16–18 | Descanso | — | — | — | Enric vigila `main` |
-| — | 18 | **Integración `i4`** (abre `fase/i5-mvp`) | — | — | — | Orbe, gráficos y mapa |
-| A12 | 18–22 | Ensayo de la demo con las 6 preguntas, caché de las preguntas estrella, plan B con fakes, prueba sin wifi, guion del pitch | `p15-demo/pitch` | `respondre_pregunta.py`, `README.md` | — | 6/6 tres veces seguidas |
+| — | 18 | **Integración `i4`** (abre `fase/i5-mvp`) | — | — | — | Orbe, gráficos ensamblados y mapa |
+| A12 | 18–22 | Ensayo general de la demo (preguntas libres, follow-ups, `fora_abast`, `sense_dades`), plan B con fakes, prueba sin wifi, guion del pitch (**sin caché hardcodeada**, D56) | `p15-demo/pitch` | `README.md`, guion | — | Batería general + controles de cobertura funcionando por texto y voz |
 | — | 22 (8:00) | **Integración `i5` · `v1.0-mvp`** (abre `fase/i6-extres`) | — | — | — | MVP en `main` |
 | A13 | Extra | P13 Historial: `/converses` + `HistoryDrawer` | `p13-historial/…` | `http/converses.py`, `gestionar_converses.py`, `history/`, `queries/converses.ts` | — | Buscar y reabrir una conversación |
 | A14 | Extra | Power BI: `dades.csv`, `.pbids`, `PowerBiMenu`; Excel de la conversación; Parquet | `p12-sortides/powerbi` | `outbound/export/`, `http/export.py`, `export/PowerBiMenu.tsx` | — | Power BI conecta por URL |
@@ -121,32 +123,34 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | J4 | 3–5 | P6-1/2 `RespostaCard`, Markdown, `DataTable`, `QueryExplainer`, `FontBadge` | `p06-resposta/card` | `chat/`, `answer/` | — | Pinta `resposta_barres.json` |
 | J5 | 5–7 | P6-3 `VizRenderer` + `chartFactory` de `barres`, `linia`, `kpi`, `taula` | `p06-resposta/grafics-base` | `answer/chartFactory/` | — | 4 tipos pintados |
 | J6 | 7–8 | P6-4 `TextComposer` + estados especiales con 4 preguntas genéricas (D49) | `p06-resposta/composer` | `composer/`, `chat/`, `textos/suggeriments.ts` | — | Pregunta por texto contra el mock |
-| J7 | 8–9 | P7-1 `perfil.py` | `p07-viz/perfil` | `domain/perfil.py` | — | Perfil de las 6 preguntas |
-| J8 | 9–12 | P7-2/3 Reglas de `barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma` + alternativas + `estadistica.py` + `mostreig.py` | `p07-viz/regles` | `domain/{visualitzacio,estadistica,mostreig}.py` | — | Fixtures válidos de esos tipos |
-| J9 | 12–13 | P7-4 `chartFactory` de `piramide` e `histograma` | `p07-viz/chartfactory-mvp` | `answer/chartFactory/` | — | Pintados con datos reales |
-| J10 | 13–14 | P7-5 `VizSwitcher` (principal ↔ alternativas, `motiu`) | `p07-viz/switcher` | `answer/VizSwitcher.tsx` | — | Cambia de gráfico |
-| J11 | 14–15 | Transición del orbe a la izquierda con Motion (estado `transicio_al_xat`) | `p02-web/transicio` | `app/Layout*.tsx`, `state/orbMachine.ts` | `OrbScene` (Enric) o el orbe provisional | < 600 ms sin saltos |
-| J12 | Extra (desde h 15) | P16 Deformación táctil gaussiana (D46) | `p16-orbe-tactil/deformacio` | `orb/useOrbTouch.ts`, `orb/shaders/deformacio.glsl` | `OrbScene` (Enric) | Se hunde donde tocas y rebota |
+| J7 | 8–10 | P7-1 `estadistica.py` (bins Freedman–Diaconis, cuartiles boxplot, pirámide con `homes` en negativo) + `mostreig.py` (LTTB y `top_n` + «Altres») *(liberado de `perfil.py` y reglas de puntuación por D58/D60)* | `p07-viz/estadistica-mostreig` | `domain/{estadistica,mostreig}.py` | — | Funciones puras listas para ser invocadas por `visualitzacio.py` (Gerard) |
+| J8 | 10–12 | P7-2 `chartFactory` de `piramide` e `histograma` + ajuste de `barres`/`linia`/`kpi`/`taula` con fixtures reales | `p07-viz/chartfactory-mvp` | `answer/chartFactory/` | — | Todos los tipos MVP pintados sin errores |
+| J9 | 12–13 | P7-3 `VizSwitcher` (principal ↔ alternativas devueltas por el agente, mostrando `motiu` en tooltip) | `p07-viz/switcher` | `answer/VizSwitcher.tsx` | — | Cambia de gráfico coherente |
+| J10 | 13–15 | Transición del orbe a la izquierda con Motion (estado `transicio_al_xat`) | `p02-web/transicio` | `app/Layout*.tsx`, `state/orbMachine.ts` | `OrbScene` (Enric) o el orbe provisional | < 600 ms sin saltos |
+| J11 | Extra (desde h 15) | P16 Deformación táctil gaussiana (D46) | `p16-orbe-tactil/deformacio` | `orb/useOrbTouch.ts`, `orb/shaders/deformacio.glsl` | `OrbScene` (Enric) | Se hunde donde tocas y rebota |
 | — | 19–21 | Descanso | — | — | — | — |
-| J13 | Extra | Los 9 tipos de gráfico restantes (regla + plantilla, uno por rama) | `p07-viz/<tipus>` | `domain/visualitzacio.py`, `answer/chartFactory/<tipus>.ts` | — | Un fixture por tipo |
-| J14 | Extra | PNG/SVG del gráfico | `p07-viz/export-imatge` | `answer/VizSwitcher.tsx` | — | Descarga la imagen |
+| J12 | Extra | Los 9 tipos de gráfico restantes en frontend (`chartFactory/<tipus>.ts`, uno por rama) | `p07-viz/<tipus>` | `answer/chartFactory/<tipus>.ts` | — | Un fixture por tipo |
+| J13 | Extra | PNG/SVG del gráfico | `p07-viz/export-imatge` | `answer/VizSwitcher.tsx` | — | Descarga la imagen |
 
-## 6. Gerard · IA e informe PDF
+## 6. Gerard · Pipeline agéntico completo (D56–D60) e informe PDF manual
+
+> **Carga asumida por Gerard (D60):** implementa de punta a punta el nuevo pipeline de modelos (router 2A/2B, agente SQL escalonado con doble barrera de cobertura, síntesis/selección visual JSON en Fase 4, validador/ensamblador `domain/visualitzacio.py` y adaptación de `respondre_pregunta.py` + tipos/puertos internos), además del informe PDF manual desde la card. Especificación exacta en [`docs/08-ia-y-agente.md`](08-ia-y-agente.md) y [`docs/13-referencia-api-aina.md`](13-referencia-api-aina.md).
 
 | # | Horas | Tarea | Rama | Ficheros | Necesita (mientras tanto) | Hecho cuando |
 | --- | --- | --- | --- | --- | --- | --- |
-| G1 | 0–2 | P4-1 Probar los 6 modelos (`apps/api/scratch/`, ignorado por git) + `aina/client.py` | `p04-ia/client` | `aina/client.py` | Clave de Aina (si no hay: prompts) | Latencias medidas (ver `docs/13`) |
-| G2 | 2–3 | P4-2 `decide.py`: triaje con una pregunta `choice` | `p04-ia/catdecide` | `aina/decide.py` | — | Clasifica las 4 intenciones |
+| G1 | 0–1.5 | P4-1 Probar los 5 modelos en `hackathon-api.applied-intelligence.bsc.es/v1` (`apps/api/scratch/`, ignorado por git) + `aina/client.py` (`timeout=45`, `max_retries=1`) | `p04-ia/client` | `aina/client.py` | `AINA_API_KEY` | Latencias y streaming verificados en los 5 modelos (ver `docs/13`) |
+| G2 | 1.5–2.5 | P4-2 Contratos internos del nuevo pipeline: nuevos tipos en `domain/models.py` (`Intencio` sin `informe`, `NivellSQL`, `TriatgeConsulta`, `RespostaSqlDirecta`, `PropostaVisualitzacio`, `SintesiResposta`, `ResultatAgent`), firmas en `ports.py` y actualización de `fakes/{llm,decide}.py` | `p04-ia/contratos-internos` | `domain/models.py` (sección internos), `application/ports.py`, `fakes/{llm,decide}.py` | Aviso a Aimé (D60) | `make check` y `make fakes` en verde sin tocar `openapi.yaml` |
+| G3 | 2.5–4 | P4-3 `decide.py`: `catdecide-1` vía `POST /chat/completions` (`AsyncOpenAI`). **Fase 2A** (`triar`: `intencio` + `nomes_explicacio_previa` con `cobertura()` en `state`, `confidence >= 0.80` en `dades`, `decided=true` estricto en follow-up, fail-open) y **Fase 2B** (`puntuar_complexitat`: `score` 0/1/2 sobre tablas/vistas, fail-open a `estandard`) | `p04-ia/catdecide-2a-2b` | `aina/decide.py` | A5b (`bootstrap.py`) y `cobertura()` de A5 (o texto mock temporal) | Clasifica correctamente `dades`, `fora_abast`, `ambigua`, atajo follow-up y niveles `0/1/2` |
 | — | 3 | **Integración `i1`** | — | — | — | — |
-| G3 | 3–7 | P4-3 Agente: `llm.py` + `passos/agent.py` (tools, streaming, respaldo alia-40b) + `agent_sql.md` | `p04-ia/agente-sql` | `aina/llm.py`, `application/passos/agent.py`, `aina/prompts/` | DuckDB (Aimé) o su fake hasta h 6 | 4 de 6 preguntas |
-| G4 | 7–9 | P4-4 Redacción, explicación (LLM + plantilla) y aclaración | `p04-ia/redaccio` | `aina/llm.py`, `aina/prompts/` | — | Texto en catalán solo a partir de `fets` |
+| G4 | 4–6.5 | P4-4 Agente SQL escalonado + Barrera 2 de BD acotada: `prompts/sql_trivial.md`, `prompts/agent_sql.md`, `aina/llm.py` (`A(nr)` 1-shot + `P(r)`/`A(r)` con `stream=True`, reconstrucción de `tool_calls`, control de `finish_reason=="length"` y timeout 45 s) y `application/passos/agent.py` (escalado `A(nr)→P(r)→A(r)`, máx. 4 intentos, `GuardaSQL`, tool `declarar_fora_cobertura`, gestión de 0 filas con máx. 1 verificación) | `p04-ia/agent-sql-escalonat` | `aina/llm.py`, `application/passos/agent.py`, `aina/prompts/{sql_trivial,agent_sql}.md` | DuckDB (Aimé) y `GuardaSQL` (Enric) o sus fakes | Resuelve consultas triviales/estándar/complejas, escala en fallo y detecta `fora_cobertura` y 0 filas |
+| G5 | 6.5–8 | P4-5 Fase 4 post-SQL + validador/ensamblador visual: `prompts/sintesi_visualitzacio.md`, `prompts/aclariment.md`, `llm.sintetitzar_resposta()` (1 llamada JSON `A(nr)` con esquema + `fets` + muestra ≤ 20 filas, 1 reintento + fallback determinista) y `domain/visualitzacio.py` (valida columnas/compatibilidad, llama a `estadistica.py`/`mostreig.py`/`geo.py`, fallback seguro a `taula`) | `p04-ia/sintesi-visualitzacio` | `aina/llm.py`, `aina/prompts/{sintesi_visualitzacio,aclariment}.md`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) — hasta entonces usa sus esqueletos + fallback `taula` | Devuelve JSON válido con visualizaciones coherentes y `ChartSpec`s validados; degrada a `taula` si falla |
+| G6 | 8–9.5 | P4-6 Adaptar `RespondrePregunta` al pipeline definitivo: cablear Fases 2A → 2B → 3 → 4 → 5, atajo de follow-up recuperando el `Resultat` previo vía `converses.resultat()`, envío de `frases_veu` (y mensajes cortos de estados especiales) al TTS en paralelo, presupuesto global de 90 s, sin intención `informe` | `p04-ia/orquestacio-pipeline` | `application/respondre_pregunta.py` | Coordinación con Aimé (D60) | Flujo completo por texto y follow-up pasando `make check` y entregando SSE `resultat` |
 | — | 9 | **Integración `i2`** | — | — | — | — |
-| G5 | 9–12 | P14-1 `GenerarInforme` + PDF (Jinja2, WeasyPrint, matplotlib) + `resum_informe.md` | `p14-informe/pdf` | `generar_informe.py`, `outbound/informe/`, `aina/prompts/` | Parquet de resultados (Aimé) o fixture | PDF con gráfico, hechos y resumen |
-| G6 | 12–14 | P14-2/3 `/informes` + `InformeDialog` con sondeo | `p14-informe/endpoints-dialog` | `http/informes.py`, `export/InformeDialog.tsx`, `slices/informe.ts`, `queries/informes.ts`, `textos/informe.ts` | — | Descarga el PDF desde la card |
+| G7 | 9.5–12.5 | P14-1 `GenerarInforme` + PDF manual (Jinja2, WeasyPrint, matplotlib) + `resum_informe.md` (`alia-40b` rápido) | `p14-informe/pdf` | `generar_informe.py`, `outbound/informe/`, `aina/prompts/resum_informe.md` | Parquet de resultados (Aimé) o fixture | PDF con gráfico, hechos y resumen |
+| G8 | 12.5–14 | P14-2/3 `/informes` + `InformeDialog` con sondeo (disparo manual desde la card, D59) | `p14-informe/endpoints-dialog` | `http/informes.py`, `export/InformeDialog.tsx`, `slices/informe.ts`, `queries/informes.ts`, `textos/informe.ts` | — | Descarga el PDF desde la card |
 | — | 14 | **Integración `i3`** | — | — | — | — |
-| G7 | 14–19 | P4-5 Afinar prompts y vistas `v_*` hasta 6 de 6 (vistas: pídeselas a Aimé) | `p04-ia/afinar` | `aina/prompts/`, `passos/agent.py` | — | 6/6 tres veces seguidas |
+| G9 | 14–19 | P4-7 Afinado integral y batería general: probar preguntas libres variadas, follow-ups con/sin nueva SQL, casos `fora_abast` (Barrera 1) y `fora_cobertura`/0 filas (Barrera 2), umbrales de `catdecide-1`, tiempos reales y calidad de selección visual | `p04-ia/afinar` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) integrados | Batería general + controles de cobertura + follow-ups consistentes 3 veces seguidas sin hardcodeos |
 | — | 19–21 | Descanso | — | — | — | — |
-| G8 | Extra | Pedir el informe por voz («Fes-me un informe») | `p14-informe/veu` | `aina/decide.py`, `generar_informe.py` | Paso en `respondre_pregunta.py` (petición a Aimé) | Genera el PDF por voz |
 
 ## 7. Enric · seguridad, voz completa y escena del orbe
 
@@ -156,7 +160,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | E2 | 2–3 | P8-3 `FitxersPort` + registro de bloqueadas (en memoria) | `p08-seguretat/fitxers` | `outbound/fitxers/`, `sqlguard/bloquejades.py` | — | Guarda y sirve un fichero |
 | — | 3 | **Integración `i1`** | — | — | — | — |
 | E3 | 3–5 | P9-1 `stt.py` + `POST /consultes/veu` + `transcriure()` | `p09-veu/stt` | `aina/stt.py`, `http/veu.py`, `passos/veu.py` | `aina/client.py` (Gerard, h 2) | Transcribe un WAV |
-| E4 | 5–7 | P9-2 Normalizador + `tts.py` por frases + `parlar()` (eventos `audio`) + `GET /audio/{id}` | `p09-veu/tts-frases` | `aina/{tts,normalitzador}.py`, `passos/veu.py`, `http/audio.py` | — | Primera frase en < 4 s |
+| E4 | 5–7 | P9-2 Normalizador (sin Markdown, fechas `dd/mm` y `dd/mm/aaaa`, números, `%`) + `tts.py` (`voice=str(...)`, `mp3`) + `parlar()` frase a frase con **`asyncio.Semaphore(2)`** (protege 60 RPM / 20 concurrentes, D57) + `GET /audio/{id}` | `p09-veu/tts-frases` | `aina/{tts,normalitzador}.py`, `passos/veu.py`, `http/audio.py` | — | Primera frase en < 4 s sin provocar `429` |
 | E5 | 7–8 | P9-3 `useRecorder` con vad-web → WAV + `preguntarPerVeu()` | `p09-veu/gravacio` | `voice/useRecorder.ts`, `slices/veu.ts` | — | Corta a 1,2 s de silencio |
 | E6 | 8–10 | P9-4 `AudioQueue` + `AnalyserNode` → `nivellAudio` + voz on/off | `p09-veu/cua-audio` | `voice/AudioQueue.ts`, `slices/veu.ts`, `textos/veu.ts` | — | Suena en orden |
 | — | 9 | **Integración `i2`** | — | — | — | — |

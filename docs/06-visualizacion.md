@@ -1,32 +1,67 @@
-# 06 · Visualización: motor, catálogo y mapas
+# 06 · Visualización: selección por agente, validación y mapas
 
-## Flujo
+> **Actualizado por D58 y D60:** el motor determinista de puntuación (`perfil.py`) se sustituye por **selección dirigida por el agente post-SQL (`alia-40b` rápido)** + **validación y ensamblado determinista en Python** (`visualitzacio.py`, `estadistica.py`, `mostreig.py`, `geo.py`). El contrato `ChartSpec` enviado al frontend no cambia.
+
+## Flujo (D58)
 
 ```mermaid
 flowchart LR
-    R["Resultat<br/>(DuckDB)"] --> P["perfil.py<br/>tipos · cardinalidad · códigos geo · serie temporal"]
-    P --> S["visualitzacio.py<br/>puntúa los 16 tipos"]
-    S --> E["estadistica.py / mostreig.py<br/>bins · cuartiles · LTTB · top_n"]
-    E --> C["ChartSpec principal<br/>+ top 3 alternativas"]
-    C --> F["Frontend: chartFactory (ECharts)<br/>o MapaCatalunya (MapLibre)"]
+    R["Resultat\n(DuckDB)"] --> PREP["Python: esquema + fets\n+ mostra (<= 20 files)"]
+    PREP --> LLM["alia-40b (nr) · JSON únic\nProposa principal + 0-3 alternatives\n(tipus, codificacio, opcions, motiu)"]
+    LLM --> VAL["visualitzacio.py (Gerard)\nValida columnes i compatibilitat"]
+    VAL --> CALC["estadistica.py · mostreig.py · geo.py\nbins · quartils · piràmide · LTTB · geo.capes"]
+    CALC --> C["ChartSpec principal\n+ 0-3 alternatives vàlides\n(fallback segur: taula)"]
+    C --> F["Frontend: chartFactory (ECharts)\no MapaCatalunya (MapLibre)"]
 ```
 
-- El LLM **no** elige el gráfico (D14). Las reglas son deterministas y están en `domain/visualitzacio.py`.
-- `tipus_preferit` en la petición suma +0,3 al tipo pedido, si es compatible con el perfil.
-- Cada spec trae sus propias `dades` (máximo 2.000 filas) ya preparadas para ese tipo, aunque eso las haga distintas de `taula`.
-- `puntuacio` (0–1) y `motiu` (en catalán) explican la elección; el frontend enseña `motiu` en un tooltip del `VizSwitcher`.
+- **El agente decide qué visualizaciones son coherentes (D58):** a partir de la pregunta del usuario, la SQL, el esquema de columnas devueltas, los `fets` y una muestra acotada (≤ 20 filas), `alia-40b` rápido (`enable_thinking=False`) elige el gráfico `principal` y de `0` a `3` `alternatives` coherentes del catálogo de 16 tipos, con su `codificacio`, `opcions`, `titol` y `motiu` (en catalán, mostrado en el tooltip del `VizSwitcher`).
+- **Python valida y calcula todos los números exactos (D26, D27, D58):** el LLM **nunca** calcula bins, cuartiles, muestreo LTTB ni valores de `geo.capes`, ni recibe la tabla completa. `visualitzacio.py` valida que cada columna propuesta exista y sea compatible con el `tipus`, delega los cálculos numéricos/geo a `estadistica.py`, `mostreig.py` y `geo.py`, y construye los `ChartSpec` finales.
+- **`tipus_preferit`:** si el usuario seleccionó un tipo en la UI (`NovaConsulta.tipus_preferit`), se pasa en el prompt al agente para priorizarlo como `principal` siempre que sea coherente con las columnas devueltas.
+- **Cada spec trae sus propias `dades` (máximo 2.000 filas)** ya preparadas para ese tipo, aunque eso las haga distintas de `taula`.
+- **Fallback determinista:** cualquier propuesta con columnas inexistentes o incompatibles se descarta en la validación; si ninguna propuesta sobrevive (o el JSON del agente falla tras 1 reintento), `visualitzacio.py` devuelve `taula` como `principal` (garantizando que el frontend nunca se rompa).
 
-## Perfil del resultado
+## Esquema de propuesta del agente (`PropostaVisualitzacio`)
 
-| Rasgo | Cómo se detecta |
+La llamada JSON de Fase 4 (`sintesi_visualitzacio.md`, detalle en [08-ia-y-agente.md](08-ia-y-agente.md)) devuelve `visualitzacions`: lista ordenada de 1 a 4 elementos (el primero es `principal`, el resto `alternatives`), cada uno con:
+
+```jsonc
+{
+  "tipus": "barres",                         // uno de los 16 tipos del catálogo
+  "titol": "Municipis més poblats...",       // en catalán
+  "subtitol": "Any 2025 · habitants",        // opcional
+  "puntuacio": 0.92,                         // confianza/adecuación [0, 1]
+  "motiu": "Compara una mesura entre 10 municipis.",
+  "codificacio": {
+    "x": "municipi",                         // nombre exacto de columna en Resultat (o null)
+    "y": ["poblacio"],                       // nombres exactos de columnas numéricas
+    "serie": null,                           // opcional
+    "mida": null,                            // solo bombolla
+    "jerarquia": []                          // solo treemap / dendrograma
+  },
+  "opcions": {
+    "orientacio": "horitzontal",             // vertical | horitzontal
+    "apilat": false,
+    "ordre": "desc",                         // asc | desc | null
+    "mode_mapa": null                        // coropleta | extrusio | calor | comparativa (solo mapa)
+  }
+}
+```
+
+### Reglas de validación y ensamblado en `visualitzacio.py` (sin puntuación heurística)
+
+Antes de construir cada `ChartSpec`, `visualitzacio.py` aplica únicamente **comprobaciones estructurales de integridad**:
+
+| Comprobación | Si falla |
 | --- | --- |
-| Categórica | `text` con cardinalidad ≤ 50 |
-| Medida | `enter`, `decimal`, `percentatge` |
-| Temporal | `data`, `any`, o columna llamada `any`/`data`/`mes`/`periode` |
-| Territorial | `codi_geo`, o columna `codi_comarca`/`codi_municipi` con valores que existen en la tabla de códigos Idescat |
-| Jerárquica | 2–3 categóricas anidadas (cada valor hijo tiene un solo padre) |
-| Sexo + edad | columnas `sexe` (2 valores) + `edat`/`grup_edat` |
-| Una fila, una medida | KPI |
+| Todos los nombres en `codificacio` (`x`, `y[]`, `serie`, `mida`, `jerarquia[]`) existen en `Resultat.columnes` | Se descarta la propuesta |
+| Columnas en `y[]` (y `mida`) son numéricas (`enter`, `decimal`, `percentatge`) | Se descarta la propuesta |
+| `mapa`: existe columna `codi_comarca` o `codi_municipi` con al menos 1 código válido en `dim_territori` y 1–2 medidas en `y[]`; `comparativa` solo si `len(y) == 2` | Se descarta la propuesta (si `comparativa` con 1 capa, baja a `coropleta`) |
+| `piramide`: existen columnas de sexo (2 valores), grupo de edad y medida; `estadistica.py` calcula `homes` en negativo | Se descarta la propuesta |
+| `histograma`: medida continua con ≥ 30 valores; `estadistica.py` calcula bins (Freedman–Diaconis, 5–30 bins) | Se descarta la propuesta |
+| `caixa`: categórica + medida con ≥ 5 valores por grupo; `estadistica.py` calcula `min, q1, mediana, q3, max` | Se descarta la propuesta |
+| `kpi`: `len(Resultat.files) == 1` y 1–3 medidas | Se descarta la propuesta |
+| Filas > 2.000 (series temporales o categorías excesivas) | `mostreig.py` aplica LTTB o `top_n` + «Altres» y rellena `spec.mostreig` |
+| Ninguna propuesta supera la validación | Fallback determinista a `ChartSpec(tipus="taula")` |
 
 ## Catálogo de 16 tipos
 
@@ -53,19 +88,7 @@ Cada fila dice qué espera el `ChartSpec` y cuándo puntúa alto. "Columnas de `
 
 **Lo que sí hace el cliente** con esos datos (presentación, no cálculo): construir el árbol a partir de filas planas (treemap, dendrograma), calcular anchuras proporcionales en marimekko, porcentajes de etiqueta en el `pastis`, voltear el signo de `homes` para la etiqueta de la pirámide.
 
-### Puntuación (resumen de `visualitzacio.py`)
-
-```
-puntuacio = encaje_base(tipus, perfil)      # 0 si no es compatible; 0.5–0.9 según la regla
-          + 0.1 si cardinalidad en el rango ideal del tipo
-          + 0.3 si tipus == tipus_preferit
-          - 0.2 si hay que reducir (mostreig) para este tipo
-          → se recorta a [0, 1]; principal = máximo; alternatives = siguientes 3 con puntuacio ≥ 0.4
-```
-
-`taula` siempre es compatible, con 0,3. Nunca es la principal si hay otra ≥ 0,4.
-
-### Reducción
+### Reducción (`mostreig.py`)
 
 | Caso | Método | `mostreig` |
 | --- | --- | --- |

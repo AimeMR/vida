@@ -7,7 +7,7 @@ Le preguntas por voz o por texto y responde con voz, texto, un gráfico (con alt
 ## Arranque
 
 ```bash
-cp apps/api/.env.example apps/api/.env          # añade HELMCODE_API_KEY
+cp apps/api/.env.example apps/api/.env          # añade AINA_API_KEY
 cp apps/web/.env.example apps/web/.env.local
 make setup
 make ingest      # datos abiertos → DuckDB
