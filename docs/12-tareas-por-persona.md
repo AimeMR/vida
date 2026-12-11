@@ -4,9 +4,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 
 **Corte del MVP: 8:00 del 12 de diciembre (D51).** Las horas son relativas al inicio (h 0). Si el hackathon empieza a las 10:00, **las 8:00 son la h 22**. Si empieza a otra hora, se desplaza todo igual.
 
-## 0. Estado y replanificación (11 dic, 22:30 · h 12,5)
+## 0. Estado y replanificación (11 dic, 22:45 · h 12,75)
 
-> Foto del momento en `fase/i2-text` tras los PR #22–#29. `make check` en verde: contrato, ruff, formato, mypy, tsc y eslint. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **9,5 h** hasta el corte (h 22).
+> Foto del momento en `fase/i2-text` tras los PR #22–#31. `make check` en verde: contrato, ruff, formato, mypy, tsc y eslint. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **9,5 h** hasta el corte (h 22).
 
 ### Qué funciona hoy
 
@@ -18,11 +18,11 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Mapas de Cataluña y de España (CCAA, provincias, comarcas y municipios, Canarias aproximadas), modos interactivos, relieve 3D, calor y comparativa, y `geo.py` | ✅ (PR #24 y #29) |
 | Guarda SQL, guarda de la pregunta, ficheros temporales, `/seguretat/bloquejades` | ✅ |
 | STT (whisper), `POST /consultes/veu` y grabación con un toque en el orbe (vad-web) | ✅ probados con Aina real (transcribe en 1,2–1,6 s) |
-| TTS por frases (`/audio/{id}`, `Semaphore(2)`, fechas) y `AudioQueue` con `nivellAudio` | 🟡 TTS cerrado (PR #23); falta oír la cola en el navegador |
+| TTS por frases (`/audio/{id}`, `Semaphore(2)`, fechas) y `AudioQueue` con `nivellAudio` | ✅ cola escuchada en el navegador, dos frases en orden (PR #20 y #23). Falta repetirlo con respuestas reales del pipeline |
 | **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | ✅ los 5 modelos comparten el `AsyncOpenAI` de `client.py` (PR #26). STT y TTS probados con Aina real |
 | **Pipeline agéntico** (catdecide 2A/2B, agente SQL escalonado, síntesis visual, orquestación de 90 s) y afinado G9 | 🟡 integrado (PR #22 y #28). La prueba real da 4 de 9 bien: ver «Prueba real de punta a punta» y la tarea **G10** |
 | `estadistica.py` y `mostreig.py` (J7) | ⬜ esqueletos: `piramide`, `histograma` y `caixa` caen a `taula` |
-| Orbe 3D con los 8 estados (E7–E9, P10) | ⬜ no hay rama `p10-*`. En `OrbScene.tsx` está la base de Jose (lee `estatOrbe`) y su orbe senyera con barretina (PR #29) |
+| Orbe 3D con los 8 estados (E7–E9, P10) | ✅ 8 estados fundidos en el shader, latido con la voz y un solo contexto WebGL, con la barretina y los colores senyera de Jose integrados (PR #31). Falta medir los frames en el portátil de la demo (E9 🟡) |
 | Informe PDF (requisito mínimo, D52) | ⬜ |
 
 **Camino crítico:** G10 (fallos de la prueba real) → A12 (ensayo). A5b, G1–G6 y G9 ya están integrados. Todo lo demás puede seguir con fakes y mocks.
@@ -54,7 +54,7 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 | **J9** (Jose) | `VizSwitcher.tsx` cambia de gráfico y muestra `spec.motiu` en el tooltip. | Con respuestas reales ya llegan alternativas (`barres` + `taula` en el top 10 de renta), pero aún no se ha mirado en el navegador. |
 | **J12** (Jose, extra) | Los 9 `chartFactory/<tipus>.ts` restantes existen (`area`, `barres_agrupades`, `bombolla`, `caixa`, `dendrograma`, `dispersio`, `marimekko`, `pastis`, `treemap`). | «Hecho cuando» pide un fixture por tipo y en `packages/contracts/fixtures/` solo hay `resposta_barres` y `resposta_mapa_comparativa`. Se probaron con los simuladores de P7-4, no con fixtures ni con datos reales. |
 | **Pipeline** (Gerard) | G1–G6 y G9 integrados; 4 de 9 preguntas reales bien. | Fallan las preguntas por comarques, la pirámide, el follow-up de municipio y las preguntas sobre qué datos hay. Ver G10. |
-| **E6** (Enric) | `AudioQueue` con orden, frase perdida, `clear` y `nivellAudio`, probada en Node. | Falta oírla en un navegador real, y el interruptor de voz on/off: `respostaVeu` existe en `preferencies.ts` (Jose) pero nada lo cambia en la interfaz. |
+| **E9** (Enric) | Un solo contexto WebGL (`orb/motorOrbe.ts`), vértices compartidos (8.412 en vez de 50.460), menos detalle en el orbe de 48 px y `pixelRatio` ≤ 2 (PR #31). | «Hecho cuando» pide no tener frames de más de 33 ms en el portátil de la demo, y aún no se ha medido allí con `vidaRendiment()`. |
 
 ### Siguientes pasos de cada uno (h 12,5 → h 22)
 
@@ -78,9 +78,9 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 4. **J9** en el navegador con respuestas reales y después **J10** (transición del orbe).
 5. Extras: J12 y J11.
 
-**Enric**
-1. **Cerrar E6:** oír la cola de audio en el navegador con respuestas reales.
-2. **E7 → E8 → E9 (P10):** shaders con los 8 estados, latido con `nivellAudio` y rendimiento. **Antes de empezar, partir del `OrbScene.tsx` actual:** Jose ha añadido el orbe senyera con barretina (`orb/barretina.ts`, `orb.frag.glsl`, PR #29) en ficheros de Enric. Acordar entre los dos qué se queda. **Plan B:** si a la h 17 no está, la demo usa el orbe actual y E7–E9 pasan a extra.
+**Enric** (P10 hecho, PR #31)
+1. **Cerrar E9:** medir `vidaRendiment()` en el portátil de la demo (sin frames de más de 33 ms).
+2. Repetir la voz (E6) y el orbe con respuestas reales del pipeline cuando Gerard cierre G10: tres preguntas por voz seguidas.
 3. h 16–18: vigilar `main` mientras Aimé descansa.
 4. Extra: E10.
 
@@ -244,12 +244,12 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | E3 ✅ | 3–5 | P9-1 `stt.py` + `POST /consultes/veu` + `transcriure()` | `p09-veu/stt` | `aina/stt.py`, `http/veu.py`, `passos/veu.py` | `aina/client.py` (Gerard, h 2) | Transcribe un WAV |
 | E4 ✅ | 5–7 | P9-2 Normalizador (sin Markdown, fechas `dd/mm` y `dd/mm/aaaa`, números, `%`) + `tts.py` (`voice=str(...)`, `mp3`) + `parlar()` frase a frase con **`asyncio.Semaphore(2)`** (protege 60 RPM / 20 concurrentes, D57) + `GET /audio/{id}` | `p09-veu/tts-frases` | `aina/{tts,normalitzador}.py`, `passos/veu.py`, `http/audio.py` | — | Primera frase en < 4 s sin provocar `429` |
 | E5 ✅ | 7–8 | P9-3 `useRecorder` con vad-web → WAV + `preguntarPerVeu()` | `p09-veu/gravacio` | `voice/useRecorder.ts`, `slices/veu.ts` | — | Corta a 1,2 s de silencio |
-| E6 🟡 | 8–10 | P9-4 `AudioQueue` + `AnalyserNode` → `nivellAudio` + voz on/off | `p09-veu/cua-audio` | `voice/AudioQueue.ts`, `slices/veu.ts`, `textos/veu.ts` | — | Suena en orden |
+| E6 ✅ | 8–10 | P9-4 `AudioQueue` + `AnalyserNode` → `nivellAudio` + voz on/off | `p09-veu/cua-audio` | `voice/AudioQueue.ts`, `slices/veu.ts`, `textos/veu.ts` | — | Suena en orden |
 | — | 9 | **Integración `i2`** | — | — | — | — |
-| E7 ⬜ | 10–13 | P10-1 `OrbScene` + shaders con los 8 estados de `orbMachine` | `p10-orbe/shader` | `orb/OrbScene.tsx`, `orb/shaders/orb.{vert,frag}.glsl` | — | Sustituye al orbe provisional |
-| E8 ⬜ | 13–14 | P10-2 Reacción a `nivellAudio` en `escoltant` y `parlant` | `p10-orbe/audio` | `orb/` | — | Late con la voz |
+| E7 ✅ | 10–13 | P10-1 `OrbScene` + shaders con los 8 estados de `orbMachine` | `p10-orbe/shader` | `orb/OrbScene.tsx`, `orb/shaders/orb.{vert,frag}.glsl` | — | Sustituye al orbe provisional |
+| E8 ✅ | 13–14 | P10-2 Reacción a `nivellAudio` en `escoltant` y `parlant` | `p10-orbe/audio` | `orb/` | — | Late con la voz |
 | — | 14 | **Integración `i3`** (la voz entra en `main`) | — | — | — | 3 preguntas por voz seguidas |
-| E9 ⬜ | 14–16 | P10-4 Rendimiento en el portátil de la demo | `p10-orbe/rendiment` | `orb/` | — | Sin frames de más de 33 ms |
+| E9 🟡 | 14–16 | P10-4 Rendimiento en el portátil de la demo | `p10-orbe/rendiment` | `orb/` | — | Sin frames de más de 33 ms |
 | — | 16–18 | Vigila `main` mientras Aimé descansa | — | — | — | — |
 | E10 ⬜ | Extra | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | `http/audio.py`, `aina/tts.py`, `voice/AudioQueue.ts`, `queries/pont.ts` | — | Suena una frase al empezar a procesar |
 | E11 ✅ | Extra | `GET /seguretat/bloquejades` + demo de seguridad | `p08-seguretat/bloquejades` | `http/seguretat.py` | — | 2 ataques bloqueados en vivo |
