@@ -15,7 +15,7 @@ class FakeCataleg:
             descripcio="Població empadronada per municipi i any (Dades de mostra).",
             font=r.fonts[0],
             columnes=[
-                ColumnaCataleg(camp="any", etiqueta="Any", tipus="any"),
+                ColumnaCataleg(camp="periode", etiqueta="Any", tipus="any"),
                 ColumnaCataleg(
                     camp="codi_municipi",
                     etiqueta="Codi municipi",
