@@ -55,6 +55,13 @@ class FakeConverses:
             files_totals=taula.files_totals,
         )
 
+    async def resposta(self, consulta_id: str) -> Resposta:
+        for respostes in self._respostes.values():
+            for r in respostes:
+                if r.consulta_id == consulta_id:
+                    return r
+        raise NoTrobat("No he trobat aquesta consulta.")
+
     async def llistar(self, cerca: str | None, limit: int, offset: int) -> list[ConversaResum]:
         resums = sorted(self._resums.values(), key=lambda r: r.actualitzada, reverse=True)
         if cerca:
