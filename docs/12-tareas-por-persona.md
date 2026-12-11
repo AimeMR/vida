@@ -4,9 +4,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 
 **Corte del MVP: 8:00 del 12 de diciembre (D51).** Las horas son relativas al inicio (h 0). Si el hackathon empieza a las 10:00, **las 8:00 son la h 22**. Si empieza a otra hora, se desplaza todo igual.
 
-## 0. Estado y replanificación (11 dic, 20:30 · h 10,5)
+## 0. Estado y replanificación (11 dic, 21:30 · h 11,5)
 
-> Foto del momento en `fase/i2-text`. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **11,5 h** hasta el corte (h 22).
+> Foto del momento en `fase/i2-text`. Las marcas de las tablas §4–§7 siguen esta leyenda: ✅ hecha e integrada · 🟡 a medias · ⬜ pendiente. Quedan unas **10,5 h** hasta el corte (h 22).
 
 ### Qué funciona hoy
 
@@ -17,18 +17,30 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Pintar los 16 tipos de gráfico, PNG/SVG y simuladores en modo mostra | ✅ (frontend) |
 | Mapa de Cataluña (`MapaCatalunya`, 43 comarcas y 947 municipios) y `geo.py` | ✅ |
 | Guarda SQL, guarda de la pregunta, ficheros temporales, `/seguretat/bloquejades` | ✅ |
-| STT (whisper) y `POST /consultes/veu` | 🟡 código hecho, sin prueba real |
-| **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | ⬜ hoy da 401: bloquea toda la IA real |
+| STT (whisper), `POST /consultes/veu` y grabación con un toque en el orbe (vad-web) | ✅ probados con Aina real (transcribe en 1,2–1,6 s) |
+| TTS por frases (`/audio/{id}`) y `AudioQueue` con `nivellAudio` | 🟡 funcionan, faltan 2 ajustes y oírlos en el navegador (ver «Por qué en amarillo») |
+| **Conexión con Aina** (URL BSC + `AINA_API_KEY`, D57) | 🟡 ya responde STT/TTS reales; falta que `AinaDecisio` use el `AsyncOpenAI` compartido |
 | **Pipeline agéntico** (catdecide 2A/2B, agente SQL, síntesis y gráficos) | ⬜ sin código: hoy responde el fake |
-| TTS, grabación, cola de audio, orbe 3D | ⬜ |
+| Orbe 3D con los 8 estados (E7–E9) | ⬜ |
 | Informe PDF (requisito mínimo, D52) | ⬜ |
 
 **Camino crítico:** A5b (conexión) → G1–G6 (pipeline de Gerard) → A12 (ensayo). Todo lo demás puede seguir con fakes y mocks.
 
+### Por qué están en amarillo 🟡
+
+| Tarea | Qué está hecho | Qué falta y por qué sigue a medias |
+| --- | --- | --- |
+| **A5b** (Aimé) | `AINA_BASE_URL` oficial del BSC y `AINA_API_KEY` con alias `HELMCODE_API_KEY` en `settings.py`, `bootstrap.py` y `.env.example` (PR #16). La clave ya funciona: Enric ha probado STT y TTS reales. | `bootstrap.py` aún construye `AinaDecisio(settings.aina_base_url, clau)` con URL y clave, no con el `AsyncOpenAI` compartido que pide D57. Hasta que Gerard escriba `decide.py` (G3) y `client.py` (G1), que hoy son esqueletos, no hay un cliente que compartir. |
+| **A14** (Aimé, extra) | `dades.csv`, `powerbi.pbids` en `http/export.py`, `PowerBiMenu.tsx` y Parquet. | El Excel de la conversación sigue oculto en `DownloadMenu` hasta que esté A14, y falta probar que Power BI conecta por URL. Es un extra: queda detrás del camino crítico. |
+| **J9** (Jose) | `VizSwitcher.tsx` cambia de gráfico y muestra `spec.motiu` en el tooltip. | Las alternativas y el `motiu` los debe devolver el agente (G5, `visualitzacio.py`, hoy esqueleto). Solo se ha comprobado con fixtures, no con propuestas reales. |
+| **J12** (Jose, extra) | Los 9 `chartFactory/<tipus>.ts` restantes existen (`area`, `barres_agrupades`, `bombolla`, `caixa`, `dendrograma`, `dispersio`, `marimekko`, `pastis`, `treemap`). | «Hecho cuando» pide un fixture por tipo y en `packages/contracts/fixtures/` solo hay `resposta_barres` y `resposta_mapa_comparativa`. Se probaron con los simuladores de P7-4, no con fixtures ni con datos reales. |
+| **E4** (Enric) | Matxa TTS por frases, normalizador y `parlar()` con eventos `audio`. Primera frase a 2,2 s con Aina real. | `PARALLEL_TTS` está en 3 y D57 exige `Semaphore(2)`. Al normalizador le faltan las fechas `dd/mm` y `dd/mm/aaaa`. |
+| **E6** (Enric) | `AudioQueue` con orden, frase perdida, `clear` y `nivellAudio`, probada en Node. | Falta oírla en un navegador real, y el interruptor de voz on/off: `respostaVeu` existe en `preferencies.ts` (Jose) pero nada lo cambia en la interfaz. |
+
 ### Orden de trabajo hasta el MVP
 
 **Aimé**
-1. **A5b** 🟡 · conexión con Aina: URL BSC y `AINA_API_KEY` con alias hechos. Falta la clave `sk-…` en `apps/api/.env` y que `AinaDecisio` (Gerard) reciba el `AsyncOpenAI` compartido.
+1. **A5b** 🟡 · conexión con Aina: URL BSC y `AINA_API_KEY` con alias hechos y la clave ya funciona. Falta que `AinaDecisio` (Gerard) reciba el `AsyncOpenAI` compartido.
 2. **A5** ✅ · `cobertura()` (Fase 2A) y `esquema_complet()` (agente SQL, ~2k tokens) hechos, con bloque `cobertura` en los 8 YAML. Desbloquea G3 y G4.
 3. **A10** ✅ · `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None` y `spec_mapa(...)` (el `ChartSpec` de mapa entero, con `mode_mapa`) en `domain/geo.py`. Listo para G5.
 4. **Petición de Enric** ✅ · estado `bloquejada` en el contrato y `revisar_pregunta()` antes de catdecide en `respondre_pregunta.py`. Falta que Jose le dé título propio en la web (hoy cae en el de `sense_dades`).
@@ -36,18 +48,19 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 6. **A12** · ensayo general de la demo (h 18–22). Sin guion del pitch en la documentación.
 
 **Gerard** (camino crítico)
-1. G1 en cuanto esté A5b → G2 → G3 → G4 → G5 → G6.
-2. **Recomendación:** primero la versión mínima de punta a punta (SQL en un intento con `alia-40b`, síntesis con fallback a `taula`) y después el escalado `P(r)`/`A(r)` y el afinado (G9).
+1. **Sin avances todavía:** `client.py`, `decide.py`, `llm.py`, `agent.py`, `visualitzacio.py` y `generar_informe.py` siguen siendo esqueletos. A5 y A10 ya están, así que G3–G5 no esperan a nadie.
+2. G1 → G2 → G3 → G4 → G5 → G6.
+3. **Recomendación:** primero la versión mínima de punta a punta (SQL en un intento con `alia-40b`, síntesis con fallback a `taula`) y después el escalado `P(r)`/`A(r)` y el afinado (G9).
 
 **Jose**
-1. **J7** · `estadistica.py` y `mostreig.py` (los necesita G5 para `piramide`, `histograma`, `caixa` y LTTB).
+1. **J7** ⬜ · `estadistica.py` y `mostreig.py` siguen en esqueleto (29 y 15 líneas). Los necesita G5 para `piramide`, `histograma`, `caixa` y LTTB.
 2. **J9** · `VizSwitcher` con el `motiu` del agente en el tooltip.
 3. **J10** · transición del orbe a la izquierda.
 
-**Enric** (unas 2 tareas por detrás)
-1. **E3** · prueba real de whisper en cuanto esté A5b.
-2. **E4** TTS por frases → **E5** grabación → **E6** cola de audio.
-3. **E7–E9** orbe 3D. Plan B: si no llega, la demo usa el orbe provisional de Jose.
+**Enric** (al día en voz; el orbe 3D está entero por hacer)
+1. **E3** ✅ y **E5** ✅ probadas con Aina real.
+2. Cerrar **E4** 🟡 (`Semaphore(2)` y fechas `dd/mm`) y **E6** 🟡 (oírla en el navegador).
+3. **E7–E9** orbe 3D, aún entero por hacer. Plan B: si no llega, la demo usa el orbe provisional de Jose.
 
 ## 1. Mapa de propiedad
 
@@ -204,10 +217,10 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | E1 ✅ | 0–2 | P8-1 Guarda SQL con sqlglot (módulo puro) | `p08-seguretat/guarda-sql` | `outbound/sqlguard/` | — | Bloquea las 10 SQL de `docs/09` |
 | E2 ✅ | 2–3 | P8-3 `FitxersPort` + registro de bloqueadas (en memoria) | `p08-seguretat/fitxers` | `outbound/fitxers/`, `sqlguard/bloquejades.py` | — | Guarda y sirve un fichero |
 | — | 3 | **Integración `i1`** | — | — | — | — |
-| E3 🟡 | 3–5 | P9-1 `stt.py` + `POST /consultes/veu` + `transcriure()` | `p09-veu/stt` | `aina/stt.py`, `http/veu.py`, `passos/veu.py` | `aina/client.py` (Gerard, h 2) | Transcribe un WAV |
-| E4 ⬜ | 5–7 | P9-2 Normalizador (sin Markdown, fechas `dd/mm` y `dd/mm/aaaa`, números, `%`) + `tts.py` (`voice=str(...)`, `mp3`) + `parlar()` frase a frase con **`asyncio.Semaphore(2)`** (protege 60 RPM / 20 concurrentes, D57) + `GET /audio/{id}` | `p09-veu/tts-frases` | `aina/{tts,normalitzador}.py`, `passos/veu.py`, `http/audio.py` | — | Primera frase en < 4 s sin provocar `429` |
-| E5 ⬜ | 7–8 | P9-3 `useRecorder` con vad-web → WAV + `preguntarPerVeu()` | `p09-veu/gravacio` | `voice/useRecorder.ts`, `slices/veu.ts` | — | Corta a 1,2 s de silencio |
-| E6 ⬜ | 8–10 | P9-4 `AudioQueue` + `AnalyserNode` → `nivellAudio` + voz on/off | `p09-veu/cua-audio` | `voice/AudioQueue.ts`, `slices/veu.ts`, `textos/veu.ts` | — | Suena en orden |
+| E3 ✅ | 3–5 | P9-1 `stt.py` + `POST /consultes/veu` + `transcriure()` | `p09-veu/stt` | `aina/stt.py`, `http/veu.py`, `passos/veu.py` | `aina/client.py` (Gerard, h 2) | Transcribe un WAV |
+| E4 🟡 | 5–7 | P9-2 Normalizador (sin Markdown, fechas `dd/mm` y `dd/mm/aaaa`, números, `%`) + `tts.py` (`voice=str(...)`, `mp3`) + `parlar()` frase a frase con **`asyncio.Semaphore(2)`** (protege 60 RPM / 20 concurrentes, D57) + `GET /audio/{id}` | `p09-veu/tts-frases` | `aina/{tts,normalitzador}.py`, `passos/veu.py`, `http/audio.py` | — | Primera frase en < 4 s sin provocar `429` |
+| E5 ✅ | 7–8 | P9-3 `useRecorder` con vad-web → WAV + `preguntarPerVeu()` | `p09-veu/gravacio` | `voice/useRecorder.ts`, `slices/veu.ts` | — | Corta a 1,2 s de silencio |
+| E6 🟡 | 8–10 | P9-4 `AudioQueue` + `AnalyserNode` → `nivellAudio` + voz on/off | `p09-veu/cua-audio` | `voice/AudioQueue.ts`, `slices/veu.ts`, `textos/veu.ts` | — | Suena en orden |
 | — | 9 | **Integración `i2`** | — | — | — | — |
 | E7 ⬜ | 10–13 | P10-1 `OrbScene` + shaders con los 8 estados de `orbMachine` | `p10-orbe/shader` | `orb/OrbScene.tsx`, `orb/shaders/orb.{vert,frag}.glsl` | — | Sustituye al orbe provisional |
 | E8 ⬜ | 13–14 | P10-2 Reacción a `nivellAudio` en `escoltant` y `parlant` | `p10-orbe/audio` | `orb/` | — | Late con la voz |
