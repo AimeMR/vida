@@ -183,12 +183,12 @@ class RespondrePregunta:
 
     async def _processar(self, p: _Peticio) -> None:
         try:
-            resposta, frases = await self._respondre(p)
+            resposta, frases, resultat = await self._respondre(p)
             veu = self._llancar_veu(p, frases)
             await self._publicar(p, Event(tipus="resultat", dades=resposta))
             if veu is not None:
                 resposta = await self._esperar_veu(p, resposta, veu)
-            await self._desar(resposta)
+            await self._desar(resposta, resultat)
             await self._publicar(p, Event(tipus="fi", dades=EventFi(consulta_id=p.consulta_id)))
         except ErrorVida as e:
             log.warning("[%s] %s: %s", p.consulta_id, e.codi, e.missatge)
@@ -207,9 +207,9 @@ class RespondrePregunta:
         detall.consulta_id = p.consulta_id
         await self._publicar(p, Event(tipus="error", dades=Error(error=detall)))
 
-    async def _desar(self, resposta: Resposta) -> None:
+    async def _desar(self, resposta: Resposta, resultat: Resultat | None) -> None:
         try:
-            await self.converses.desar(resposta)
+            await self.converses.desar(resposta, resultat)
         except ErrorVida as e:
             # Guardar no debe romper una respuesta que ya ha llegado al usuario.
             log.warning("[%s] no s'ha pogut desar: %s", resposta.consulta_id, e.missatge)
@@ -268,8 +268,8 @@ class RespondrePregunta:
         creat = await self.informe.crear(NouInforme(conversa_id=p.conversa_id))
         return self._resposta(p, temps, estat="ok", text=TEXT_INFORME, informe_id=creat.informe_id)
 
-    async def _respondre(self, p: _Peticio) -> tuple[Resposta, list[str]]:
-        """La `Resposta` y las frases que hay que decir en voz alta."""
+    async def _respondre(self, p: _Peticio) -> tuple[Resposta, list[str], Resultat | None]:
+        """La `Resposta`, las frases que hay que decir en voz alta y el `Resultat` completo."""
         temps = TempsMs()
 
         if p.audio is not None:
@@ -285,14 +285,18 @@ class RespondrePregunta:
         t = time.perf_counter()
         intencio = await self.decisio.classificar(p.pregunta)
         if intencio == "fora_abast":
-            return self._resposta(p, temps, estat="fora_abast", text=TEXT_FORA_ABAST), []
+            return self._resposta(p, temps, estat="fora_abast", text=TEXT_FORA_ABAST), [], None
         if intencio == "informe":
-            return await self._informe(p, temps), []
+            return await self._informe(p, temps), [], None
         if intencio in ("ambigua", "no_ho_diu"):
             aclariment = await self.llm.aclarir(p.pregunta, self.cataleg.resum())
-            return self._resposta(
-                p, temps, estat="aclariment", text=aclariment.pregunta, aclariment=aclariment
-            ), [aclariment.pregunta]
+            return (
+                self._resposta(
+                    p, temps, estat="aclariment", text=aclariment.pregunta, aclariment=aclariment
+                ),
+                [aclariment.pregunta],
+                None,
+            )
 
         historial = await self._historial(p)
         await self._fase(p, "consultant")
@@ -302,18 +306,22 @@ class RespondrePregunta:
         temps.sql = agent.resultat.temps_ms
         resultat = agent.resultat
         if resultat.files_totals == 0:
-            return self._resposta(
-                p,
-                temps,
-                estat="sense_dades",
-                text=TEXT_SENSE_DADES,
-                consulta=ConsultaExplicada(
-                    sql=agent.sql,
-                    explicacio=_explicacio_plantilla(resultat),
-                    origen_explicacio="plantilla",
+            return (
+                self._resposta(
+                    p,
+                    temps,
+                    estat="sense_dades",
+                    text=TEXT_SENSE_DADES,
+                    consulta=ConsultaExplicada(
+                        sql=agent.sql,
+                        explicacio=_explicacio_plantilla(resultat),
+                        origen_explicacio="plantilla",
+                    ),
+                    fonts=self._fonts(agent.sql),
                 ),
-                fonts=self._fonts(agent.sql),
-            ), []
+                [],
+                resultat,
+            )
 
         await self._fase(p, "dibuixant")
         t_grafic = time.perf_counter()
@@ -347,7 +355,7 @@ class RespondrePregunta:
             ),
             fonts=self._fonts(agent.sql),
         )
-        return resposta, redaccio.frases
+        return resposta, redaccio.frases, resultat
 
     def _resposta(
         self, p: _Peticio, temps: TempsMs, *, estat: str, text: str, **extra: object

@@ -116,9 +116,15 @@ class FitxersPort(Protocol):
 
 
 class ConversesPort(Protocol):
-    """Historial en SQLite (Aimé)."""
+    """Historial en SQLite y Parquet temporal del resultado de cada consulta (Aimé)."""
 
-    async def desar(self, resposta: Resposta) -> None: ...
+    async def desar(self, resposta: Resposta, resultat: Resultat | None = None) -> None:
+        """Guarda la respuesta y, si hay, el `Resultat` completo (para exportar sin repetir)."""
+        ...
+
+    async def resultat(self, consulta_id: str) -> Resultat:
+        """El `Resultat` guardado con `desar`. Lanza `NoTrobat` si no hay."""
+        ...
 
     async def llistar(self, cerca: str | None, limit: int, offset: int) -> list[ConversaResum]: ...
 
