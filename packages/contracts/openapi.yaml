@@ -497,7 +497,11 @@ components:
     # ---------- Respuesta principal ----------
     EstatResposta:
       type: string
-      enum: [ok, aclariment, fora_abast, sense_dades]
+      enum: [ok, aclariment, fora_abast, sense_dades, bloquejada]
+      description: >-
+        `bloquejada`: la guarda de la pregunta (P8) la ha rebutjat abans de catdecide (idioma,
+        codi, injecció, intenció destructiva o contingut inadequat). El motiu, en català, va a
+        `text_resposta`.
 
     Resposta:
       type: object
