@@ -98,7 +98,15 @@ class GuardaSQLPort(Protocol):
 class ExportadorPort(Protocol):
     """xlsx, csv, parquet (Aimé)."""
 
-    async def exportar(self, resultat: Resultat, format: FormatExport, titol: str) -> Path: ...
+    async def exportar(
+        self,
+        resultat: Resultat,
+        format: FormatExport,
+        titol: str,
+        resposta: Resposta | None = None,
+    ) -> Path:
+        """`resposta` da al Excel la pregunta, la SQL, las fuentes y el gráfico principal."""
+        ...
 
 
 class RenderInformePort(Protocol):
@@ -124,6 +132,10 @@ class ConversesPort(Protocol):
 
     async def resultat(self, consulta_id: str) -> Resultat:
         """El `Resultat` guardado con `desar`. Lanza `NoTrobat` si no hay."""
+        ...
+
+    async def resposta(self, consulta_id: str) -> Resposta:
+        """La `Resposta` guardada de una consulta. Lanza `NoTrobat` si no existe."""
         ...
 
     async def llistar(self, cerca: str | None, limit: int, offset: int) -> list[ConversaResum]: ...

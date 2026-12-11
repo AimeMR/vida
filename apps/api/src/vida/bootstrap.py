@@ -133,7 +133,9 @@ def construir(settings: Settings) -> CasosUs:
             informe=generar_informe,
             veu_per_defecte=settings.tts_voice,
         ),
-        exportar=ExportarDades(exportador=ports.exportador, fitxers=ports.fitxers),
+        exportar=ExportarDades(
+            exportador=ports.exportador, fitxers=ports.fitxers, converses=ports.converses
+        ),
         informe=generar_informe,
         converses=GestionarConverses(converses=ports.converses),
     )
