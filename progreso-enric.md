@@ -1,6 +1,6 @@
 # Progreso de Enric · seguridad y voz
 
-Estado a 11 de diciembre de 2026, h 10,5 (20:45). La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). Ahora se trabaja en la rama `p10-orbe/shader` (E7).
+Estado a 11 de diciembre de 2026, h 10,5 (20:45). La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). El orbe (E7–E9) está en las ramas apiladas `p10-orbe/shader` → `p10-orbe/audio` → `p10-orbe/rendiment`.
 
 ## Resumen
 
@@ -13,9 +13,9 @@ Estado a 11 de diciembre de 2026, h 10,5 (20:45). La voz completa (E3–E6) ya e
 | E4 · P9-2 | TTS por frases + normalizador + `/audio/{id}` | `p09-veu/tts-frases`, `p09-veu/tts-ajustos` | ✅ Hecha e integrada: fechas `dd/mm` y `dd/mm/aaaa` probadas con matxa y whisper reales, `Semaphore(2)`, primera frase a 1,15 s |
 | E5 · P9-3 | Grabación con vad-web + toque en el orbe | `p09-veu/gravacio` | ✅ Integrada y probada en el navegador: graba, corta a 1,2 s de silencio y transcribe |
 | E6 · P9-4 | `AudioQueue` + `nivellAudio` | `p09-veu/cua-audio` | ✅ Hecha e integrada: escuchada en el navegador, dos frases en orden. Repetir con el LLM real de Gerard |
-| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | ⬜ Pendiente |
-| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | ⬜ Pendiente (el dato ya llega al store) |
-| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ⬜ Pendiente |
+| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | 🟡 Hecha: fundido entre estados por pesos, ruido orgánico, normales de la superficie deformada. Falta verla en el navegador (`vidaOrbe('pensant')` en la consola) |
+| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | 🟡 Hecha: escala en dB común para micro y altavoz (`voice/nivell.ts`), el micro solo cuenta con voz. Probada con una frase real de matxa (habla a 0,5–0,85, silencios a 0) |
+| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | 🟡 Hecha: un solo contexto WebGL para toda la app (`orb/motorOrbe.ts`), vértices compartidos (6× menos), detalle según tamaño, `pixelRatio` ≤ 2. Falta medir en el portátil de la demo con `vidaRendiment()` |
 | E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ⬜ Pendiente |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
 
@@ -135,8 +135,7 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 
 ## Siguientes pasos
 
-1. E7: shaders del orbe con los 8 estados (plan B: el orbe provisional de Jose).
-2. E8: que el orbe lata con `nivellAudio`. E9: rendimiento.
-3. Cuando llegue el LLM real de Gerard: repetir la prueba de voz con respuestas de verdad.
-4. h 16–18: vigilar `main` mientras Aimé descansa.
-5. Extra E10, solo si sobra tiempo.
+1. Ver el orbe en el navegador y medir con `vidaRendiment()` en el portátil de la demo; subir `p10-orbe/rendiment` y fusionarla en la fase.
+2. Cuando llegue el LLM real de Gerard: repetir la prueba de voz con respuestas de verdad.
+3. h 16–18: vigilar `main` mientras Aimé descansa.
+4. Extra E10 (frases puente + «Torna-ho a dir»), solo si sobra tiempo.
