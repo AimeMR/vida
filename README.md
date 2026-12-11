@@ -39,7 +39,7 @@ make dev         # http://localhost:5173
 
 Sin clave ni backend: `make fakes` (API con fakes) o `make mocks` (web con fixtures).
 
-La clave va solo en `apps/api/.env`: hoy es `HELMCODE_API_KEY`, y con A5b pasa a `AINA_API_KEY` (D57).
+La clave va solo en `apps/api/.env`, como `AINA_API_KEY=sk-…` (también se acepta el nombre antiguo `HELMCODE_API_KEY`). La URL por defecto ya es la oficial del hackathon (D57).
 
 ### Windows sin `make` (PowerShell)
 
