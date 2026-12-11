@@ -53,6 +53,19 @@ class SenseDades(ErrorVida):
     missatge_per_defecte = "No he trobat dades per respondre aquesta pregunta."
 
 
+class ErrorConsulta(SenseDades):
+    """DuckDB ha rechazado una SQL ya validada (columna inexistente, tipos…).
+
+    `detall` es el mensaje técnico de DuckDB: el agente se lo devuelve al LLM para
+    que corrija la SQL. Nunca se enseña al usuario (para él es un SENSE_DADES).
+    """
+
+    def __init__(self, detall: str, sql: str = "", consulta_id: str | None = None) -> None:
+        self.detall = detall
+        self.sql = sql
+        super().__init__(None, consulta_id)
+
+
 class ModelNoDisponible(ErrorVida):
     codi = "MODEL_NO_DISPONIBLE"
     missatge_per_defecte = (

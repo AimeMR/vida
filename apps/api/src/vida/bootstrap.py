@@ -74,7 +74,12 @@ def construir(settings: Settings) -> CasosUs:
     consulta: ConsultaDadesPort = (
         FakeConsultaDades()
         if fake("consulta")
-        else DuckDBConsultaDades(settings.duckdb_path, settings.sql_timeout_s)
+        else DuckDBConsultaDades(
+            settings.duckdb_path,
+            settings.sql_timeout_s,
+            # Etiqueta, tipo y unidad de cada columna por nombre (gana la primera tabla).
+            {c.camp: c for t in reversed(cataleg.taules()) for c in cataleg.descriu(t).columnes},
+        )
     )
     guarda: GuardaSQLPort = (
         FakeGuarda() if fake("guarda") else GuardaSqlglot(cataleg.taules(), RegistreBloquejades())
