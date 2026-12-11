@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+
+:root {
+  /* Superficies (tema pastel clar) */
+  --bg-canvas: #fffdf7;
+  --bg-sidebar: #faf6ec;
+  --bg-surface: #ffffff;
+  --bg-user-bubble: #f5efe0;
+  --bg-hover: #f3ecd9;
+  --border-subtle: #ece5d5;
+  --border-grid: #f2ece0;
+
+  /* Tipografia */
+  --text-primary: #1f1d1a;
+  --text-secondary: #8c857a;
+
+  /* Orbe groc */
+  --orb-highlight: #fffde6;
+  --orb-mid: #ffe97d;
+  --orb-shadow: #ffc87a;
+  --orb-glow: rgba(255, 212, 112, 0.35);
+
+  /* Acció principal */
+  --accent-primary: #fde068;
+  --accent-primary-hover: #f8d347;
+  --accent-primary-foreground: #1f1d1a;
+
+  /* Estats i paleta categòrica (ECharts / MapLibre) */
+  --mint-ring: #84dfba;
+  --mint-bg: #c8f2dc;
+  --mint-series: #5ac496;
+  --mint-text: #163b2a;
+
+  --peach-series: #f29b72;
+  --peach-bg: #fdd9c7;
+  --peach-text: #402114;
+
+  --sky-series: #6eaeeb;
+  --sky-bg: #cce4ff;
+  --sky-text: #152e47;
+
+  --amber-series: #eab308;
+  --amber-bg: #ffe89e;
+  --amber-text: #3d2e05;
+
+  --error-soft: #f28b82;
+  --error-bg: #fadbd8;
+
+  /* Escala de mida de font */
+  --font-scale: 1;
+
+  /* Variables shadcn/ui mapejades a la paleta VIDA */
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--accent-primary-foreground);
+  --secondary: var(--bg-user-bubble);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-sidebar);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--bg-hover);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error-soft);
+  --destructive-foreground: #1f1d1a;
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--orb-mid);
+  --radius: 1.25rem;
+}
+
+/* Tokens foscos reservats (D39: preparats, no actius a v1) */
+[data-theme='dark'] {
+  --bg-canvas: #181714;
+  --bg-sidebar: #1f1d19;
+  --bg-surface: #262420;
+  --bg-user-bubble: #302c24;
+  --bg-hover: #383329;
+  --border-subtle: #3d382e;
+  --border-grid: #312d25;
+  --text-primary: #f7f4ec;
+  --text-secondary: #a9a194;
+}
+
+html[data-font-size='small'] {
+  --font-scale: 1;
+  font-size: 14px;
+}
+
+html[data-font-size='large'] {
+  --font-scale: 1.15;
+  font-size: 16px;
+}
+
+@theme inline {
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    cursor: default;
+    user-select: none;
+    caret-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'] {
+    cursor: text;
+    user-select: text;
+    caret-color: var(--text-primary);
+  }
+
+  a[href],
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ressaltat SQL (highlight.js sql) sobre superfície pastel clara */
+.vida-sql-code .hljs-keyword {
+  color: #152e47;
+  font-weight: 700;
+}
+.vida-sql-code .hljs-string {
+  color: #163b2a;
+}
+.vida-sql-code .hljs-number,
+.vida-sql-code .hljs-literal {
+  color: #8a4b2a;
+}
+.vida-sql-code .hljs-comment {
+  color: var(--text-secondary);
+  font-style: italic;
+}

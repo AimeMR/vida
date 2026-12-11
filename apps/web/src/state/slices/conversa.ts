@@ -1,0 +1,238 @@
+import type { StateCreator } from 'zustand';
+
+import { apiClient } from '@/api/client';
+import { subscribeConsultaEvents } from '@/api/sse';
+import type {
+  Conversa,
+  EventFi,
+  EventResultat,
+  EventTranscripcio,
+  Resposta,
+  TipusGrafic,
+} from '@/api/types';
+
+import { TRANSICIO_XAT_MS } from '../orbMachine';
+import type { VidaStore } from '../store';
+
+export type LayoutApp = 'inici' | 'conversa';
+
+export type MissatgeXat =
+  | { id: string; rol: 'usuari'; text: string; creada: string }
+  | { id: string; rol: 'assistent'; resposta: Resposta };
+
+export interface OpcionsPregunta {
+  tipusPreferit?: TipusGrafic | null;
+  fontPreferida?: string | null;
+  onConversesInvalidated?: () => void;
+}
+
+export interface ConsultaEnCurs {
+  consultaId: string | null;
+  pregunta: string;
+}
+
+export interface ConversaSlice {
+  layout: LayoutApp;
+  conversaId: string | null;
+  missatges: MissatgeXat[];
+  consultaEnCurs: ConsultaEnCurs | null;
+  sidebarOberta: boolean;
+  ultimaPregunta: string | null;
+  enviarPregunta: (pregunta: string, opcions?: OpcionsPregunta) => Promise<void>;
+  novaConversa: () => void;
+  carregarConversa: (conversa: Conversa) => void;
+  onTranscripcio: (event: EventTranscripcio) => void;
+  onResultat: (resposta: EventResultat) => void;
+  onFi: (event: EventFi) => void;
+  toggleSidebar: () => void;
+  setSidebarOberta: (oberta: boolean) => void;
+}
+
+let activeUnsubscribe: (() => void) | null = null;
+let activeInvalidator: (() => void) | null = null;
+let transicioTimer: ReturnType<typeof setTimeout> | null = null;
+
+function stopActiveStream(): void {
+  if (activeUnsubscribe) {
+    activeUnsubscribe();
+    activeUnsubscribe = null;
+  }
+  if (transicioTimer) {
+    clearTimeout(transicioTimer);
+    transicioTimer = null;
+  }
+}
+
+export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice> = (set, get) => ({
+  layout: 'inici',
+  conversaId: null,
+  missatges: [],
+  consultaEnCurs: null,
+  sidebarOberta: true,
+  ultimaPregunta: null,
+
+  enviarPregunta: async (preguntaRaw, opcions) => {
+    const pregunta = preguntaRaw.trim();
+    if (!pregunta || get().consultaEnCurs) return;
+
+    stopActiveStream();
+    activeInvalidator = opcions?.onConversesInvalidated ?? null;
+
+    const esPrimera = get().layout === 'inici';
+    const userMsg: MissatgeXat = {
+      id: `usr_${Date.now()}`,
+      rol: 'usuari',
+      text: pregunta,
+      creada: new Date().toISOString(),
+    };
+
+    set((state) => ({
+      layout: 'conversa',
+      missatges: [...state.missatges, userMsg],
+      consultaEnCurs: { consultaId: null, pregunta },
+      ultimaPregunta: pregunta,
+    }));
+
+    if (esPrimera) {
+      get().setEstatOrbe('transicio_al_xat', null);
+      transicioTimer = setTimeout(() => {
+        if (get().estatOrbe === 'transicio_al_xat') {
+          get().setEstatOrbe('processant');
+        }
+        transicioTimer = null;
+      }, TRANSICIO_XAT_MS);
+    } else {
+      get().setEstatOrbe('processant', null);
+    }
+
+    try {
+      const creada = await apiClient.crearConsulta({
+        pregunta,
+        conversa_id: get().conversaId,
+        resposta_veu: false,
+        tipus_preferit: opcions?.tipusPreferit ?? null,
+        font_preferida: opcions?.fontPreferida ?? null,
+      });
+
+      set({
+        conversaId: creada.conversa_id,
+        consultaEnCurs: { consultaId: creada.consulta_id, pregunta },
+      });
+
+      activeUnsubscribe = subscribeConsultaEvents(creada.consulta_id, creada.events_url, {
+        onTranscripcio: (ev) => get().onTranscripcio(ev),
+        onEstat: (ev) => get().onEstat(ev),
+        onAudio: (ev) => get().onAudio(ev),
+        onResultat: (ev) => get().onResultat(ev),
+        onFi: (ev) => get().onFi(ev),
+        onError: (ev) => {
+          set({ consultaEnCurs: null });
+          get().onErrorOrbe(ev.error.missatge);
+          stopActiveStream();
+        },
+      });
+    } catch (err) {
+      const missatge =
+        err instanceof Error ? err.message : 'No s’ha pogut connectar amb el servidor.';
+      set({ consultaEnCurs: null });
+      get().onErrorOrbe(missatge);
+      stopActiveStream();
+    }
+  },
+
+  novaConversa: () => {
+    stopActiveStream();
+    get().netejarOverlays();
+    get().netejarErrorOrbe();
+    set({
+      layout: 'inici',
+      conversaId: null,
+      missatges: [],
+      consultaEnCurs: null,
+      ultimaPregunta: null,
+    });
+  },
+
+  carregarConversa: (conversa) => {
+    stopActiveStream();
+    get().netejarOverlays();
+    get().netejarErrorOrbe();
+
+    const missatges: MissatgeXat[] = [];
+    for (const resposta of conversa.consultes) {
+      missatges.push({
+        id: `usr_${resposta.consulta_id}`,
+        rol: 'usuari',
+        text: resposta.pregunta,
+        creada: resposta.creada ?? new Date().toISOString(),
+      });
+      missatges.push({
+        id: `ast_${resposta.consulta_id}`,
+        rol: 'assistent',
+        resposta,
+      });
+      get().registrarArtefacte(resposta);
+    }
+
+    const lastConsulta = conversa.consultes[conversa.consultes.length - 1];
+    set({
+      layout: missatges.length > 0 ? 'conversa' : 'inici',
+      conversaId: conversa.conversa_id,
+      missatges,
+      consultaEnCurs: null,
+      ultimaPregunta: lastConsulta?.pregunta ?? null,
+    });
+  },
+
+  onTranscripcio: (event) => {
+    set((state) => {
+      const hasUser = state.missatges.some((m) => m.rol === 'usuari' && m.text === event.text);
+      if (hasUser) return state;
+      return {
+        missatges: [
+          ...state.missatges,
+          {
+            id: `usr_tr_${Date.now()}`,
+            rol: 'usuari',
+            text: event.text,
+            creada: new Date().toISOString(),
+          },
+        ],
+        ultimaPregunta: event.text,
+      };
+    });
+  },
+
+  onResultat: (resposta) => {
+    get().registrarArtefacte(resposta);
+    set((state) => ({
+      layout: 'conversa',
+      conversaId: resposta.conversa_id,
+      missatges: [
+        ...state.missatges,
+        {
+          id: `ast_${resposta.consulta_id}`,
+          rol: 'assistent',
+          resposta,
+        },
+      ],
+    }));
+  },
+
+  onFi: (event) => {
+    void event;
+    stopActiveStream();
+    set({ consultaEnCurs: null });
+    get().setEstatOrbe('repos', null);
+    activeInvalidator?.();
+    activeInvalidator = null;
+  },
+
+  toggleSidebar: () => {
+    set((state) => ({ sidebarOberta: !state.sidebarOberta }));
+  },
+
+  setSidebarOberta: (oberta) => {
+    set({ sidebarOberta: oberta });
+  },
+});

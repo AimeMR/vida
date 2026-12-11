@@ -1,0 +1,13 @@
+// Esquelet P2 (dueño: Aimé — P12 Salidas).
+
+export const TEXTOS_EXPORT = {
+  descarregar: 'Descarrega',
+  excelResposta: 'Excel (.xlsx)',
+  csvResposta: 'CSV (.csv)',
+  parquetResposta: 'Parquet (.parquet)',
+  excelConversa: 'Excel de tota la conversa',
+  powerBi: 'Power BI',
+  copiarUrlCsv: 'Copia URL CSV estable',
+  urlCopiada: 'URL copiada',
+  descarregarPbids: 'Descarrega connexió (.pbids)',
+} as const;
