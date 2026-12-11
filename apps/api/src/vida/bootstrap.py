@@ -68,9 +68,8 @@ def construir(settings: Settings) -> CasosUs:
     llm: AgentLLMPort = FakeLLM() if fake("llm") else AinaLLM(client)
     stt: TranscripcioPort = FakeTranscripcio() if fake("stt") else AinaTranscripcio(client)
     tts: VeuPort = FakeVeu() if fake("tts") else AinaVeu(client)
-    decisio: DecisioPort = (
-        FakeDecisio() if fake("decide") else AinaDecisio(settings.aina_base_url, clau)
-    )
+    # D57: catdecide-1 usa el mismo AsyncOpenAI que llm, stt y tts.
+    decisio: DecisioPort = FakeDecisio() if fake("decide") else AinaDecisio(client=client)
     consulta: ConsultaDadesPort = (
         FakeConsultaDades()
         if fake("consulta")
