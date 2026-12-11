@@ -50,14 +50,14 @@ void main() {
   color = mix(color, colShadow, fresnel * 0.14);
 
   // Escoltant: halo menta que creix amb la veu del micro
-  color = mix(color, colMint, esc * fresnel * (0.6 + 0.35 * uNivellAudio));
+  color = mix(color, colMint, esc * fresnel * (0.6 + 0.35 * uNivellAudio * uNivellAudio));
 
   // Pensant: el to va i ve entre groc i préssec, a poc a poc
   float to = 0.5 + 0.5 * sin(uTemps * 0.8);
   color = mix(color, mix(colPeach, colHighlight, to), pens * (0.22 + 0.25 * fresnel));
 
   // Parlant: s'il·lumina amb cada síl·laba
-  color = mix(color, colHighlight, parl * (0.06 + 0.3 * uNivellAudio) * (0.4 + fresnel));
+  color = mix(color, colHighlight, parl * (0.06 + 0.3 * uNivellAudio * uNivellAudio) * (0.4 + fresnel));
 
   // Transició al xat: una mica més brillant mentre es mou
   color = mix(color, colHighlight, trans * 0.12);

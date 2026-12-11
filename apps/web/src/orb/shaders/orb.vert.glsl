@@ -90,9 +90,12 @@ float radi(vec3 d) {
   r -= pres * 0.025; // s'encongeix una mica sota el dit
   r += taca * (0.018 + 0.03 * pens + 0.02 * proc);
 
-  float veu = esc * (0.010 + 0.075 * uNivellAudio) + parl * (0.008 + 0.06 * uNivellAudio);
+  // La veu parla a 0,5–0,85 (escala dB de voice/nivell.ts): al quadrat, les síl·labes fortes
+  // destaquen més sobre les fluixes i el silenci continua sent 0.
+  float nv = uNivellAudio * uNivellAudio;
+  float veu = esc * (0.010 + 0.09 * nv) + parl * (0.008 + 0.07 * nv);
   r += arruga * veu;
-  r += parl * 0.045 * uNivellAudio; // batec de tot el cos amb la veu
+  r += (parl * 0.06 + esc * 0.025) * nv; // batec de tot el cos amb la veu
 
   // Error: un calfred curt que s'apaga en ~1 s.
   r += err * 0.022 * sin(t * 26.0 + d.y * 7.0) * exp(-uTempsEstat * 3.0);

@@ -13,6 +13,8 @@ import { MicVAD, utils } from '@ricky0123/vad-web';
 
 import { TEXTOS_VEU } from '@/theme/textos/veu';
 
+import { nivellDesDeRms, rms } from './nivell';
+
 const SILENCI_MS = 1200;
 const DURADA_MAXIMA_MS = 30_000;
 const MS_PER_FRAME_V5 = 32; // 512 mostres a 16 kHz
@@ -70,8 +72,10 @@ export async function iniciarGravacio(cb: CallbacksGravacio): Promise<void> {
       onSpeechEnd: (audio: Float32Array) => {
         acabar(audio);
       },
-      onFrameProcessed: (_probabilitats, frame: Float32Array) => {
-        callbacks?.onNivell(nivellRms(frame));
+      onFrameProcessed: (probabilitats, frame: Float32Array) => {
+        // El soroll de fons (teclat, ventilador) gairebé no mou l'orbe: només la veu.
+        const veu = 0.35 + 0.65 * probabilitats.isSpeech;
+        callbacks?.onNivell(nivellDesDeRms(rms(frame)) * veu);
       },
     });
   } catch (err) {
@@ -127,16 +131,6 @@ function netejar(): void {
   callbacks?.onNivell(0);
   callbacks = null;
   actual?.destroy(); // allibera el micròfon
-}
-
-function nivellRms(frame: Float32Array): number {
-  let suma = 0;
-  for (let i = 0; i < frame.length; i++) {
-    const v = frame[i] ?? 0;
-    suma += v * v;
-  }
-  const rms = Math.sqrt(suma / Math.max(frame.length, 1));
-  return Math.min(1, rms * 8);
 }
 
 function missatgeError(err: unknown): string {
