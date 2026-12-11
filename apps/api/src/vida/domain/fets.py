@@ -3,8 +3,10 @@
 Son los únicos números que puede citar el LLM. Se calculan aquí, sin I/O, a partir
 de los tipos de columna (`Camp.tipus`):
 
-- medidas: `enter`, `decimal`, `percentatge` (como mucho las dos primeras);
-- categoría: la primera `text` o `codi_geo` (el nombre del municipio, la comarca…);
+- medidas: `enter`, `decimal`, `percentatge` (como mucho las dos primeras), salvo edades en
+  años, que son categorías;
+- categoría: la primera `text` (el nombre del municipio, la comarca…) o, si no hay, la primera
+  `codi_geo`;
 - tiempo: la primera `any` o `data`.
 
 Reglas:
@@ -19,7 +21,6 @@ from vida.domain.models import Camp, Fet, Fila, Resultat, Valor
 
 MAX_MESURES = 2
 _MESURES = ("enter", "decimal", "percentatge")
-_CATEGORIES = ("text", "codi_geo")
 _TEMPS = ("any", "data")
 
 
@@ -41,6 +42,11 @@ def _text(v: Valor) -> str | None:
     return None if v is None else str(v)
 
 
+def _es_mesura(c: Camp) -> bool:
+    """Un número que se mide. Una edad en años (`edat_inici_grup`) es una categoría."""
+    return c.tipus in _MESURES and c.unitat != "anys"
+
+
 def _primer(columnes: list[Camp], tipus: tuple[str, ...]) -> Camp | None:
     return next((c for c in columnes if c.tipus in tipus), None)
 
@@ -53,8 +59,9 @@ def calcular_fets(resultat: Resultat) -> list[Fet]:
         return fets
 
     temps = _primer(resultat.columnes, _TEMPS)
-    categoria = _primer(resultat.columnes, _CATEGORIES)
-    mesures = [c for c in resultat.columnes if c.tipus in _MESURES and c is not temps][:MAX_MESURES]
+    # El nombre (`text`) antes que el código (`codi_geo`): «Barcelonès», no «13».
+    categoria = _primer(resultat.columnes, ("text",)) or _primer(resultat.columnes, ("codi_geo",))
+    mesures = [c for c in resultat.columnes if _es_mesura(c) and c is not temps][:MAX_MESURES]
 
     if temps is not None:
         periodes = sorted(

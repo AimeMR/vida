@@ -2,7 +2,7 @@ import type { StateCreator } from 'zustand';
 
 import type { VidaStore } from '../store';
 
-// Esquelet P2 (dueño: Gerard — P14 Informe PDF).
+// Informe PDF (dueño: Aimé, cedido por Gerard — D61).
 
 export interface InformeSlice {
   informeDialogConsultaId: string | null;
