@@ -1,6 +1,33 @@
 // Escala de color del mapa: 5 classes per quantils (docs/06, «Modos»). És presentació (en quina
 // classe cau cada valor que ja ve del backend), no un càlcul de dades noves.
 
+/** Fons blau marí per contrastar clarament la costa, les illes i els territoris. */
+export const FONS_MAR_BLAU_MARI = '#0f2544';
+
+/** Color neutre de terra per a territoris sense dada sobre el fons blau marí. */
+export const TERRA_SENSE_DADA = '#d4dde8';
+
+/** Color de terra fosca en mode calor perquè els punts groc→vermell destaquin amb nitidesa. */
+export const TERRA_CALOR = '#1b3459';
+
+/** Paleta d'alt contrast (5 colors clarament diferenciats) per al mode Normal i Relleu 3D. */
+export const PALETA_MAPA_NORMAL: readonly string[] = [
+  '#38bdf8', // blau cel viu
+  '#34d399', // verd maragda
+  '#facc15', // groc daurat
+  '#fb923c', // taronja intens
+  '#ef4444', // vermell fort
+];
+
+/** Rampa tèrmica groc → taronja → vermell fort per al mapa de calor i la seva llegenda. */
+export const RAMPA_MAPA_CALOR: readonly string[] = [
+  '#fef08a',
+  '#facc15',
+  '#fb923c',
+  '#ef4444',
+  '#991b1b',
+];
+
 export interface EscalaMapa {
   min: number;
   max: number;
@@ -33,13 +60,44 @@ export function crearEscala(valors: number[], colors: readonly string[]): Escala
   return { min, max, talls, colors: colors.slice(0, talls.length + 1) };
 }
 
-/** Expressió `step` de MapLibre sobre la propietat `valor`. */
+/** Expressió `step` de MapLibre sobre la propietat `valor` (amb fallback segur si tots els valors són iguals). */
 export function expressioColor(escala: EscalaMapa, senseValor: string): unknown[] {
-  const step: unknown[] = ['step', ['get', 'valor'], escala.colors[0]];
+  const primerColor = escala.colors[0] ?? senseValor;
+  if (escala.talls.length === 0) {
+    return ['case', ['has', 'valor'], primerColor, senseValor];
+  }
+  const step: unknown[] = ['step', ['get', 'valor'], primerColor];
   escala.talls.forEach((tall, i) => {
-    step.push(tall, escala.colors[i + 1]);
+    step.push(tall, escala.colors[i + 1] ?? primerColor);
   });
   return ['case', ['has', 'valor'], step, senseValor];
+}
+
+/**
+ * Normalitza `valor` a `[floor, 1]` seguint els talls per quantils (estrictament ascendents)
+ * perquè tant el mapa de calor com el relleu 3D siguin visibles fins i tot amb dades molt dispars.
+ * Territoris sense dada retornen 0.
+ */
+export function expressioNivellQuantil(escala: EscalaMapa, floor: number): unknown[] {
+  if (escala.max <= escala.min) {
+    return ['case', ['has', 'valor'], Math.max(floor, 0.65), 0];
+  }
+  const punts: number[] = [escala.min];
+  for (const tall of escala.talls) {
+    if (tall > (punts[punts.length - 1] ?? -Infinity) && tall < escala.max) {
+      punts.push(tall);
+    }
+  }
+  punts.push(escala.max);
+
+  const interp: unknown[] = ['interpolate', ['linear'], ['get', 'valor']];
+  const ultim = punts.length - 1;
+  punts.forEach((p, idx) => {
+    const ratio = ultim > 0 ? idx / ultim : 1;
+    const out = floor + (1 - floor) * ratio;
+    interp.push(p, Number(out.toFixed(4)));
+  });
+  return ['case', ['has', 'valor'], interp, 0];
 }
 
 /** Rangs de la llegenda, un per color. */
