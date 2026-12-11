@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Nombres cortos de los 11 puertos, tal como se escriben en FAKE_PORTS.
@@ -40,8 +40,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    helmcode_api_key: SecretStr = SecretStr("")
-    aina_base_url: str = "https://api.helmcode.com/v1"
+    # Clave de Aina (D57). Se acepta el nombre antiguo HELMCODE_API_KEY como alias.
+    aina_api_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("AINA_API_KEY", "HELMCODE_API_KEY"),
+    )
+    # URL oficial del AinaHack 2026 (BSC, D57).
+    aina_base_url: str = "https://hackathon-api.applied-intelligence.bsc.es/v1"
     use_fakes: bool = False
     fake_ports: str = ""
     duckdb_path: Path = Path("../../data/vida.duckdb")
@@ -66,7 +71,7 @@ class Settings(BaseSettings):
         return [p for p in PORTS if p in demanats]
 
     def te_clau_aina(self) -> bool:
-        return bool(self.helmcode_api_key.get_secret_value())
+        return bool(self.aina_api_key.get_secret_value())
 
 
 @lru_cache

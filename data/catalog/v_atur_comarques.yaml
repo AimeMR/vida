@@ -3,6 +3,10 @@ taula: v_atur_comarques
 descripcio: >-
   Taxa d'atur registral per comarca, 2023 i 2024, i la variació en punts. Cada taxa és la
   mitjana de les taxes municipals ponderada per la població de cada municipi.
+cobertura:
+  ambit: "Catalunya: 43 comarques"
+  periode: "2023 i 2024"
+  restriccions: "Taxa comarcal calculada com a mitjana de les taxes municipals ponderada per població; no és una taxa oficial comarcal."
 font:
   id: observatori_territori
   nom: "Observatori del Territori · Indicadors territorials"

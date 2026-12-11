@@ -3,6 +3,10 @@ taula: v_poblacio_any
 descripcio: >-
   Població empadronada de tot Catalunya per any (suma de tots els municipis), total i per sexe.
   De 2009 a 2025; falta 2018, que la font no publica.
+cobertura:
+  ambit: "Catalunya sencera, sense desglossament territorial"
+  periode: "2009–2025 (sense 2018, que la font no publica)"
+  restriccions: "Total i per sexe; per a municipis o comarques, poblacio_municipis."
 font:
   id: padro_municipal
   nom: "Dades Obertes de Catalunya · Padró municipal d'habitants per municipi, any i sexe"

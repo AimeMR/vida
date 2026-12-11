@@ -4,6 +4,10 @@ descripcio: >-
   Població per municipi, sexe i edat simple (0 a 100 anys o més), del darrer any disponible.
   Ve del registre de població del CatSalut. Per a la piràmide per grups de 5 anys, millor
   la vista v_piramide_edats.
+cobertura:
+  ambit: "Catalunya: 947 municipis i 43 comarques"
+  periode: "Només el darrer any disponible (2026); no hi ha evolució temporal"
+  restriccions: "Ve del Registre central de població del CatSalut, no del padró: el total pot diferir una mica de poblacio_municipis."
 font:
   id: catsalut_rca
   nom: "CatSalut · Registre central de població per municipi"
