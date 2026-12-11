@@ -3,6 +3,7 @@
 Matxa ja llegeix bé els números en català (milers amb punt, decimals amb coma, %, anys):
 comprovat amb whisper. Aquí només es neteja el que llegiria malament:
 - markdown (`**negreta**`, `#`, vinyetes, enllaços, codi);
+- dates (`15/03/2024`, `15/03`, `03/2024`, `2024-03-15` → «15 de març de 2024»);
 - símbols i abreviatures (`€`, `km²`, `hab.`, `p. ex.`…);
 - gènere femení de 2 i 200…900 davant de noms femenins («2.000 persones» → «dues mil»).
 """
@@ -25,6 +26,15 @@ _SIMBOLS = [
     (r"/", " "),
 ]
 
+_MESOS = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost",
+          "setembre", "octubre", "novembre", "desembre"]  # fmt: skip
+
+# Les dates van abans dels símbols: si no, la `/` es convertiria en un espai.
+_DATA_DMA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_DATA_ISO = re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b")
+_DATA_MA = re.compile(r"\b(\d{1,2})/(\d{4})\b")
+_DATA_DM = re.compile(r"\b(\d{1,2})/(\d{1,2})\b")
+
 # Noms femenins habituals a les respostes de VIDA.
 _FEMENINS = (
     "persones|dones|llars|famílies|empreses|hectàrees|comarques|vegades|hores|"
@@ -42,11 +52,30 @@ def normalitzar(text: str) -> str:
     t = re.sub(r"`+([^`]*)`+", r"\1", t)  # `codi` → codi
     t = re.sub(r"(\*\*|__|\*|_|~~)", "", t)  # negreta, cursiva, ratllat
     t = re.sub(r"^\s*(#{1,6}|[-*•]|\d+\.)\s+", "", t, flags=re.MULTILINE)  # títols, vinyetes
+    t = _dates(t)
     for patro, subst in _SIMBOLS:
         t = re.sub(patro, subst, t, flags=re.IGNORECASE)
     t = _NUM_FEMENI.sub(_femeni, t)
     t = re.sub(r"\s+([,.;:!?])", r"\1", t)
     return re.sub(r"\s+", " ", t).strip()
+
+
+def _dates(t: str) -> str:
+    t = _DATA_DMA.sub(lambda m: _data(m.group(0), m.group(1), m.group(2), m.group(3)), t)
+    t = _DATA_ISO.sub(lambda m: _data(m.group(0), m.group(3), m.group(2), m.group(1)), t)
+    t = _DATA_MA.sub(lambda m: _data(m.group(0), None, m.group(1), m.group(2)), t)
+    return _DATA_DM.sub(lambda m: _data(m.group(0), m.group(1), m.group(2), None), t)
+
+
+def _data(original: str, dia: str | None, mes: str, any_: str | None) -> str:
+    """«15 de març de 2024». Si el dia o el mes no són vàlids, deixa el text com estava."""
+    d, m = int(dia) if dia else 1, int(mes)
+    if not (1 <= m <= 12 and 1 <= d <= 31):
+        return original
+    nom = _MESOS[m - 1]
+    de_mes = f"d'{nom}" if nom[0] in "ao" else f"de {nom}"
+    text = f"{d} {de_mes}" if dia else nom
+    return f"{text} de {any_}" if any_ else text
 
 
 def _femeni(m: re.Match[str]) -> str:

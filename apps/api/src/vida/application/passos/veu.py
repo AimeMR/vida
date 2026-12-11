@@ -17,7 +17,7 @@ from vida.domain.models import Event, EventAudio
 
 log = logging.getLogger(__name__)
 
-PARALLEL_TTS = 3
+PARALLEL_TTS = 2  # D57: 60 RPM / 20 concurrents per equip
 URL_AUDIO = "/api/v1/audio/{}"
 
 
