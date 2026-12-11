@@ -1,0 +1,71 @@
+[project]
+name = "vida"
+version = "0.1.0"
+description = "VIDA · Visualització Intel·ligent de Dades Analítiques (AinaHack 2026 · Equip 6)"
+readme = "AGENTS.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Apache-2.0" }
+dependencies = [
+    # entrada
+    "pydantic>=2.9",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sse-starlette>=2.1",
+    "python-multipart>=0.0.12",
+    "slowapi>=0.1.9",
+    "typer>=0.12",
+    # composición
+    "pydantic-settings>=2.6",
+    # salida
+    "openai>=1.54",
+    "httpx>=0.27",
+    "duckdb>=1.1",
+    "sqlglot>=25.0",
+    "xlsxwriter>=3.2",
+    "jinja2>=3.1",
+    "weasyprint>=62",
+    "matplotlib>=3.9",
+    "pyyaml>=6.0",
+    # solo ingesta
+    "polars>=1.12",
+]
+
+[project.scripts]
+vida-ingest = "vida.adapters.inbound.cli.ingest:app"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "jsonschema>=4.23",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vida"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+extend-exclude = ["scratch"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "ASYNC", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # textos en catalán con caracteres no ASCII
+    "N818",  # excepciones en catalán sin sufijo Error (SqlBloquejada, ForaAbast…)
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.Form"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
