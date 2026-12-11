@@ -23,6 +23,9 @@ const ESTAT_TO_INT: Record<EstatOrbe, number> = {
   error: 7,
 };
 
+const TOC_MAX_PX = 10;
+const TOC_MAX_MS = 300;
+
 const VERTEX_SHADER = orbVertGlsl.replace('// #include <deformacio>', deformacioGlsl);
 
 export interface OrbSceneProps {
@@ -59,7 +62,7 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
     canvas.style.height = '100%';
     canvas.style.display = 'block';
     canvas.style.touchAction = 'none';
-    canvas.style.cursor = interactive ? 'grab' : 'default';
+    canvas.style.cursor = interactive ? 'pointer' : 'default';
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
@@ -96,6 +99,25 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
     scene.add(mesh);
 
     const detachTouch = touchController.attach(canvas, camera, mesh);
+
+    // Toc curt = gravar / aturar la veu (P9-3). S'afegeix després del controlador tàctil
+    // de Jose perquè el seu `alliberarOrbe` corri abans i no trepitgi l'estat `escoltant`.
+    // Arrossegar continua sent seu (deformació).
+    let tocInici: { x: number; y: number; t: number } | null = null;
+    const onTocInici = (ev: PointerEvent) => {
+      tocInici = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+    };
+    const onTocFi = (ev: PointerEvent) => {
+      const inici = tocInici;
+      tocInici = null;
+      if (!interactive || !inici) return;
+      const dist = Math.hypot(ev.clientX - inici.x, ev.clientY - inici.y);
+      if (dist < TOC_MAX_PX && performance.now() - inici.t < TOC_MAX_MS) {
+        useVida.getState().alternarGravacio();
+      }
+    };
+    canvas.addEventListener('pointerdown', onTocInici);
+    canvas.addEventListener('pointerup', onTocFi);
 
     const updateSize = () => {
       const width = Math.max(container.clientWidth, 1);
@@ -157,6 +179,8 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
       cancelAnimationFrame(rafId);
       unsubscribe();
       detachTouch();
+      canvas.removeEventListener('pointerdown', onTocInici);
+      canvas.removeEventListener('pointerup', onTocFi);
       resizeObserver.disconnect();
       geometry.dispose();
       material.dispose();
