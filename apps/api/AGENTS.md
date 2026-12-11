@@ -20,7 +20,7 @@ Cada adaptador real tiene un fake en `adapters/outbound/fakes/` que lee `package
 
 - `domain/` y `application/` pasan `mypy --strict`. Type hints en toda función pública.
 - Los modelos pydantic de `domain/models.py` reflejan `openapi.yaml` campo a campo (mismos nombres en catalán). Si no coinciden, manda el YAML.
-- Todo el camino de una petición es `async`. Lo bloqueante (DuckDB, WeasyPrint, matplotlib, ffmpeg) va con `await asyncio.to_thread(...)`.
+- Todo el camino de una petición es `async`. Lo bloqueante (DuckDB, matplotlib, ffmpeg) va con `await asyncio.to_thread(...)`.
 - Excepciones propias en `domain/errors.py`. Solo `inbound/http/errors.py` las convierte en `{"error": {"codi", "missatge"}}`, con el mensaje en catalán. En el SSE se emiten como `event: error`.
 - Logs con `consulta_id`; nunca la clave ni el audio.
 - DuckDB siempre `read_only=True`. Toda SQL pasa por `GuardaSQLPort` antes de `ConsultaDadesPort`.

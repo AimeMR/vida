@@ -134,11 +134,11 @@ apps/api/
 | `duckdb` | salida (datos) | consultas read_only, `COPY … TO parquet` |
 | `sqlglot` | salida (seguridad) | parseo y validación |
 | `xlsxwriter` | salida (export) | Excel con tabla con nombre + gráfico nativo |
-| `jinja2`, `weasyprint`, `matplotlib` | salida (informe) | PDF |
+| `matplotlib` | salida (informe) | PDF con `PdfPages` (D61; `jinja2` y `weasyprint` siguen instalados pero el informe ya no los usa) |
 | `pyyaml` | salida (catálogo) | catálogo YAML |
 | `polars` | solo ingesta | limpieza de CSV |
 
-**Desarrollo:** `ruff`, `mypy`, `jsonschema` (lo usa `make contract`). **Sistema:** `ffmpeg`, `libpango-1.0-0`, `libpangoft2-1.0-0`. SQLite viene con Python (`sqlite3`).
+**Desarrollo:** `ruff`, `mypy`, `jsonschema` (lo usa `make contract`). **Sistema:** `ffmpeg`. SQLite viene con Python (`sqlite3`).
 
 ## Variables de entorno (`apps/api/.env`)
 
@@ -159,7 +159,7 @@ apps/api/
 ## Convenciones
 
 - **Nombres:** dominio y contrato en catalán (`Resposta`, `consulta_id`); piezas técnicas en inglés (`XlsxExporter`). Archivos en snake_case.
-- **Async:** todo el camino de una petición. DuckDB, WeasyPrint, ffmpeg y matplotlib van en `asyncio.to_thread`.
+- **Async:** todo el camino de una petición. DuckDB, ffmpeg y matplotlib van en `asyncio.to_thread`.
 - **Errores:** dominio y aplicación lanzan excepciones propias (`domain/errors.py`); solo `inbound/http/errors.py` las traduce a `{"error": {"codi", "missatge"}}`, con el mensaje en catalán.
 - **Logs:** `logging` estándar con `consulta_id` en cada línea. Nunca se registran la clave ni el audio.
 - **Tipos:** type hints en todas las funciones públicas; `mypy --strict` en `domain/` y `application/`.

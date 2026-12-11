@@ -186,7 +186,7 @@ class ExportadorPort(Protocol):
 
 
 class RenderInformePort(Protocol):
-    """PDF con WeasyPrint (Gerard)."""
+    """Informe PDF con matplotlib (Aimé, D61)."""
 
     async def render(self, informe: DadesInforme) -> Path: ...
 

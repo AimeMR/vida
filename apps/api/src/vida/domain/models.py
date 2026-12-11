@@ -124,11 +124,19 @@ class CapaGeo(Model):
     valors: dict[str, float | None]
 
 
+class GeoNivell(Model):
+    nivell: Literal["comarca", "municipi"]
+    camp_codi: str
+    capes: list[CapaGeo] = Field(min_length=1, max_length=2)
+    etiquetes: dict[str, str] = {}
+
+
 class Geo(Model):
     nivell: Literal["comarca", "municipi"]
     camp_codi: str
     capes: list[CapaGeo] = Field(min_length=1, max_length=2)
     etiquetes: dict[str, str] = {}
+    alternatiu: GeoNivell | None = None
 
 
 class Mostreig(Model):
@@ -353,7 +361,7 @@ class Fet(Model):
     etiqueta: str | None = None  # a qué categoría se refiere ("Terrassa")
 
 
-Intencio = Literal["dades", "fora_abast", "ambigua", "no_ho_diu"]
+Intencio = Literal["dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu"]
 NivellSQL = Literal["trivial", "estandard", "complexa"]
 
 NomEina = Literal["descriu_taula", "executa_sql", "declarar_fora_cobertura"]

@@ -132,6 +132,43 @@
           "40": "Vallès Occidental",
           "41": "Vallès Oriental",
           "11": "Baix Llobregat"
+        },
+        "alternatiu": {
+          "nivell": "municipi",
+          "camp_codi": "codi_municipi",
+          "capes": [
+            {
+              "camp_valor": "atur_2023",
+              "etiqueta": "Atur 2023",
+              "unitat": "%",
+              "valors": {
+                "080193": 7.8,
+                "080734": 9.4,
+                "080961": 10.2,
+                "081878": 10.8,
+                "082798": 11.4
+              }
+            },
+            {
+              "camp_valor": "atur_2024",
+              "etiqueta": "Atur 2024",
+              "unitat": "%",
+              "valors": {
+                "080193": 7.8,
+                "080734": 9.1,
+                "080961": 9.6,
+                "081878": 10.4,
+                "082798": 10.8
+              }
+            }
+          ],
+          "etiquetes": {
+            "080193": "Barcelona",
+            "080734": "Cornellà de Llobregat",
+            "080961": "Granollers",
+            "081878": "Sabadell",
+            "082798": "Terrassa"
+          }
         }
       },
       "mostreig": null

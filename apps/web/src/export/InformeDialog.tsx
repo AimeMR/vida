@@ -7,7 +7,7 @@ import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_INFORME } from '@/theme/textos/informe';
 
-// Esquelet P2 (dueño: Gerard — P14 Informe PDF).
+// Informe PDF (dueño: Aimé, cedido por Gerard — D61).
 
 export function InformeDialog() {
   const consultaId = useVida((s) => s.informeDialogConsultaId);
