@@ -1,13 +1,36 @@
 # VIDA · Visualització Intel·ligent de Dades Analítiques
 
-Asistente de datos abiertos de Cataluña que se usa sobre todo con la voz, en catalán. AinaHack 2026 · reto 4 · Equip 6 (Aimé, Gerard, Jose, Enric).
+AinaHack 2026 · reto 4 · Equip 6 (Aimé, Gerard, Jose, Enric).
 
-Le preguntas por voz o por texto y responde con voz, texto, un gráfico (con alternativas), la tabla, la consulta en palabras y en SQL, la fuente, descarga para Excel o Power BI e informe en PDF. Funciona con los modelos de Aina (prelude-9b, alia-40b, whisper-ca, matxa-tts, catdecide).
+> Aquest projecte és un assistent de veu que permet consultar, verificar i exportar dades obertes de Catalunya a l'instant. Pensat per a la població general —per contrastar la desinformació en espais com els debats electorals— i, en una versió futura, per a empreses que vulguin analitzar les seves dades sense coneixements tècnics. Funciona amb els models d'Aina: whisper per entendre la pregunta, catdecide per detectar-ne la intenció i la complexitat, prelude i alia per convertir-la en una consulta SQL verificable i per proposar el gràfic més adequat, que el sistema valida amb càlculs exactes, i matxa per respondre en veu. Cada resposta mostra la consulta, les fonts oficials i es pot descarregar en Excel o com a informe PDF.
+
+## Qué hace
+
+Le preguntas por voz o por texto, en catalán, y responde con:
+
+- texto y voz;
+- un gráfico recomendado y hasta 3 alternativas, incluido el mapa de Cataluña por comarcas o municipios;
+- la tabla de resultados;
+- la consulta en palabras y en SQL, y las fuentes oficiales, para **verificar** cada número;
+- descarga en Excel, CSV o Parquet, conexión con Power BI e informe en PDF (desde la card).
+
+El LLM nunca inventa números: el backend calcula los datos y el modelo solo los redacta.
+
+## Modelos de Aina
+
+| Modelo | Para qué |
+| --- | --- |
+| `whisper-large-v3-ca` | Voz → texto |
+| `catdecide-1` | Intención de la pregunta (datos, fuera de alcance, ambigua) y complejidad de la SQL |
+| `alia-40b` / `prelude-9b` | SQL escalonada según la complejidad, y propuesta de texto y gráficos (validados en Python) |
+| `matxa-tts-ca` | Texto → voz, frase a frase |
+
+Diagrama: [`Diagrama de modelos.png`](Diagrama%20de%20modelos.png). Detalle en [`docs/08-ia-y-agente.md`](docs/08-ia-y-agente.md) y decisiones D56–D60.
 
 ## Arranque
 
 ```bash
-cp apps/api/.env.example apps/api/.env          # añade AINA_API_KEY
+cp apps/api/.env.example apps/api/.env          # añade la clave de Aina
 cp apps/web/.env.example apps/web/.env.local
 make setup
 make ingest      # datos abiertos → DuckDB
@@ -16,7 +39,35 @@ make dev         # http://localhost:5173
 
 Sin clave ni backend: `make fakes` (API con fakes) o `make mocks` (web con fixtures).
 
+La clave va solo en `apps/api/.env`, como `AINA_API_KEY=sk-…` (también se acepta el nombre antiguo `HELMCODE_API_KEY`). La URL por defecto ya es la oficial del hackathon (D57).
+
+### Windows sin `make` (PowerShell)
+
+Terminal 1, API:
+
+```powershell
+cd apps\api
+uv sync --system-certs
+uv run vida-ingest todo                          # solo si falta data\vida.duckdb
+$env:FAKE_PORTS = "llm,stt,tts,decide,guarda"    # o $env:USE_FAKES = "true" para todo en fake
+uv run uvicorn vida.main:app --reload --port 8000
+```
+
+Terminal 2, web:
+
+```powershell
+cd apps\web
+pnpm install
+$env:VITE_USE_MOCKS = "false"                     # "true" para usar fixtures sin backend
+pnpm dev                                          # http://localhost:5173
+```
+
 **Requisitos:** Python 3.12 + uv, Node 20+ + pnpm, ffmpeg, Pango (para WeasyPrint).
+
+## Más adelante
+
+- Que las empresas puedan analizar sus propios datos de forma privada.
+- Actualización periódica de los datos abiertos.
 
 ## Documentación
 

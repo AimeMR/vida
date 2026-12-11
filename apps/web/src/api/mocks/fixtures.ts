@@ -3,7 +3,6 @@ import eventsVeuRaw from '../../../../../packages/contracts/fixtures/events_veu.
 import frasesPontRaw from '../../../../../packages/contracts/fixtures/frases_pont.json';
 import respostaAclarimentRaw from '../../../../../packages/contracts/fixtures/resposta_aclariment.json';
 import respostaBarresRaw from '../../../../../packages/contracts/fixtures/resposta_barres.json';
-import respostaMapaRaw from '../../../../../packages/contracts/fixtures/resposta_mapa_comparativa.json';
 
 import type {
   ConsultaBloquejada,
@@ -14,12 +13,39 @@ import type {
   Salut,
   TipusGrafic,
 } from '../types';
+import {
+  FIXTURE_RESPOSTA_AREA,
+  FIXTURE_RESPOSTA_BARRES_AGRUPADES,
+  FIXTURE_RESPOSTA_BOMBOLLA,
+  FIXTURE_RESPOSTA_CAIXA,
+  FIXTURE_RESPOSTA_DENDROGRAMA,
+  FIXTURE_RESPOSTA_DISPERSIO,
+  FIXTURE_RESPOSTA_KPI,
+  FIXTURE_RESPOSTA_MARIMEKKO,
+  FIXTURE_RESPOSTA_PASTIS,
+  FIXTURE_RESPOSTA_TAULA,
+  FIXTURE_RESPOSTA_TREEMAP,
+} from './chartFixtures';
+import { FIXTURE_RESPOSTA_DISPAR_BY_TIPUS } from './disparateChartFixtures';
+import {
+  FIXTURE_DISPAR_MAPA_CATALUNYA_COMARQUES,
+  FIXTURE_DISPAR_MAPA_ESPANYA_COMARQUES,
+  FIXTURE_DISPAR_MAPA_ESPANYA_MUNICIPIS,
+  FIXTURE_DISPAR_MAPA_ESPANYA_PROVINCIES,
+  FIXTURE_MAPA_CATALUNYA_COMARQUES,
+  FIXTURE_MAPA_CATALUNYA_MUNICIPIS,
+  FIXTURE_MAPA_ESPANYA_CCAA,
+  FIXTURE_MAPA_ESPANYA_COMARQUES,
+  FIXTURE_MAPA_ESPANYA_PROVINCIES,
+} from './mapFixtures';
+
+export type MockFixtureVariant = 'equilibrat' | 'dispar';
 
 export const FIXTURE_EVENTS_VEU_SSE: string = eventsVeuRaw;
 export const FIXTURE_CONVERSES: ConversaResum[] = conversesRaw as unknown as ConversaResum[];
 export const FIXTURE_FRASES_PONT: FrasePont[] = frasesPontRaw as unknown as FrasePont[];
 export const FIXTURE_RESPOSTA_BARRES: Resposta = respostaBarresRaw as unknown as Resposta;
-export const FIXTURE_RESPOSTA_MAPA: Resposta = respostaMapaRaw as unknown as Resposta;
+export const FIXTURE_RESPOSTA_MAPA: Resposta = FIXTURE_MAPA_CATALUNYA_COMARQUES;
 export const FIXTURE_RESPOSTA_ACLARIMENT: Resposta = respostaAclarimentRaw as unknown as Resposta;
 
 export const FIXTURE_RESPOSTA_LINIA: Resposta = {
@@ -430,15 +456,145 @@ export const FIXTURE_BLOQUEJADES: ConsultaBloquejada[] = [
   },
 ];
 
+export const FIXTURE_RESPOSTA_BY_TIPUS: Record<TipusGrafic, Resposta> = {
+  barres: FIXTURE_RESPOSTA_BARRES,
+  barres_agrupades: FIXTURE_RESPOSTA_BARRES_AGRUPADES,
+  linia: FIXTURE_RESPOSTA_LINIA,
+  area: FIXTURE_RESPOSTA_AREA,
+  pastis: FIXTURE_RESPOSTA_PASTIS,
+  dispersio: FIXTURE_RESPOSTA_DISPERSIO,
+  bombolla: FIXTURE_RESPOSTA_BOMBOLLA,
+  caixa: FIXTURE_RESPOSTA_CAIXA,
+  histograma: FIXTURE_RESPOSTA_HISTOGRAMA,
+  piramide: FIXTURE_RESPOSTA_PIRAMIDE,
+  treemap: FIXTURE_RESPOSTA_TREEMAP,
+  dendrograma: FIXTURE_RESPOSTA_DENDROGRAMA,
+  marimekko: FIXTURE_RESPOSTA_MARIMEKKO,
+  kpi: FIXTURE_RESPOSTA_KPI,
+  mapa: FIXTURE_RESPOSTA_MAPA,
+  taula: FIXTURE_RESPOSTA_TAULA,
+};
+
+export { FIXTURE_RESPOSTA_DISPAR_BY_TIPUS };
+
+const FIXTURE_REGISTRE_PER_VARIANT: Record<MockFixtureVariant, Record<TipusGrafic, Resposta>> = {
+  equilibrat: FIXTURE_RESPOSTA_BY_TIPUS,
+  dispar: FIXTURE_RESPOSTA_DISPAR_BY_TIPUS,
+};
+
+let mockConsultaSeq = 0;
+
+function nextMockConsultaId(tag: string): string {
+  mockConsultaSeq += 1;
+  return `cq_mock_${tag}_${Date.now()}_${mockConsultaSeq}`;
+}
+
+function clonarFixture(base: Resposta, tag: string, pregunta: string): Resposta {
+  return {
+    ...base,
+    consulta_id: nextMockConsultaId(tag),
+    pregunta,
+    creada: new Date().toISOString(),
+  };
+}
+
+function normalitzarConsulta(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function seleccionarFixtureMapaPerPregunta(
+  pregunta: string,
+  variant: MockFixtureVariant,
+): { fixture: Resposta; tag: string } {
+  const q = normalitzarConsulta(pregunta);
+  const esEspanya = /\bespanya\b|\bestat\b|\bestatal\b|\bcanaries\b|\bbalears\b|\bceuta\b|\bmelilla\b/.test(
+    q,
+  );
+  const esCcaa = /\bcc\.?\s*aa\.?\b|\bcomunitat(s)?\s+autonom/.test(q);
+  const esProvincia = /\bprovinc/.test(q);
+  const esMunicipi = /\bmunicipi/.test(q);
+  const esComarca = /\bcomarc/.test(q);
+
+  if (esCcaa) {
+    return { fixture: FIXTURE_MAPA_ESPANYA_CCAA, tag: 'mapa_esp_ccaa' };
+  }
+
+  if (esEspanya && esMunicipi) {
+    return { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_MUNICIPIS, tag: 'mapa_esp_municipis' };
+  }
+
+  if (esProvincia) {
+    return variant === 'dispar'
+      ? { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_PROVINCIES, tag: 'dispar_mapa_esp_provincies' }
+      : { fixture: FIXTURE_MAPA_ESPANYA_PROVINCIES, tag: 'mapa_esp_provincies' };
+  }
+
+  if (esEspanya || (esComarca && q.includes('espany'))) {
+    return variant === 'dispar'
+      ? { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_COMARQUES, tag: 'dispar_mapa_esp_comarques' }
+      : { fixture: FIXTURE_MAPA_ESPANYA_COMARQUES, tag: 'mapa_esp_comarques' };
+  }
+
+  if (esMunicipi) {
+    return variant === 'dispar'
+      ? { fixture: FIXTURE_DISPAR_MAPA_ESPANYA_MUNICIPIS, tag: 'dispar_mapa_esp_municipis' }
+      : { fixture: FIXTURE_MAPA_CATALUNYA_MUNICIPIS, tag: 'mapa_cat_municipis' };
+  }
+
+  return variant === 'dispar'
+    ? { fixture: FIXTURE_DISPAR_MAPA_CATALUNYA_COMARQUES, tag: 'dispar_mapa_cat_comarques' }
+    : { fixture: FIXTURE_MAPA_CATALUNYA_COMARQUES, tag: 'mapa_cat_comarques' };
+}
+
 export function seleccionarFixtureMock(
   pregunta: string,
   tipusPreferit?: TipusGrafic | null,
+  variant: MockFixtureVariant = 'equilibrat',
 ): Resposta {
+  const registre = FIXTURE_REGISTRE_PER_VARIANT[variant];
+  const tagPrefix = variant === 'dispar' ? 'dispar_' : '';
+
+  if (tipusPreferit === 'mapa') {
+    const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, variant);
+    return clonarFixture(fixture, tag, pregunta);
+  }
+
+  if (tipusPreferit) {
+    return clonarFixture(registre[tipusPreferit], `${tagPrefix}${tipusPreferit}`, pregunta);
+  }
+
+  if (variant === 'dispar') {
+    const normalized = pregunta.trim().toLowerCase();
+    for (const [tipus, fixture] of Object.entries(FIXTURE_RESPOSTA_DISPAR_BY_TIPUS) as Array<
+      [TipusGrafic, Resposta]
+    >) {
+      if (fixture.pregunta.trim().toLowerCase() === normalized) {
+        return clonarFixture(fixture, `dispar_${tipus}`, pregunta);
+      }
+    }
+    const qDispar = normalitzarConsulta(pregunta);
+    if (
+      qDispar.includes('mapa') ||
+      qDispar.includes('espanya') ||
+      qDispar.includes('provinc') ||
+      qDispar.includes('comarc')
+    ) {
+      const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, 'dispar');
+      return clonarFixture(fixture, tag, pregunta);
+    }
+    return clonarFixture(FIXTURE_RESPOSTA_DISPAR_BY_TIPUS.barres, 'dispar_barres', pregunta);
+  }
+
   const q = pregunta.toLowerCase();
+  const qNorm = normalitzarConsulta(pregunta);
 
   if (q.includes('fora') || q.includes('temps fa') || q.includes('futbol')) {
     return {
-      consulta_id: `cq_mock_${Date.now()}`,
+      consulta_id: nextMockConsultaId('fora'),
       conversa_id: 'cv_01',
       estat: 'fora_abast',
       pregunta,
@@ -459,7 +615,7 @@ export function seleccionarFixtureMock(
 
   if (q.includes('sense dades') || q.includes('buit')) {
     return {
-      consulta_id: `cq_mock_${Date.now()}`,
+      consulta_id: nextMockConsultaId('buit'),
       conversa_id: 'cv_01',
       estat: 'sense_dades',
       pregunta,
@@ -479,74 +635,79 @@ export function seleccionarFixtureMock(
   }
 
   if (q.includes('quanta gent') || q.includes('aclariment')) {
-    return {
-      ...FIXTURE_RESPOSTA_ACLARIMENT,
-      consulta_id: `cq_mock_${Date.now()}`,
-      pregunta,
-      creada: new Date().toISOString(),
-    };
+    return clonarFixture(FIXTURE_RESPOSTA_ACLARIMENT, 'aclariment', pregunta);
+  }
+
+  if (q.includes('marimekko') || q.includes('pernoctaci') || q.includes('turis')) {
+    return clonarFixture(FIXTURE_RESPOSTA_MARIMEKKO, 'marimekko', pregunta);
+  }
+
+  if (q.includes('dendrograma') || q.includes('estructura territorial')) {
+    return clonarFixture(FIXTURE_RESPOSTA_DENDROGRAMA, 'dendrograma', pregunta);
+  }
+
+  if (q.includes('treemap')) {
+    return clonarFixture(FIXTURE_RESPOSTA_TREEMAP, 'treemap', pregunta);
+  }
+
+  if (q.includes('bomboll')) {
+    return clonarFixture(FIXTURE_RESPOSTA_BOMBOLLA, 'bombolla', pregunta);
+  }
+
+  if (q.includes('dispersi') || q.includes('esperança de vida')) {
+    return clonarFixture(FIXTURE_RESPOSTA_DISPERSIO, 'dispersio', pregunta);
+  }
+
+  if (q.includes('caixa') || q.includes('quartil')) {
+    return clonarFixture(FIXTURE_RESPOSTA_CAIXA, 'caixa', pregunta);
+  }
+
+  if (q.includes('pastís') || q.includes('pastis') || q.includes('tinença')) {
+    return clonarFixture(FIXTURE_RESPOSTA_PASTIS, 'pastis', pregunta);
+  }
+
+  if (q.includes('renovabl') || q.includes('elèctric') || q.includes('àrea')) {
+    return clonarFixture(FIXTURE_RESPOSTA_AREA, 'area', pregunta);
+  }
+
+  if (q.includes('sector') || q.includes('agrupad')) {
+    return clonarFixture(FIXTURE_RESPOSTA_BARRES_AGRUPADES, 'barres_agrupades', pregunta);
+  }
+
+  if (q.includes('kpi') || q.includes('grans xifres')) {
+    return clonarFixture(FIXTURE_RESPOSTA_KPI, 'kpi', pregunta);
+  }
+
+  if (q.includes('taula completa') || q.includes('indicadors socioeconòmics')) {
+    return clonarFixture(FIXTURE_RESPOSTA_TAULA, 'taula', pregunta);
   }
 
   if (
-    tipusPreferit === 'mapa' ||
-    q.includes('atur') ||
-    q.includes('mapa') ||
-    q.includes('comarc')
+    qNorm.includes('espanya') ||
+    qNorm.includes('provinc') ||
+    qNorm.includes('comunitats autonom') ||
+    qNorm.includes('ccaa') ||
+    qNorm.includes('cc. aa.') ||
+    qNorm.includes('atur') ||
+    qNorm.includes('mapa') ||
+    qNorm.includes('comarc') ||
+    (qNorm.includes('municipis') && !qNorm.includes('valles') && !qNorm.includes('distribuc'))
   ) {
-    return {
-      ...FIXTURE_RESPOSTA_MAPA,
-      consulta_id: `cq_mock_${Date.now()}`,
-      pregunta,
-      creada: new Date().toISOString(),
-    };
+    const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, 'equilibrat');
+    return clonarFixture(fixture, tag, pregunta);
   }
 
-  if (
-    tipusPreferit === 'piramide' ||
-    q.includes('piràmide') ||
-    q.includes('piramide') ||
-    q.includes('edat')
-  ) {
-    return {
-      ...FIXTURE_RESPOSTA_PIRAMIDE,
-      consulta_id: `cq_mock_${Date.now()}`,
-      pregunta,
-      creada: new Date().toISOString(),
-    };
+  if (q.includes('piràmide') || q.includes('piramide') || q.includes('edat')) {
+    return clonarFixture(FIXTURE_RESPOSTA_PIRAMIDE, 'piramide', pregunta);
   }
 
-  if (
-    tipusPreferit === 'histograma' ||
-    tipusPreferit === 'caixa' ||
-    q.includes('renda') ||
-    q.includes('distribuci')
-  ) {
-    return {
-      ...FIXTURE_RESPOSTA_HISTOGRAMA,
-      consulta_id: `cq_mock_${Date.now()}`,
-      pregunta,
-      creada: new Date().toISOString(),
-    };
+  if (q.includes('renda') || q.includes('distribuci') || q.includes('histograma')) {
+    return clonarFixture(FIXTURE_RESPOSTA_HISTOGRAMA, 'histograma', pregunta);
   }
 
-  if (
-    tipusPreferit === 'linia' ||
-    tipusPreferit === 'area' ||
-    tipusPreferit === 'kpi' ||
-    q.includes('evoluci')
-  ) {
-    return {
-      ...FIXTURE_RESPOSTA_LINIA,
-      consulta_id: `cq_mock_${Date.now()}`,
-      pregunta,
-      creada: new Date().toISOString(),
-    };
+  if (q.includes('evoluci') || q.includes('línia') || q.includes('linia')) {
+    return clonarFixture(FIXTURE_RESPOSTA_LINIA, 'linia', pregunta);
   }
 
-  return {
-    ...FIXTURE_RESPOSTA_BARRES,
-    consulta_id: `cq_mock_${Date.now()}`,
-    pregunta,
-    creada: new Date().toISOString(),
-  };
+  return clonarFixture(FIXTURE_RESPOSTA_BARRES, 'barres', pregunta);
 }

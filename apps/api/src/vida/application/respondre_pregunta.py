@@ -1,17 +1,14 @@
-"""Caso de uso principal (Aimé, P5-1). Orquesta los pasos y publica eventos SSE.
+"""Caso de uso principal (Aimé base P5-1 · Gerard pipeline definitivo G6 / D56–D60).
 
-STT → triaje → agente → dominio (spec, alternativas, fets) → redacción → TTS → guardar.
+Orquesta el pipeline completo y publica eventos SSE:
+  Fase 1 (STT si voz) → Guarda de pregunta (`bloquejada`) →
+  Fase 2A (`catdecide-1`: cobertura + intención + atajo follow-up) →
+  Fase 2B (`catdecide-1`: score complejidad SQL 0/1/2) →
+  Fase 3 (Agente SQL escalonado `A(nr)→P(r)→A(r)` + `GuardaSQL` + DuckDB + Barrera 2) →
+  Fase 4 (Python: esquema + `fets` + muestra ≤ 20 → `alia-40b (nr)` JSON → `visualitzacio.py`) →
+  Fase 5 (SSE `resultat` + TTS frase a frase en paralelo + guardar en SQLite/Parquet + SSE `fi`).
 
-P5-1 (texto):
-- Historial: las últimas consultas `ok` de la conversación van al agente para que
-  entienda preguntas de seguimiento ("i a Girona?").
-- Intención `informe`: lanza `GenerarInforme` sobre la conversación y responde con
-  `informe_id`.
-- 0 filas → `estat: sense_dades` (no se dibuja un gráfico vacío).
-- La voz se solapa con `resultat`: el TTS arranca y `resultat` sale sin esperarlo;
-  cuando acaba, el `audio_url` se añade a la respuesta guardada y a `GET /consultes/{id}`.
-  Si la voz falla, la respuesta de texto sigue valiendo.
-El Parquet del resultado y el guardado SQLite son P5-2/3.
+Presupuesto global: 90 s (`TEMPS_ESGOTAT`). Sin intención `informe` (manual desde la card, D59).
 """
 
 import asyncio
@@ -24,7 +21,7 @@ from datetime import UTC, datetime
 from vida.application.canal_events import CanalEvents
 from vida.application.generar_informe import GenerarInforme
 from vida.application.passos import veu as passos_veu
-from vida.application.passos.agent import executar_agent
+from vida.application.passos.agent import executar_agent_escalonat
 from vida.application.ports import (
     AgentLLMPort,
     CatalegPort,
@@ -36,7 +33,7 @@ from vida.application.ports import (
     TranscripcioPort,
     VeuPort,
 )
-from vida.domain.errors import ErrorVida, NoTrobat
+from vida.domain.errors import ErrorVida, NoTrobat, TempsEsgotat
 from vida.domain.fets import calcular_fets
 from vida.domain.models import (
     ConsultaCreada,
@@ -50,39 +47,42 @@ from vida.domain.models import (
     FaseConsulta,
     Font,
     MissatgeAgent,
-    NouInforme,
     NovaConsulta,
     Resposta,
     Resultat,
     Taula,
     TempsMs,
     TipusGrafic,
+    TornPrevi,
 )
-from vida.domain.perfil import perfilar
-from vida.domain.visualitzacio import triar_visualitzacio
+from vida.domain.visualitzacio import ensamblar_visualitzacio
 
 log = logging.getLogger(__name__)
 
 MAX_FILES_TAULA = 2000
+MAX_MOSTRA_LLM = 20
 MAX_TORNS_HISTORIAL = 3
+PRESSUPOST_GLOBAL_S = 90.0
+
+# Umbrales de enrutamiento de Fase 2A (D56, calibrados con catdecide-1 real; afinado en G9).
+LLINDAR_FORA_ABAST = 0.75
+LLINDAR_ACLARIMENT = 0.70
+
 TEXT_FORA_ABAST = (
     "Aquesta pregunta queda fora de les dades obertes que conec. "
-    "Pregunta'm per població, territori o altres dades públiques de Catalunya."
+    "Puc respondre sobre població municipal, piràmide d'edats, taxa d'atur i renda familiar "
+    "disponible bruta de Catalunya."
 )
+TEXT_BLOQUEJADA = "No puc respondre aquesta pregunta. Pregunta'm sobre dades obertes de Catalunya."
 TEXT_SENSE_DADES = (
-    "No he trobat dades que responguin aquesta pregunta. "
+    "No he trobat dades que responguin aquesta pregunta dins la cobertura disponible. "
     "Prova de canviar el lloc, l'any o la manera de preguntar-ho."
-)
-TEXT_INFORME = "Estic preparant l'informe d'aquesta conversa. Te l'avisaré quan estigui llest."
-TEXT_INFORME_BUIT = (
-    "Encara no hi ha cap consulta en aquesta conversa per fer-ne un informe. "
-    "Fes-me primer alguna pregunta sobre les dades."
 )
 MISSATGES: dict[FaseConsulta, str | None] = {
     "transcrivint": "T'escolto…",
     "pensant": "Pensant…",
     "consultant": "Consultant les dades…",
-    "dibuixant": None,
+    "dibuixant": "Preparant la resposta…",
     "parlant": None,
 }
 
@@ -105,6 +105,14 @@ class _Peticio:
     conversa_nova: bool = False
     audio: bytes | None = None
     mime: str = "audio/wav"
+
+
+@dataclass
+class _ContextConversa:
+    missatges: list[MissatgeAgent]
+    historial_sql: list[str]
+    torn_previ: TornPrevi | None
+    ultim_torn: Resposta | None
 
 
 @dataclass
@@ -183,13 +191,20 @@ class RespondrePregunta:
 
     async def _processar(self, p: _Peticio) -> None:
         try:
-            resposta, frases, resultat = await self._respondre(p)
+            resposta, frases, resultat = await asyncio.wait_for(
+                self._respondre(p),
+                timeout=PRESSUPOST_GLOBAL_S,
+            )
             veu = self._llancar_veu(p, frases)
             await self._publicar(p, Event(tipus="resultat", dades=resposta))
             if veu is not None:
                 resposta = await self._esperar_veu(p, resposta, veu)
             await self._desar(resposta, resultat)
             await self._publicar(p, Event(tipus="fi", dades=EventFi(consulta_id=p.consulta_id)))
+        except TimeoutError:
+            err = TempsEsgotat(consulta_id=p.consulta_id)
+            log.warning("[%s] %s: %s", p.consulta_id, err.codi, err.missatge)
+            await self._error(p, ErrorDetall(codi=err.codi, missatge=err.missatge))
         except ErrorVida as e:
             log.warning("[%s] %s: %s", p.consulta_id, e.codi, e.missatge)
             await self._error(p, ErrorDetall(codi=e.codi, missatge=e.missatge))
@@ -238,21 +253,29 @@ class RespondrePregunta:
         self.canal.actualitzar_resposta(p.consulta_id, resposta)
         return resposta
 
-    async def _historial(self, p: _Peticio) -> list[MissatgeAgent]:
-        """Las últimas consultas respondidas de la conversación, como turnos user/assistant."""
+    async def _context_conversa(self, p: _Peticio) -> _ContextConversa:
+        """Últimos 3 turnos `ok` para historial del agente, 2A (`torn_previ`) y 2B (`sql`)."""
+        buit = _ContextConversa(missatges=[], historial_sql=[], torn_previ=None, ultim_torn=None)
         if p.conversa_nova:
-            return []
+            return buit
         try:
             conversa = await self.converses.obtenir(p.conversa_id)
         except NoTrobat:
-            return []
+            return buit
         except ErrorVida as e:
             log.warning("[%s] sense historial: %s", p.consulta_id, e.missatge)
-            return []
+            return buit
+
         torns = [r for r in conversa.consultes if r.estat == "ok" and r.consulta is not None]
+        if not torns:
+            return buit
+
+        recents = torns[-MAX_TORNS_HISTORIAL:]
         missatges: list[MissatgeAgent] = []
-        for r in torns[-MAX_TORNS_HISTORIAL:]:
+        historial_sql: list[str] = []
+        for r in recents:
             assert r.consulta is not None
+            historial_sql.append(r.consulta.sql)
             missatges.append(MissatgeAgent(rol="user", contingut=r.pregunta))
             missatges.append(
                 MissatgeAgent(
@@ -260,36 +283,75 @@ class RespondrePregunta:
                     contingut=f"{r.text_resposta}\n\nSQL utilitzada:\n{r.consulta.sql}",
                 )
             )
-        return missatges
 
-    async def _informe(self, p: _Peticio, temps: TempsMs) -> Resposta:
-        if self.informe is None or p.conversa_nova:
-            return self._resposta(p, temps, estat="ok", text=TEXT_INFORME_BUIT)
-        creat = await self.informe.crear(NouInforme(conversa_id=p.conversa_id))
-        return self._resposta(p, temps, estat="ok", text=TEXT_INFORME, informe_id=creat.informe_id)
+        ultim = recents[-1]
+        columnes_previes = [c.camp for c in ultim.taula.columnes] if ultim.taula else []
+        torn_previ = TornPrevi(
+            pregunta_previa=ultim.pregunta,
+            text_resposta_previa=ultim.text_resposta,
+            columnes_previes=columnes_previes,
+        )
+        return _ContextConversa(
+            missatges=missatges,
+            historial_sql=historial_sql,
+            torn_previ=torn_previ,
+            ultim_torn=ultim,
+        )
+
+    async def _carregar_resultat_previ(self, ultim: Resposta) -> Resultat | None:
+        try:
+            return await self.converses.resultat(ultim.consulta_id)
+        except (NoTrobat, ErrorVida) as exc:
+            log.info("[%s] no s'ha pogut reutilitzar el Resultat previ: %s", ultim.consulta_id, exc)
+            return None
 
     async def _respondre(self, p: _Peticio) -> tuple[Resposta, list[str], Resultat | None]:
         """La `Resposta`, las frases que hay que decir en voz alta y el `Resultat` completo."""
         temps = TempsMs()
 
+        # -------------------------------------------------------- Fase 1: Entrada (STT si voz)
         if p.audio is not None:
             await self._fase(p, "transcrivint")
-            t = time.perf_counter()
+            t_stt = time.perf_counter()
             p.pregunta = await passos_veu.transcriure(p.audio, p.mime, self.stt)
-            temps.stt = _ms(t)
+            temps.stt = _ms(t_stt)
             await self._publicar(
                 p, Event(tipus="transcripcio", dades=EventTranscripcio(text=p.pregunta))
             )
 
+        # Guarda de seguridad de la pregunta (Enric, P8) antes de catdecide-1
+        veredicte = self.guarda.revisar_pregunta(p.pregunta, p.consulta_id)
+        if not veredicte.permesa:
+            text = veredicte.motiu or TEXT_BLOQUEJADA
+            return self._resposta(p, temps, estat="bloquejada", text=text), [], None
+
+        # -------------------------------------------------------- Fase 2A: Triaje (catdecide-1)
         await self._fase(p, "pensant")
-        t = time.perf_counter()
-        intencio = await self.decisio.classificar(p.pregunta)
-        if intencio == "fora_abast":
-            return self._resposta(p, temps, estat="fora_abast", text=TEXT_FORA_ABAST), [], None
-        if intencio == "informe":
-            return await self._informe(p, temps), [], None
-        if intencio in ("ambigua", "no_ho_diu"):
-            aclariment = await self.llm.aclarir(p.pregunta, self.cataleg.resum())
+        t_inici = time.perf_counter()
+        ctx = await self._context_conversa(p)
+        cobertura = self.cataleg.cobertura()
+        triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
+
+        if triatge.intencio == "fora_abast" and triatge.confianca >= LLINDAR_FORA_ABAST:
+            temps.llm = _ms(t_inici)
+            if p.resposta_veu:
+                await self._fase(p, "parlant")
+            return (
+                self._resposta(p, temps, estat="fora_abast", text=TEXT_FORA_ABAST),
+                [TEXT_FORA_ABAST],
+                None,
+            )
+
+        cal_aclarir = (
+            triatge.intencio in ("ambigua", "no_ho_diu")
+            and triatge.confianca >= LLINDAR_ACLARIMENT
+            and ctx.torn_previ is None
+        )
+        if cal_aclarir:
+            aclariment = await self.llm.aclarir(p.pregunta, cobertura)
+            temps.llm = _ms(t_inici)
+            if p.resposta_veu:
+                await self._fase(p, "parlant")
             return (
                 self._resposta(
                     p, temps, estat="aclariment", text=aclariment.pregunta, aclariment=aclariment
@@ -298,53 +360,127 @@ class RespondrePregunta:
                 None,
             )
 
-        historial = await self._historial(p)
-        await self._fase(p, "consultant")
-        agent = await executar_agent(
-            p.pregunta, historial, self.llm, self.cataleg, self.guarda, self.consulta, p.consulta_id
-        )
-        temps.sql = agent.resultat.temps_ms
-        resultat = agent.resultat
-        if resultat.files_totals == 0:
-            return (
-                self._resposta(
-                    p,
-                    temps,
-                    estat="sense_dades",
-                    text=TEXT_SENSE_DADES,
-                    consulta=ConsultaExplicada(
-                        sql=agent.sql,
+        # Atajo follow-up (decided=True estricto en nomes_explicacio_previa, D56)
+        resultat: Resultat | None = None
+        sql_usada: str | None = None
+        reutilitzat = False
+
+        if (
+            triatge.nomes_explicacio_previa
+            and triatge.decidit_explicacio
+            and ctx.ultim_torn is not None
+        ):
+            resultat = await self._carregar_resultat_previ(ctx.ultim_torn)
+            if resultat is not None:
+                reutilitzat = True
+                log.info(
+                    "[%s] drecera follow-up activada reutilitzant %s",
+                    p.consulta_id,
+                    ctx.ultim_torn.consulta_id,
+                )
+
+        # -------------------------------------------------------- Fases 2B + 3: Complejidad + SQL
+        if not reutilitzat:
+            nivell = await self.decisio.puntuar_complexitat(
+                p.pregunta, self.cataleg.resum(), ctx.historial_sql
+            )
+            await self._fase(p, "consultant")
+            agent = await executar_agent_escalonat(
+                pregunta=p.pregunta,
+                historial=ctx.missatges,
+                llm=self.llm,
+                cataleg=self.cataleg,
+                guarda=self.guarda,
+                consulta=self.consulta,
+                consulta_id=p.consulta_id,
+                nivell_inicial=nivell,
+            )
+            resultat = agent.resultat
+            sql_usada = agent.sql
+            if resultat is not None:
+                temps.sql = resultat.temps_ms
+
+            if agent.estat != "ok" or resultat is None or resultat.files_totals == 0:
+                text_sd = agent.motiu or TEXT_SENSE_DADES
+                temps.llm = max(0, _ms(t_inici) - (temps.sql or 0))
+                if p.resposta_veu:
+                    await self._fase(p, "parlant")
+                consulta_exp = (
+                    ConsultaExplicada(
+                        sql=sql_usada,
                         explicacio=_explicacio_plantilla(resultat),
                         origen_explicacio="plantilla",
+                    )
+                    if sql_usada and resultat is not None
+                    else None
+                )
+                return (
+                    self._resposta(
+                        p,
+                        temps,
+                        estat="sense_dades",
+                        text=text_sd,
+                        consulta=consulta_exp,
+                        fonts=self._fonts(sql_usada) if sql_usada else [],
                     ),
-                    fonts=self._fonts(agent.sql),
-                ),
-                [],
-                resultat,
-            )
+                    [text_sd],
+                    resultat,
+                )
 
+        assert resultat is not None
+
+        # -------------------------------------------------------- Fase 4: Síntesis + Visualización
         await self._fase(p, "dibuixant")
-        t_grafic = time.perf_counter()
-        perfil = perfilar(resultat)
-        visualitzacio = triar_visualitzacio(resultat, perfil, p.pregunta, p.tipus_preferit)
         fets = calcular_fets(resultat)
+        mostra = resultat.files[:MAX_MOSTRA_LLM]
+        sintesi = await self.llm.sintetitzar_resposta(
+            pregunta=p.pregunta,
+            sql=None if reutilitzat else sql_usada,
+            esquema_resultat=resultat.columnes,
+            fets=fets,
+            mostra=mostra,
+            tipus_preferit=p.tipus_preferit,
+        )
+
+        t_grafic = time.perf_counter()
+        if (
+            reutilitzat
+            and not sintesi.visualitzacions
+            and ctx.ultim_torn is not None
+            and ctx.ultim_torn.visualitzacio is not None
+        ):
+            visualitzacio = ctx.ultim_torn.visualitzacio
+        else:
+            visualitzacio = ensamblar_visualitzacio(
+                resultat, sintesi.visualitzacions, p.pregunta, p.tipus_preferit
+            )
         temps.grafic = _ms(t_grafic)
+        temps.llm = max(0, _ms(t_inici) - (temps.sql or 0) - (temps.grafic or 0))
 
-        redaccio = await self.llm.redactar(fets, p.pregunta, agent.sql)
-        temps.llm = _ms(t) - (temps.sql or 0) - (temps.grafic or 0)
-
-        if p.resposta_veu and redaccio.frases:
+        # -------------------------------------------------------- Fase 5: Entrega + Voz
+        if p.resposta_veu and sintesi.frases_veu:
             await self._fase(p, "parlant")
+
+        sql_final = sql_usada or (
+            ctx.ultim_torn.consulta.sql
+            if (reutilitzat and ctx.ultim_torn and ctx.ultim_torn.consulta)
+            else resultat.sql
+        )
+        fonts_finals = (
+            ctx.ultim_torn.fonts
+            if (reutilitzat and ctx.ultim_torn and ctx.ultim_torn.fonts)
+            else self._fonts(sql_final)
+        )
 
         resposta = self._resposta(
             p,
             temps,
             estat="ok",
-            text=redaccio.text_resposta,
+            text=sintesi.text_resposta,
             consulta=ConsultaExplicada(
-                sql=agent.sql,
-                explicacio=redaccio.explicacio or _explicacio_plantilla(resultat),
-                origen_explicacio="llm" if redaccio.explicacio else "plantilla",
+                sql=sql_final,
+                explicacio=sintesi.explicacio or _explicacio_plantilla(resultat),
+                origen_explicacio="llm" if sintesi.explicacio else "plantilla",
             ),
             visualitzacio=visualitzacio,
             taula=Taula(
@@ -353,9 +489,9 @@ class RespondrePregunta:
                 files_totals=resultat.files_totals,
                 truncada=resultat.files_totals > MAX_FILES_TAULA,
             ),
-            fonts=self._fonts(agent.sql),
+            fonts=fonts_finals,
         )
-        return resposta, redaccio.frases, resultat
+        return resposta, sintesi.frases_veu, resultat
 
     def _resposta(
         self, p: _Peticio, temps: TempsMs, *, estat: str, text: str, **extra: object
@@ -381,7 +517,7 @@ class RespondrePregunta:
 
 
 def _explicacio_plantilla(resultat: Resultat) -> str:
-    """Respaldo si el LLM no explica la consulta. P4-4 lo sustituye por la plantilla de sqlglot."""
+    """Respaldo determinista si el LLM no explica la consulta."""
     columnes = ", ".join(c.etiqueta for c in resultat.columnes)
     return (
         f"He consultat les dades obertes i he obtingut {resultat.files_totals} files ({columnes})."

@@ -38,7 +38,7 @@ export const buildDispersio: ChartBuilder = (spec, ctx) => {
   return {
     ...baseChartOption(ctx),
     legend: serieCamp ? { top: 0, textStyle: { color: ctx.palette.textSecondary } } : undefined,
-    grid: { top: serieCamp ? 36 : 20, right: 24, bottom: 28, left: 20, containLabel: true },
+    grid: { top: serieCamp ? 36 : 24, right: 24, bottom: 38, left: 24, containLabel: true },
     tooltip: {
       ...baseTooltip(ctx),
       trigger: 'item',
@@ -47,12 +47,16 @@ export const buildDispersio: ChartBuilder = (spec, ctx) => {
     },
     xAxis: {
       type: 'value',
+      scale: true,
       name: xCamp?.etiqueta,
+      nameLocation: 'middle',
+      nameGap: 24,
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
       axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(xCamp) },
     },
     yAxis: {
       type: 'value',
+      scale: true,
       name: yCamp?.etiqueta,
       splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
       axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(yCamp) },

@@ -60,7 +60,7 @@ def construir(settings: Settings) -> CasosUs:
     def fake(nom: str) -> bool:
         return nom in fakes
 
-    clau = settings.helmcode_api_key.get_secret_value()
+    clau = settings.aina_api_key.get_secret_value()
     client = crear_client(settings.aina_base_url, clau)
     tmp = settings.tmp_dir
 
@@ -68,9 +68,8 @@ def construir(settings: Settings) -> CasosUs:
     llm: AgentLLMPort = FakeLLM() if fake("llm") else AinaLLM(client)
     stt: TranscripcioPort = FakeTranscripcio() if fake("stt") else AinaTranscripcio(client)
     tts: VeuPort = FakeVeu() if fake("tts") else AinaVeu(client)
-    decisio: DecisioPort = (
-        FakeDecisio() if fake("decide") else AinaDecisio(settings.aina_base_url, clau)
-    )
+    # D57: catdecide-1 usa el mismo AsyncOpenAI que llm, stt y tts.
+    decisio: DecisioPort = FakeDecisio() if fake("decide") else AinaDecisio(client=client)
     consulta: ConsultaDadesPort = (
         FakeConsultaDades()
         if fake("consulta")
@@ -133,7 +132,9 @@ def construir(settings: Settings) -> CasosUs:
             informe=generar_informe,
             veu_per_defecte=settings.tts_voice,
         ),
-        exportar=ExportarDades(exportador=ports.exportador, fitxers=ports.fitxers),
+        exportar=ExportarDades(
+            exportador=ports.exportador, fitxers=ports.fitxers, converses=ports.converses
+        ),
         informe=generar_informe,
         converses=GestionarConverses(converses=ports.converses),
     )

@@ -101,7 +101,7 @@ Cada fila dice qué espera el `ChartSpec` y cuándo puntúa alto. "Columnas de `
 
 | Nivel | Fichero | Propiedad clave | Formato del código |
 | --- | --- | --- | --- |
-| Comarca (42) | `apps/web/public/geo/comarques.topo.json` | `codi` | Idescat, 2 dígitos, como texto (`"13"`) |
+| Comarca (43, con el Lluçanès) | `apps/web/public/geo/comarques.topo.json` | `codi` | Idescat, 2 dígitos, como texto (`"13"`) |
 | Municipio (947) | `apps/web/public/geo/municipis.topo.json` | `codi` | Idescat, 6 dígitos con dígito de control, como texto (`"080193"`) |
 
 Las geometrías salen de la cartografía oficial del ICGC, simplificadas (`mapshaper -simplify 10%`). El backend lleva la misma tabla de códigos en DuckDB (`dim_territori`), así que todo código que envía existe en el TopoJSON. Las comarcas siguen la división vigente que use el ICGC (verificar el número al descargar).

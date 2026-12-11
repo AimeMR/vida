@@ -2,10 +2,10 @@ import { ChevronDown, Download, FileSpreadsheet, FileText, Package } from 'lucid
 
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { exportUrls } from '@/state/queries/converses';
+import { EXCEL_CONVERSA_DISPONIBLE, exportUrls } from '@/state/queries/converses';
 import { TEXTOS_EXPORT } from '@/theme/textos/export';
 
-// Esquelet P2 (dueño: Aimé — P12-3 Exportació).
+// P12-3 (Aimé): descàrregues d'una resposta (xlsx, csv, parquet).
 
 export interface DownloadMenuProps {
   consultaId: string;
@@ -41,7 +41,7 @@ export function DownloadMenu({ consultaId, conversaId }: DownloadMenuProps) {
             <Package className="h-3.5 w-3.5 text-[var(--peach-series)]" />
             {TEXTOS_EXPORT.parquetResposta}
           </DropdownMenuItem>
-          {conversaId ? (
+          {EXCEL_CONVERSA_DISPONIBLE && conversaId ? (
             <DropdownMenuItem
               href={exportUrls.conversa(conversaId)}
               download

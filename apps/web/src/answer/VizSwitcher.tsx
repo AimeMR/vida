@@ -16,6 +16,51 @@ export interface VizSwitcherProps {
   onExportImage?: (format: 'png' | 'svg') => void;
 }
 
+function buildSpecTabLabel(spec: ChartSpec, allSpecs: ChartSpec[]): string {
+  const baseLabel = TEXTOS_COMU.tipusGrafic[spec.tipus];
+  const sameType = allSpecs.filter((item) => item.tipus === spec.tipus);
+  if (sameType.length <= 1) {
+    return baseLabel;
+  }
+
+  const qualifiers: string[] = [];
+
+  if (spec.tipus === 'barres' || spec.tipus === 'barres_agrupades') {
+    const orientacio =
+      spec.opcions?.orientacio === 'horitzontal'
+        ? TEXTOS_COMU.switcher.orientacioHoritzontal
+        : TEXTOS_COMU.switcher.orientacioVertical;
+
+    if (spec.tipus === 'barres_agrupades') {
+      qualifiers.push(
+        spec.opcions?.apilat ? TEXTOS_COMU.switcher.apilat : TEXTOS_COMU.switcher.agrupat,
+      );
+      qualifiers.push(orientacio);
+      if (spec.codificacio.serie) {
+        qualifiers.push(TEXTOS_COMU.switcher.perSerie);
+      }
+    } else {
+      qualifiers.push(orientacio);
+      const sameOrientCount = sameType.filter(
+        (item) =>
+          (item.opcions?.orientacio ?? 'vertical') === (spec.opcions?.orientacio ?? 'vertical'),
+      ).length;
+      if (sameOrientCount > 1 && !spec.opcions?.ordre) {
+        qualifiers.push(TEXTOS_COMU.switcher.ordreOriginal);
+      }
+    }
+  } else if (spec.tipus === 'area' || spec.tipus === 'linia') {
+    const yCount = spec.codificacio.y?.length ?? 0;
+    if (yCount === 1 && !spec.codificacio.serie) {
+      qualifiers.push(TEXTOS_COMU.switcher.unaSerie);
+    } else if (yCount > 1) {
+      qualifiers.push(TEXTOS_COMU.switcher.multiSeries(yCount));
+    }
+  }
+
+  return qualifiers.length > 0 ? `${baseLabel} (${qualifiers.join(' · ')})` : baseLabel;
+}
+
 export function VizSwitcher({
   consultaId,
   visualitzacio,
@@ -46,7 +91,7 @@ export function VizSwitcher({
                     : 'bg-[var(--bg-sidebar)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {TEXTOS_COMU.tipusGrafic[spec.tipus]}
+                {buildSpecTabLabel(spec, allSpecs)}
               </button>
             </Tooltip>
           );

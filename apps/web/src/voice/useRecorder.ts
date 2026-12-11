@@ -1,4 +1,10 @@
-// Esquelet P2 (dueño: Enric — P9 Voz). No implementa captura real en aquesta fase.
+// Hook de gravació (dueño: Enric — P9-3). Embolcall React de la gravadora única
+// (`voice/gravadora.ts`). L'orbe no el fa servir: crida `alternarGravacio` del slice de veu.
+// Es manté per si un component (p. ex. un botó de micro) vol gravar pel seu compte.
+
+import { useCallback, useState } from 'react';
+
+import { aturarGravacio, iniciarGravacio, suportada } from './gravadora';
 
 export interface RecorderState {
   gravant: boolean;
@@ -8,20 +14,32 @@ export interface RecorderState {
 }
 
 export function useRecorder(
-  _onAudioReady: (wavBlob: Blob) => void,
-  _onLevel?: (level: number) => void,
+  onAudioReady: (wavBlob: Blob) => void,
+  onLevel?: (level: number) => void,
+  onError?: (missatge: string) => void,
 ): RecorderState {
-  void _onAudioReady;
-  void _onLevel;
+  const [gravant, setGravant] = useState(false);
 
-  return {
-    gravant: false,
-    suportat: false,
-    async iniciar() {
-      // Implementació pendent d'Enric (@ricky0123/vad-web → WAV 16 kHz mono)
-    },
-    aturar() {
-      // Implementació pendent d'Enric
-    },
-  };
+  const iniciar = useCallback(async () => {
+    setGravant(true);
+    await iniciarGravacio({
+      onAudio: (wav) => {
+        setGravant(false);
+        onAudioReady(wav);
+      },
+      onNivell: (nivell) => onLevel?.(nivell),
+      onSenseVeu: () => setGravant(false),
+      onError: (missatge) => {
+        setGravant(false);
+        onError?.(missatge);
+      },
+    });
+  }, [onAudioReady, onLevel, onError]);
+
+  const aturar = useCallback(() => {
+    aturarGravacio();
+    setGravant(false);
+  }, []);
+
+  return { gravant, suportat: suportada(), iniciar, aturar };
 }

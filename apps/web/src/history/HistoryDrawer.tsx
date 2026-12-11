@@ -14,6 +14,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Tabs } from '@/components/ui/tabs';
 import { MiniOrb } from '@/orb/OrbScene';
 import {
+  EXCEL_CONVERSA_DISPONIBLE,
   exportUrls,
   useConsultesBloquejades,
   useConverses,
@@ -149,14 +150,16 @@ export function HistoryDrawer() {
                         </button>
 
                         <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100">
-                          <a
-                            href={exportUrls.conversa(conv.conversa_id)}
-                            download
-                            title={TEXTOS_HISTORIAL.exportarExcel}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
-                          >
-                            <FileSpreadsheet className="h-3.5 w-3.5" />
-                          </a>
+                          {EXCEL_CONVERSA_DISPONIBLE ? (
+                            <a
+                              href={exportUrls.conversa(conv.conversa_id)}
+                              download
+                              title={TEXTOS_HISTORIAL.exportarExcel}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                            >
+                              <FileSpreadsheet className="h-3.5 w-3.5" />
+                            </a>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => void handleEsborrarUna(conv.conversa_id)}
