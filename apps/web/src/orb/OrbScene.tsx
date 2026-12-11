@@ -9,8 +9,9 @@ import orbFragGlsl from './shaders/orb.frag.glsl?raw';
 import orbVertGlsl from './shaders/orb.vert.glsl?raw';
 import { createOrbTouchController } from './useOrbTouch';
 
-// Esquelet P2 funcional (dueño: Enric — P10 Orbe).
-// Llegeix `estatOrbe` i `nivellAudio` de useVida dins del bucle de render i allibera recursos en desmuntar.
+// Orbe VIDA (Enric, P10-1). Llegeix `estatOrbe` i `nivellAudio` de useVida i allibera recursos en desmuntar.
+// Cada estat (D47) és un pes 0–1 que s'acosta a l'estat actual a cada frame: els shaders
+// barregen els 8 pesos i el canvi d'estat es veu com un fos de ~0,2 s, mai com un salt.
 
 const ESTAT_TO_INT: Record<EstatOrbe, number> = {
   repos: 0,
@@ -23,10 +24,25 @@ const ESTAT_TO_INT: Record<EstatOrbe, number> = {
   error: 7,
 };
 
+const N_ESTATS = 8;
+const FOS_ESTAT_S = 0.2; // constant de temps del fos entre estats
+const NIVELL_PUJADA_S = 0.04; // el nivell d'àudio puja ràpid…
+const NIVELL_BAIXADA_S = 0.22; // …i baixa a poc a poc, perquè el batec no tremoli
+
 const TOC_MAX_PX = 10;
 const TOC_MAX_MS = 300;
 
 const VERTEX_SHADER = orbVertGlsl.replace('// #include <deformacio>', deformacioGlsl);
+
+// Només en desenvolupament: provar els estats des de la consola del navegador, p. ex.
+//   vidaOrbe('pensant')   ·   vidaOrbe('parlant', 0.8)   ·   vidaOrbe('repos')
+// Vite ho elimina del build de producció.
+if (import.meta.env.DEV) {
+  (window as unknown as Record<string, unknown>).vidaOrbe = (estat: EstatOrbe, nivell = 0) => {
+    useVida.getState().setEstatOrbe(estat, null);
+    useVida.getState().setNivellAudio(nivell);
+  };
+}
 
 export interface OrbSceneProps {
   size?: number;
@@ -79,9 +95,14 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
     const touchController = createOrbTouchController(interactive);
     const initialState = useVida.getState();
 
+    let estatObjectiu = ESTAT_TO_INT[initialState.estatOrbe];
+    let nivellObjectiu = initialState.nivellAudio;
+    const pesos = Array.from({ length: N_ESTATS }, (_, i) => (i === estatObjectiu ? 1 : 0));
+
     const uniforms = {
       uTemps: { value: 0 },
-      uEstat: { value: ESTAT_TO_INT[initialState.estatOrbe] },
+      uTempsEstat: { value: 0 },
+      uPesos: { value: pesos },
       uNivellAudio: { value: initialState.nivellAudio },
       uPuntTocat: { value: touchController.hitDir },
       uForca: { value: 0 },
@@ -133,8 +154,12 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
     resizeObserver.observe(container);
 
     const unsubscribe = useVida.subscribe((state) => {
-      uniforms.uEstat.value = ESTAT_TO_INT[state.estatOrbe];
-      uniforms.uNivellAudio.value = state.nivellAudio;
+      const estat = ESTAT_TO_INT[state.estatOrbe];
+      if (estat !== estatObjectiu) {
+        estatObjectiu = estat;
+        uniforms.uTempsEstat.value = 0;
+      }
+      nivellObjectiu = state.nivellAudio;
     });
 
     let rafId = 0;
@@ -163,12 +188,22 @@ export function OrbScene({ size = 200, interactive = true, className }: OrbScene
 
       const dtSeconds = frameMs / 1000;
       uniforms.uTemps.value += dtSeconds;
+      uniforms.uTempsEstat.value += dtSeconds;
       uniforms.uForca.value = touchController.step(dtSeconds);
 
-      // Rotació molt subtil per donar sensació orgànica
-      const estatActual = uniforms.uEstat.value;
-      const rotSpeed = estatActual === 3 || estatActual === 4 ? 0.55 : 0.14;
-      mesh.rotation.y += dtSeconds * rotSpeed;
+      // Després d'una pausa de pestanya, el fos no ha de saltar de cop.
+      const dt = Math.min(dtSeconds, 0.1);
+      const kEstat = 1 - Math.exp(-dt / FOS_ESTAT_S);
+      for (let i = 0; i < N_ESTATS; i++) {
+        pesos[i]! += ((i === estatObjectiu ? 1 : 0) - pesos[i]!) * kEstat;
+      }
+      const nivell = uniforms.uNivellAudio.value;
+      const tau = nivellObjectiu > nivell ? NIVELL_PUJADA_S : NIVELL_BAIXADA_S;
+      uniforms.uNivellAudio.value = nivell + (nivellObjectiu - nivell) * (1 - Math.exp(-dt / tau));
+
+      // Gira a poc a poc; més de pressa mentre processa i pensa.
+      const rotSpeed = 0.12 + 0.6 * pesos[3]! + 0.25 * pesos[4]!;
+      mesh.rotation.y += dt * rotSpeed;
 
       renderer.render(scene, camera);
     };
