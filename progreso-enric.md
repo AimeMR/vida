@@ -1,6 +1,6 @@
 # Progreso de Enric · seguridad y voz
 
-Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). El orbe (E7–E9) está integrado (PR #31) y ya forma parte de `fase/i3-veu-informe`. Ahora se trabaja en la rama `p09-veu/pont` (E10).
+Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). Voz (E3–E6), orbe (E7–E9) y E10 están integrados en `fase/i3-veu-informe`. Ahora se trabaja en la rama `p08-seguretat/guarda-territori` (E12).
 
 ## Resumen
 
@@ -16,8 +16,9 @@ Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2
 | E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | ✅ Integrada (PR #31): fundido entre estados por pesos, ruido orgánico, normales de la superficie deformada, con la barretina y los colores de la senyera de Jose |
 | E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | ✅ Integrada (PR #31): escala en dB común para micro y altavoz (`voice/nivell.ts`); el micro solo cuenta con voz |
 | E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ✅ Integrada (PR #31) y medida: 0 frames de más de 33 ms, mediana 4 ms, máximo 6 ms (`vidaRendiment()`) |
-| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | 🟡 Hecha: `/audio/pont` (5 frases generadas una vez con matxa, 4,1 s la 1.ª vez y caché después), `/audio/pont/{n}`, `/tts`; frase puente a 1,2 s y 9 s si la respuesta tarda; `tornarADir()`. Falta oírla en el navegador y el botón (petición a Jose) |
+| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ✅ Integrada (PR #36) y escuchada en el navegador: 5 frases generadas una vez con matxa, frase puente a 1,2 s y 9 s si la respuesta tarda, `/tts` y `tornarADir()`. Falta el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
+| E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | 🟡 En curso |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -86,9 +87,10 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 **Para Aimé:** ✅ hecha. La guarda de la pregunta ya se llama antes de catdecide y el contrato tiene `estat="bloquejada"` (PR #19).
 
 **Para Jose:**
+- Botón «Torna-ho a dir» en cada respuesta: `onClick={() => useVida.getState().tornarADir(resposta.consulta_id)}`, texto `TEXTOS_VEU.tornaHoADir`.
 - La web tendrá que pintar `estat="bloquejada"`. Puede reutilizar la vista de `fora_abast`.
-- `onTranscripcio` (`conversa.ts`) compara con toda la conversación: si se repite una pregunta por voz, no sale la burbuja. Basta con comparar con el último mensaje del usuario. Mientras tanto, `slices/veu.ts` añade la burbuja él mismo.
-- Falta un interruptor de voz on/off en la interfaz (`respostaVeu` existe en `preferencies.ts`, pero nada lo cambia). Las preguntas por voz ya responden siempre con voz.
+- ~~`onTranscripcio` comparaba con toda la conversación~~ ✅ Arreglado por Jose (P6); el parche de `slices/veu.ts` ya se ha quitado.
+- ~~Interruptor de voz on/off~~ ✅ Hecho por Jose (P6).
 
 ## Bloqueos y dudas abiertas
 
@@ -132,9 +134,15 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `7f7cbd7` | P9-2: TTS amb matxa per frases, normalitzador i parlar() amb esdeveniments audio |
 | `ee3cbdb` | P9-4: AudioQueue reprodueix les frases en ordre i l'orbe parla |
 | `c111e83` | P9-2: dates dd/mm, dd/mm/aaaa, mm/aaaa i ISO al normalitzador; PARALLEL_TTS = 2 (D57) |
+| `f45109d` | P10-1: orbe amb els 8 estats fosos per pesos, soroll orgànic i normals de la superfície deformada |
+| `5f2c95e` | P10-2: l'orbe batega amb la veu (micro i altaveu) amb una escala en dB comuna |
+| `a0b3636` | P10-4: un sol context WebGL per a l'orbe, vèrtexs compartits, detall segons la mida i vidaRendiment() |
+| `deccb15` | Fusión con i2: barretina y colores de la senyera de Jose dentro del motor nuevo |
+| `3aed5d7` | E10: frases pont (generades un cop amb matxa) mentre es pensa la resposta, /tts i «Torna-ho a dir» |
+| `83eec02` | P9-3: treure el pegat de la bombolla de veu (Jose ja compara només amb l'últim missatge) |
 
 ## Siguientes pasos
 
-1. E10: oír la frase puente en el navegador; Jose pone el botón «Torna-ho a dir».
-2. Cuando Gerard cierre G10: tres preguntas por voz seguidas con respuestas reales.
+1. E12: guarda SQL de calidad (`SELECT *` y `LIMIT` sin `ORDER BY` por territorio), sin apuntarlo como ataque.
+2. Tres preguntas por voz seguidas con respuestas reales del pipeline (G10 ya está en i3).
 3. h 16–18: vigilar `main` mientras Aimé descansa.
