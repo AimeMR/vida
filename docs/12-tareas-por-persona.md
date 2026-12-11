@@ -74,6 +74,7 @@ API real sin fakes (los 5 modelos en `ok`), preguntas por texto vía `POST /cons
 **Jose**
 1. **J7 cuanto antes:** `estadistica.py` y `mostreig.py`. Sin él, `histograma` y `caixa` caen a `taula` con datos reales.
 2. **Estado `bloquejada` en la web:** título y vista propios. Hoy cae en la de `sense_dades`.
+   - **Indicador de conexión** (petición de Aimé, ver §3): punto en la cabecera con `useSalut()`, verde si la API responde sin fakes, ámbar si hay fakes o algún modelo `degradat`, rojo si no responde. Así se ve a simple vista si se está probando en real.
 3. **Peticiones de Enric:** interruptor de voz on/off y `onTranscripcio` comparando solo con el último mensaje.
 4. **J9** en el navegador con respuestas reales y después **J10** (transición del orbe).
 5. Extras: J12 y J11.
