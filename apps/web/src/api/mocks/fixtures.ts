@@ -50,6 +50,74 @@ export const FIXTURE_RESPOSTA_MAPA: Resposta = FIXTURE_MAPA_CATALUNYA_COMARQUES;
 export const FIXTURE_RESPOSTA_ACLARIMENT: Resposta = respostaAclarimentRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_BLOQUEJADA: Resposta = respostaBloquejadaRaw as unknown as Resposta;
 
+export const FIXTURE_RESPOSTA_XIFRA_UNICA: Resposta = {
+  consulta_id: 'cq_mock_xifra',
+  conversa_id: 'cv_01',
+  estat: 'ok',
+  pregunta: 'Quina és la població de Barcelona el 2024?',
+  text_resposta:
+    'La població empadronada de **Barcelona** el 2024 és d’**1.702.547 habitants**.',
+  audio_url: null,
+  consulta: {
+    sql: "SELECT municipi, any, poblacio\nFROM poblacio_municipis\nWHERE municipi = 'Barcelona' AND any = 2024",
+    explicacio:
+      'He consultat la població empadronada del municipi de Barcelona per a l’any 2024.',
+    origen_explicacio: 'llm',
+  },
+  visualitzacio: {
+    principal: {
+      id: 'c_kpi_bcn',
+      tipus: 'kpi',
+      titol: 'Població de Barcelona (2024)',
+      subtitol: 'Dades de mostra (mode mock)',
+      puntuacio: 0.95,
+      motiu: 'Una sola xifra puntual',
+      codificacio: {
+        x: { camp: 'municipi', etiqueta: 'Municipi', tipus: 'text', unitat: null },
+        y: [{ camp: 'poblacio', etiqueta: 'Població', tipus: 'enter', unitat: 'habitants' }],
+        serie: null,
+        mida: null,
+        jerarquia: [],
+      },
+      opcions: { orientacio: 'vertical', apilat: false, ordre: null, mode_mapa: null },
+      dades: {
+        columnes: [
+          { camp: 'municipi', etiqueta: 'Municipi', tipus: 'text', unitat: null },
+          { camp: 'any', etiqueta: 'Any', tipus: 'any', unitat: null },
+          { camp: 'poblacio', etiqueta: 'Població', tipus: 'enter', unitat: 'habitants' },
+        ],
+        files: [{ municipi: 'Barcelona', any: 2024, poblacio: 1702547 }],
+      },
+      geo: null,
+      mostreig: null,
+    },
+    alternatives: [],
+  },
+  taula: {
+    columnes: [
+      { camp: 'municipi', etiqueta: 'Municipi', tipus: 'text', unitat: null },
+      { camp: 'any', etiqueta: 'Any', tipus: 'any', unitat: null },
+      { camp: 'poblacio', etiqueta: 'Població', tipus: 'enter', unitat: 'habitants' },
+    ],
+    files: [{ municipi: 'Barcelona', any: 2024, poblacio: 1702547 }],
+    files_totals: 1,
+    truncada: false,
+  },
+  fonts: [
+    {
+      id: 'idescat_padro',
+      nom: 'Idescat · Padró municipal d’habitants',
+      url: 'https://www.idescat.cat/pub/?id=pmh',
+      data_actualitzacio: '2025-01-01',
+    },
+  ],
+  aclariment: null,
+  guio: null,
+  informe_id: null,
+  temps_ms: { llm: 380, sql: 6 },
+  creada: '2026-12-12T00:00:00Z',
+};
+
 export const FIXTURE_RESPOSTA_LINIA: Resposta = {
   consulta_id: 'cq_mock_linia',
   conversa_id: 'cv_01',
@@ -647,6 +715,14 @@ export function seleccionarFixtureMock(
 
   if (q.includes('quanta gent') || q.includes('aclariment')) {
     return clonarFixture(FIXTURE_RESPOSTA_ACLARIMENT, 'aclariment', pregunta);
+  }
+
+  if (
+    qNorm.includes('poblacio de barcelona') ||
+    qNorm.includes('sol text') ||
+    qNorm.includes('un sol numero')
+  ) {
+    return clonarFixture(FIXTURE_RESPOSTA_XIFRA_UNICA, 'xifra', pregunta);
   }
 
   if (q.includes('marimekko') || q.includes('pernoctaci') || q.includes('turis')) {
