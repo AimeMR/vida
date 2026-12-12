@@ -2,7 +2,7 @@
 
 Guion del pitch de VIDA: **5 minutos, una sola persona** que habla y lleva el portátil, con Aina real y sin caché hardcodeada (D56). Está ordenado según los criterios de evaluación de las bases (apartado 10.1): diseño, originalidad, papel de Aina, replicabilidad, escalabilidad y usabilidad. Los tres casos de uso del briefing (la periodista, el inversor y la pregunta sin datos) entran como demostraciones cortas dentro de esa historia; el protagonista es el producto, no los personajes.
 
-Para ahorrar tiempo, la demo arranca con un **historial de demo**: un historial aparte, limpio, con tres conversaciones reales hechas antes contra Aina (§3). En directo solo se hacen las preguntas que más lucen (voz, informe y «no ho sé»); el resto se enseña abriendo el historial.
+Para ahorrar tiempo, la demo arranca con un **historial de demo**: un historial aparte, limpio, con cuatro conversaciones reales hechas antes contra Aina (§3). En directo solo se hacen las preguntas que más lucen (voz, informe y «no ho sé»); el resto se enseña abriendo el historial.
 
 Estado: **preguntas verificadas** con Aina real sobre `fase/i5-mvp` (§11) e historial de demo generado (`make demo-historial`). Falta ensayarlo al menos dos veces con cronómetro, el portátil y la red de la demo (§9), probar por voz la pregunta de la pirámide y mirar el PDF a la vista.
 
@@ -23,7 +23,7 @@ Cualquiera pregunta en catalán, con la voz, y VIDA le responde con el gráfico 
 
 ## 3. Historial de demo
 
-Un historial aparte (`data/vida_demo.sqlite`, ignorado por git) con **solo** estas tres conversaciones, sacadas de los casos de uso de `docs/26` §3 y del briefing. Todas las respuestas son reales: las genera `data/scripts/crear_demo.py` contra Aina, que comprueba cada respuesta (estado, tipo de gráfico, cifras, sin texto de respaldo) y, si una sale mal, borra la conversación y la repite entera. No es caché: el historial se abre igual que el de cualquier usuario.
+Un historial aparte (`data/vida_demo.sqlite`, ignorado por git) con **solo** estas cuatro conversaciones, sacadas de los casos de uso de `docs/26` §3 y del briefing. Todas las respuestas son reales: las genera `data/scripts/crear_demo.py` contra Aina, que comprueba cada respuesta (estado, tipo de gráfico, cifras, sin texto de respaldo) y, si una sale mal, borra la conversación y la repite entera. No es caché: el historial se abre igual que el de cualquier usuario.
 
 | En el historial | Caso de uso | Preguntas | Qué se ve |
 | --- | --- | --- | --- |
@@ -31,13 +31,19 @@ Un historial aparte (`data/vida_demo.sqlite`, ignorado por git) con **solo** est
 | **«Girona té més habitants que Sabadell»** · comprobación | Periodista que contrasta datos antes de publicar (CU-07) | Las tres con «Comprova-ho»:<br>1. «Girona té més habitants que Sabadell»<br>2. «Barcelona té 2 milions d'habitants»<br>3. «Madrid té el doble d'habitants que Barcelona» | **No és correcte** (108.352 contra 224.589) → **No és correcte** (1.713.247, +16,7 %) → **És correcte** (2,02 vegades) |
 | **«Evolució de la població de Barcelona 2015–2025»** · varias preguntas para un informe | Periodista o técnico que prepara un artículo (CU-03, CU-02, CU-04, CU-08) | 1. «Evolució de la població de Barcelona 2015–2025»<br>2. «Mostra un mapa de la població per comarques el 2024»<br>3. «I el 2023?»<br>4. «Taxa d'atur per comarques el 2024» | Línea (de 1.608.746 a 1.713.247, +6,5 %) → mapa de 43 comarcas → el mismo mapa del 2023 → mapa del paro (Baix Penedès 12,7 %, Aran 2,68 %). En directo se le añade la pirámide y se saca el PDF |
 
-El historial muestra primero la más reciente: arriba el informe, luego la comprobación y abajo la conversación normal.
+| **«Evolució de la població de Catalunya 2009–2025»** · todos los tipos de gráfico | Escaparate para el turno de preguntas: «quins gràfics sap fer?» | 13 preguntas, una por tipo: línea, KPI, área apilada, barras, barras agrupadas, pastel, treemap, mapa (comunidades autónomas), pirámide (Girona), histograma, dispersión, burbujas y tabla | Un gráfico de cada tipo. El texto puede ser el de respaldo: aquí lo que cuenta es el gráfico |
+
+Faltan tres de los 16 tipos del contrato: **caja**, **dendrograma** y **marimekko**. Con ninguna formulación probada el agente SQL llega a una consulta válida: usa la vista de comarcas en lugar de los municipios, agrupa mal `dim_territori` o le bloquean todas las SQL. Arreglarlo es tocar el agente (Gerard). No mencionarlos en el pitch.
+
+El historial muestra primero la más reciente: arriba los tipos de gráfico, luego el informe, la comprobación y abajo la conversación normal.
 
 **Cómo se usa**
 
-1. `make demo-historial`: crea con Aina real **solo las conversaciones que aún no existen** en el historial de demo (las reconoce por el título, que es su primera pregunta). Las que ya están no se tocan. Si una nueva no sale bien tras 3 intentos, borra solo esa y avisa. Para añadir una conversación, se añade a `CONVERSES` en el script y se vuelve a ejecutar.
+1. `make demo-historial` **deja el historial de demo como estaba**: borra las conversaciones que no son de la demo (las de los ensayos), quita de las conversaciones de la demo las preguntas añadidas en directo **sin rehacer las respuestas originales**, y crea con Aina real solo las que falten (las reconoce por el título, que es su primera pregunta). Si una nueva no sale bien tras varios intentos, avisa. Para añadir una conversación, se añade a `CONVERSES` en el script y se vuelve a ejecutar; para rehacer una, se borra desde la web y se vuelve a ejecutar.
 2. `make demo`: API y web con el historial de demo, en lugar de `make dev`. El historial normal (`data/vida_converses.sqlite`) no se toca.
-3. **Lo que se pregunta en directo se queda en el historial de demo**: la pirámide se añade a la conversación del informe y la pizza crea una conversación nueva. Después de cada ensayo, borrar desde la web la conversación de la pizza y la del informe, y ejecutar `make demo-historial`: vuelve a crear solo la del informe, sin la pirámide. Las otras dos no se tocan.
+3. **Lo que se pregunta en directo se queda en el historial de demo** (la pirámide en la conversación del informe, la pizza en una nueva). Después de cada ensayo y antes del pitch, ejecutar `make demo-historial`.
+
+La conversación de los tipos de gráfico se crea **pregunta a pregunta**: cada pregunta se hace sola, se repite solo la que falla y al final el script junta las 13 respuestas en una conversación. En una sola conversación larga no salía: las últimas preguntas empeoraban (el mapa acababa en barras) y un fallo suelto obligaba a repetirlo todo. Las respuestas son reales; lo único que cambia es que cada una se generó sin el historial de las anteriores. El script también rechaza tres textos que el modelo escribe mal a menudo: la pirámide de Girona con el pico en otro grupo (es 45–49), la renta total de Barcelona en «milions» (está en miles de euros) y Sant Fruitós como segundo municipio del Bages (es Sant Joan de Vilatorrada).
 
 **Sin `make` (PowerShell en Windows)**
 
@@ -64,7 +70,7 @@ Una sola persona habla y toca el portátil. Regla de oro: **las esperas de Aina 
 
 | # | Tiempo | Bloque | Acción en pantalla | Pregunta exacta | Se espera | Plan B |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0:00–0:30 | **El problema** | Pantalla de inicio con el orbe y el historial con las tres conversaciones | — | — | — |
+| 1 | 0:00–0:30 | **El problema** | Pantalla de inicio con el orbe y el historial con las cuatro conversaciones | — | — | — |
 | 2 | 0:30–1:30 | **Periodista: el informe** | **Historial:** abre «Evolució de la població de Barcelona 2015–2025» y baja por las cuatro respuestas (línea, dos mapas, paro) | — | — | — |
 | | | | **Directo**, en la misma conversación: toca el orbe y pregunta **por voz** | «Com és la piràmide d'edats de Barcelona?» | Pirámide de 18 grupos por sexo, 10–16 s | Si el micro falla, escribirla. **No leer el texto** de la respuesta: enseñar el gráfico (§5) |
 | | | | **Directo:** botón «Informe PDF» de la conversación y abrirlo | — | PDF con las cinco consultas, unos 7 s | Descargar la imagen PNG de la pirámide |
@@ -158,7 +164,7 @@ No hace falta decirlo al pie de la letra, pero sí respetar las cifras y las fra
 
 ## 7. Preguntas de reserva (turno de preguntas del jurado)
 
-Todas pasaron al menos 2/2 en `docs/19`, `docs/20`, `docs/25` o en §11. Usar solo estas si el jurado pide «pregunta-li una altra cosa».
+Todas pasaron al menos 2/2 en `docs/19`, `docs/20`, `docs/25` o en §11. Usar solo estas si el jurado pide «pregunta-li una altra cosa». Si el jurado pregunta qué gráficos sabe hacer VIDA, abrir la conversación de los tipos de gráfico (§3) en lugar de preguntar en directo.
 
 | Tema | Frase | Se espera |
 | --- | --- | --- |
@@ -201,10 +207,10 @@ De `docs/19` §7.3, `docs/20` §2 y §6 y de §11 (fallan o son inestables):
 
 **Material**
 - Portátil de la demo con **tethering 5G del móvil**, no la Wi-Fi de sala (`docs/19` §8: la sala perdió el puerto 443 dos veces).
-- Historial de demo con **solo** las tres conversaciones de §3, limpiado después del último ensayo (§3, paso 3).
+- Historial de demo con **solo** las cuatro conversaciones de §3, limpiado después del último ensayo (§3, paso 3).
 - `make demo` (API con Aina real y el historial de demo) arrancado 10 minutos antes. Para calentar, **no** preguntar en el historial de demo: abrir una conversación del historial basta para comprobar que la web responde, y `GET /api/v1/salut` dice si los cinco modelos están en «ok».
 - Tema claro (se ve mejor en proyector), voz activada, ventana a pantalla completa, zoom del navegador al 110–125 % si el proyector es pequeño.
-- En pantalla, el historial con **solo** las tres conversaciones de §3.
+- En pantalla, el historial con **solo** las cuatro conversaciones de §3.
 - Micrófono probado en la sala (ruido de fondo), con la pregunta de la pirámide.
 - Dos diapositivas preparadas para los bloques 6 y 7 (cifras de validación y arquitectura), o una pestaña con `docs/02` y estas cifras.
 
