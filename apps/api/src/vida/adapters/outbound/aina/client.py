@@ -1,4 +1,4 @@
-"""Cliente OpenAI compartido para la API de Aina (Gerard, P4-1). stt/tts/llm/decide lo importan."""
+"""Client OpenAI compartit per a l'API d'Aina (Gerard, P4-1). stt/tts/llm/decide l'importen."""
 
 from openai import AsyncOpenAI
 

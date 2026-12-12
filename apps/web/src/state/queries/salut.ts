@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { apiClient } from '@/api/client';
 
-// Estado de la API (Aimé, P1). Se vuelve a pedir cada 15 s para que el indicador de conexión
-// cambie solo si la API se cae o vuelve, y al recuperar el foco de la ventana.
+// Estat de l'API (Aimé, P1). Es torna a demanar cada 15 s perquè l'indicador de connexió
+// canviï sol si l'API cau o torna, i en recuperar el focus de la finestra.
 
 export function useSalut() {
   return useQuery({

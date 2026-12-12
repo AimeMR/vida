@@ -1,12 +1,13 @@
-"""Gráficos estáticos con matplotlib para el informe PDF (Aimé, P14-1; cedido por Gerard).
+"""Gràfics estàtics amb matplotlib per a l'informe PDF (Aimé, P14-1; cedit per Gerard).
 
-Traduce un `ChartSpec` ya ensamblado por el dominio a un dibujo de matplotlib. No calcula nada:
-los valores vienen tal cual en `spec.dades` (o en `spec.geo` para los mapas). Los colores son los
-de la paleta de la web (`theme/format.ts`).
+Tradueix un `ChartSpec` ja muntat pel domini a un dibuix de matplotlib. No calcula res:
+els valors venen tal qual a `spec.dades` (o a `spec.geo` per als mapes). Els colors són
+els de la paleta del web (`theme/format.ts`).
 
-Tipos con dibujo propio: `kpi`, `barres`, `barres_agrupades`, `linia`, `area`, `pastis`,
-`piramide`, `dispersio` y `mapa` (en el PDF, como rànquing de territoris: la geometría del mapa
-interactivo vive en el frontend). El resto devuelve `False` y el informe muestra solo la tabla.
+Tipus amb dibuix propi: `kpi`, `barres`, `barres_agrupades`, `linia`, `area`, `pastis`,
+`piramide`, `dispersio` i `mapa` (al PDF, com a rànquing de territoris: la geometria
+del mapa interactiu viu al frontend). La resta retorna `False` i l'informe només mostra
+la taula.
 """
 
 from collections.abc import Sequence
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # sin ventana: se dibuja en memoria, también en un servidor
+matplotlib.use("Agg")  # sense finestra: es dibuixa en memòria, també en un servidor
 
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
@@ -33,7 +34,7 @@ MAX_CATEGORIES = 15
 
 
 def format_valor(valor: Valor, camp: Camp | None = None) -> str:
-    """Número a la catalana (1.234,5), con la unidad del campo si la tiene."""
+    """Número a la catalana (1.234,5), amb la unitat del camp si en té."""
     if valor is None:
         return "—"
     if isinstance(valor, bool) or not isinstance(valor, int | float):
@@ -84,7 +85,7 @@ def _etiqueta(v: Valor) -> str:
 def _pivotar(
     files: Sequence[Fila], x: str, serie: str, y: str
 ) -> tuple[list[str], dict[str, list[float | None]]]:
-    """Filas largas (x, serie, y) → categorías de x y una lista de valores por serie."""
+    """Files llargues (x, serie, y) → categories d'x i una llista de valors per sèrie."""
     categories: list[str] = []
     series: dict[str, dict[str, float | None]] = {}
     for f in files:
@@ -242,7 +243,7 @@ def _piramide(ax: Axes, spec: ChartSpec) -> bool:
         return False
     columnes = {c.camp for c in spec.dades.columnes}
     if len(cod.y) >= 2 and all(c.camp in columnes for c in cod.y[:2]):
-        # Formato ancho del ensamblador: una columna por sexo (`homes` ya en negativo).
+        # Format ample del muntador: una columna per sexe (`homes` ja en negatiu).
         grups = [_etiqueta(f.get(cod.x.camp)) for f in spec.dades.files]
         series = {c.etiqueta: [_num(f.get(c.camp)) for f in spec.dades.files] for c in cod.y[:2]}
     elif cod.serie is not None:
@@ -251,7 +252,7 @@ def _piramide(ax: Axes, spec: ChartSpec) -> bool:
         return False
     for i, (nom, valors) in enumerate(series.items()):
         vals = [_zero(v) for v in valors]
-        # El dominio ya pone un sexo en negativo; si no, se pone el primero a la izquierda.
+        # El domini ja posa un sexe en negatiu; si no, es posa el primer a l'esquerra.
         if i == 0 and all(v >= 0 for v in vals):
             vals = [-v for v in vals]
         ax.barh(grups, vals, color=SERIES[i % len(SERIES)], label=nom, height=0.9)
@@ -280,7 +281,7 @@ def _dispersio(ax: Axes, spec: ChartSpec) -> bool:
 
 
 def _mapa(ax: Axes, spec: ChartSpec) -> bool:
-    """En el PDF, el mapa se muestra como rànquing de territoris de la primera capa."""
+    """Al PDF, el mapa es mostra com a rànquing de territoris de la primera capa."""
     if spec.geo is None or not spec.geo.capes:
         return False
     capa = spec.geo.capes[0]
@@ -300,7 +301,7 @@ def _mapa(ax: Axes, spec: ChartSpec) -> bool:
 
 
 def dibuixar_grafic(ax: Axes, spec: ChartSpec) -> bool:
-    """Dibuja `spec` en `ax`. Devuelve `False` si el tipo no tiene dibujo en el PDF."""
+    """Dibuixa `spec` a `ax`. Retorna `False` si el tipus no té dibuix al PDF."""
     if spec.tipus == "kpi":
         return _kpi(ax, spec)
     _estil(ax)
@@ -325,7 +326,7 @@ def dibuixar_grafic(ax: Axes, spec: ChartSpec) -> bool:
 
 
 def renderitzar_grafic(spec: ChartSpec, desti: Path) -> Path | None:
-    """El gráfico solo, como PNG (por si se quiere aparte del PDF). `None` si no se dibuja."""
+    """El gràfic sol, com a PNG (per si es vol a part del PDF). `None` si no es dibuixa."""
     fig, ax = plt.subplots(figsize=(7, 3.6))
     try:
         if not dibuixar_grafic(ax, spec):

@@ -1,4 +1,4 @@
-"""Exportar el resultado guardado de una consulta (Aimé, P12). Nunca repite la consulta."""
+"""Exportar el resultat desat d'una consulta (Aimé, P12). No repeteix mai la consulta."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +16,7 @@ class ExportarDades:
     converses: ConversesPort
 
     async def consulta(self, consulta_id: str, format: FormatExport) -> Path:
-        """El `Resultat` guardado (Parquet) + la `Resposta` (SQLite) → fichero."""
+        """El `Resultat` desat (Parquet) + la `Resposta` (SQLite) → fitxer."""
         resultat = await self.converses.resultat(consulta_id)
         try:
             resposta = await self.converses.resposta(consulta_id)
@@ -29,11 +29,11 @@ class ExportarDades:
         return await self.exportador.exportar(resultat, format, titol, resposta)
 
     async def conversa(self, conversa_id: str) -> Path:
-        """Excel con una hoja por consulta (Extra)."""
+        """Excel amb un full per consulta (Extra)."""
         raise NoImplementat
 
     def pbids(self, url_csv: str) -> dict[str, Any]:
-        """Fichero `.pbids` de Power BI que apunta a `dades.csv` (Extra)."""
+        """Fitxer `.pbids` de Power BI que apunta a `dades.csv` (Extra)."""
         return {
             "version": "0.1",
             "connections": [

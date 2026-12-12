@@ -1,4 +1,4 @@
-// POST /consultes/veu (dueño: Enric — P9-3).
+// POST /consultes/veu (propietari: Enric — P9-3).
 // Capa api/voice: el slice de veu la fa servir; cap component la crida directament.
 
 import { API_BASE_URL, USE_MOCKS } from '@/api/client';

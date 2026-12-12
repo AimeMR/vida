@@ -1,4 +1,4 @@
-"""Perfilado de un `Resultat` (Jose, P7-1). Esqueleto creado en P1."""
+"""Perfilatge d'un `Resultat` (Jose, P7-1). Esquelet creat a P1."""
 
 from typing import Literal
 
@@ -24,7 +24,7 @@ class Perfil(BaseModel):
 
 
 def perfilar(resultat: Resultat) -> Perfil:
-    """Esqueleto: rol por tipo de campo, sin mirar los valores. P7-1 lo completa."""
+    """Esquelet: rol per tipus de camp, sense mirar els valors. P7-1 el completa."""
     rols: dict[str, RolColumna] = {
         "text": "categoria",
         "enter": "mesura",

@@ -1,4 +1,4 @@
-"""Configuración leída de `apps/api/.env` (capa de composición)."""
+"""Configuració llegida de `apps/api/.env` (capa de composició)."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Nombres cortos de los 11 puertos, tal como se escriben en FAKE_PORTS.
+# Noms curts dels 11 ports, tal com s'escriuen a FAKE_PORTS.
 PORTS: tuple[str, ...] = (
     "llm",  # AgentLLMPort
     "stt",  # TranscripcioPort
@@ -21,7 +21,7 @@ PORTS: tuple[str, ...] = (
     "converses",  # ConversesPort
 )
 
-# Modelo de Aina que usa cada puerto (para GET /salut).
+# Model d'Aina que fa servir cada port (per a GET /salut).
 MODELS_PER_PORT: dict[str, tuple[str, ...]] = {
     "llm": ("prelude-9b", "alia-40b"),
     "stt": ("whisper-large-v3-ca",),
@@ -40,12 +40,12 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Clave de Aina (D57). Se acepta el nombre antiguo HELMCODE_API_KEY como alias.
+    # Clau d'Aina (D57). S'accepta el nom antic HELMCODE_API_KEY com a àlies.
     aina_api_key: SecretStr = Field(
         default=SecretStr(""),
         validation_alias=AliasChoices("AINA_API_KEY", "HELMCODE_API_KEY"),
     )
-    # URL oficial del AinaHack 2026 (BSC, D57).
+    # URL oficial de l'AinaHack 2026 (BSC, D57).
     aina_base_url: str = "https://hackathon-api.applied-intelligence.bsc.es/v1"
     use_fakes: bool = False
     fake_ports: str = ""
@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     catalog_dir: Path = _REPO_DIR / "data" / "catalog"
 
     def ports_en_fake(self) -> list[str]:
-        """Puertos que usan fake: todos con USE_FAKES, o los listados en FAKE_PORTS."""
+        """Ports que fan servir fake: tots amb USE_FAKES, o els llistats a FAKE_PORTS."""
         if self.use_fakes:
             return list(PORTS)
         demanats = {p.strip().lower() for p in self.fake_ports.split(",") if p.strip()}

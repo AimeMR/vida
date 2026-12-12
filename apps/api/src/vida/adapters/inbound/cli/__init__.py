@@ -1,1 +1,1 @@
-"""CLI de ingesta."""
+"""CLI d'ingesta."""

@@ -1,1 +1,1 @@
-"""Adaptadores."""
+"""Adaptadors."""

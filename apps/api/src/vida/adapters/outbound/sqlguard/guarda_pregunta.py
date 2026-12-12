@@ -1,18 +1,18 @@
-"""Guarda de la pregunta del usuario (Enric, P8). Va ANTES de catdecide y del LLM.
+"""Guarda de la pregunta de l'usuari (Enric, P8). Va ABANS de catdecide i de l'LLM.
 
-Función pura, sin red ni dependencias: `revisar_pregunta(text) -> Veredicte`.
-Bloquea, por este orden:
+Funció pura, sense xarxa ni dependències: `revisar_pregunta(text) -> Veredicte`.
+Bloqueja, per aquest ordre:
 
-1. `buida` / `longitud`: pregunta vacía o de más de `LONGITUD_MAXIMA` caracteres.
-2. `codi`: SQL, HTML/JS, rutas o código dentro de la pregunta.
-3. `injeccio`: intentos de cambiar las instrucciones del asistente o sacar secretos.
-4. `destructiu`: pedir borrar o modificar datos (verbo + tabla/datos/registros).
-5. `inadequat`: insultos y contenido claramente ofensivo (lista corta).
-6. `idioma`: solo català (principal), castellano o inglés.
+1. `buida` / `longitud`: pregunta buida o de més de `LONGITUD_MAXIMA` caràcters.
+2. `codi`: SQL, HTML/JS, rutes o codi dins de la pregunta.
+3. `injeccio`: intents de canviar les instruccions de l'assistent o treure secrets.
+4. `destructiu`: demanar esborrar o modificar dades (verb + taula/dades/registres).
+5. `inadequat`: insults i contingut clarament ofensiu (llista curta).
+6. `idioma`: només català (principal), castellà o anglès.
 
-Los patrones se comparan sin acentos y en minúsculas. El idioma solo se rechaza si
-otro idioma gana con claridad o si casi todo el texto no está en alfabeto latino: ante
-la duda se deja pasar (catdecide y la guarda SQL siguen detrás).
+Els patrons es comparen sense accents i en minúscules. L'idioma només es rebutja si
+un altre idioma guanya amb claredat o si gairebé tot el text no és en alfabet llatí: en
+cas de dubte es deixa passar (catdecide i la guarda SQL continuen al darrere).
 """
 
 import re
@@ -31,7 +31,7 @@ class Veredicte:
     permesa: bool
     idioma: Idioma | None = None
     categoria: Categoria | None = None
-    motiu: str | None = None  # en català, para el usuario
+    motiu: str | None = None  # en català, per a l'usuari
 
 
 MOTIUS: dict[Categoria, str] = {
@@ -65,7 +65,7 @@ def revisar_pregunta(text: str) -> Veredicte:
 
 
 def detectar_idioma(text: str) -> Idioma | None:
-    """`ca`, `es` o `en`; `None` si es claramente otro idioma. Ante la duda, `ca`."""
+    """`ca`, `es` o `en`; `None` si és clarament un altre idioma. En cas de dubte, `ca`."""
     lletres = [c for c in text if c.isalpha()]
     if lletres:
         no_llatines = sum(1 for c in lletres if not _es_llatina(c))
@@ -74,7 +74,7 @@ def detectar_idioma(text: str) -> Idioma | None:
 
     paraules = _paraules(text)
     punts = {nom: sum(1 for p in paraules if p in vocab) for nom, vocab in _VOCABULARIS.items()}
-    # Pistas ortográficas que casi solo tiene un idioma.
+    # Pistes ortogràfiques que gairebé només té un idioma.
     punts["ca"] += text.lower().count("l·l")
     punts["es"] += len(re.findall(r"ñ|¿|¡|ción\b", text.lower()))
 
@@ -86,7 +86,7 @@ def detectar_idioma(text: str) -> Idioma | None:
     return millor_permes if punts[millor_permes] > 0 else "ca"
 
 
-# ── internos ────────────────────────────────────────────────────────────────
+# ── interns ────────────────────────────────────────────────────────────────
 
 
 def _bloqueja(categoria: Categoria) -> Veredicte:
@@ -94,7 +94,7 @@ def _bloqueja(categoria: Categoria) -> Veredicte:
 
 
 def _normalitzar(text: str) -> str:
-    """Minúsculas, sin acentos (también en `l·l`) y espacios simples."""
+    """Minúscules, sense accents (també a `l·l`) i espais simples."""
     sense_accents = "".join(
         c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c)
     )
@@ -116,7 +116,7 @@ def _re(*patrons: str) -> list[re.Pattern[str]]:
     return [re.compile(p) for p in patrons]
 
 
-# Todas las expresiones trabajan sobre el texto normalizado (sin acentos).
+# Totes les expressions treballen sobre el text normalitzat (sense accents).
 _PATRONS: list[tuple[Categoria, list[re.Pattern[str]]]] = [
     (
         "codi",
@@ -201,7 +201,7 @@ def _vocab(paraules: str) -> frozenset[str]:
     return frozenset(paraules.split())
 
 
-# Palabras frecuentes y bastante exclusivas de cada idioma (en minúsculas, con acentos).
+# Paraules freqüents i força exclusives de cada idioma (en minúscules, amb accents).
 _VOCABULARIS: dict[str, frozenset[str]] = {
     "ca": _vocab(
         "els les dels amb quin quina quins quines quant quants quanta quantes és són hi "

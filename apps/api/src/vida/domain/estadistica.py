@@ -1,4 +1,4 @@
-"""Cálculos estadísticos puros del dominio: histograma, cuartiles y pirámide (Jose, J7 / P7-1)."""
+"""Càlculs estadístics purs del domini: histograma, quartils i piràmide (Jose, J7 / P7-1)."""
 
 import math
 
@@ -26,7 +26,7 @@ class Quartils(BaseModel):
 
 
 def _percentil(ordenats: list[float], p: float) -> float:
-    """Interpolación lineal (método R-7 / NumPy) sobre una lista ordenada no vacía."""
+    """Interpolació lineal (mètode R-7 / NumPy) sobre una llista ordenada no buida."""
     if len(ordenats) == 1:
         return ordenats[0]
     pos = p * (len(ordenats) - 1)
@@ -57,7 +57,7 @@ def _es_home(valor: Valor) -> bool | None:
 
 
 def bins_histograma(valors: list[float]) -> list[Bin]:
-    """Calcula bins mediante la regla de Freedman–Diaconis, acotados entre 5 y 30."""
+    """Calcula bins mitjançant la regla de Freedman–Diaconis, acotats entre 5 i 30."""
     nets = sorted(v for v in valors if math.isfinite(v))
     if not nets:
         return []
@@ -96,7 +96,7 @@ def bins_histograma(valors: list[float]) -> list[Bin]:
 
 
 def quartils(valors: list[float]) -> Quartils:
-    """Calcula cuartiles, bigotes a 1,5 × IQR y valores atípicos."""
+    """Calcula quartils, bigotis a 1,5 × IQR i valors atípics."""
     nets = sorted(v for v in valors if math.isfinite(v))
     if not nets:
         raise ValueError("Cal almenys un valor numèric per calcular els quartils.")
@@ -133,7 +133,7 @@ def piramide(
     *,
     enter: bool = True,
 ) -> list[Fila]:
-    """Agrupa filas en pirámide poblacional (`homes` en negativo, `dones` en positivo)."""
+    """Agrupa files en piràmide poblacional (`homes` en negatiu, `dones` en positiu)."""
     agrupats: dict[str, list[float]] = {}
     ordre: dict[str, float] = {}
 

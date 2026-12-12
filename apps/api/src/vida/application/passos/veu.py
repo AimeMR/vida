@@ -1,15 +1,15 @@
-"""Voz dentro de `RespondrePregunta` (Enric, P9).
+"""Veu dins de `RespondrePregunta` (Enric, P9).
 
-- `transcriure`: el audio ya viene validado por el router (`http/veu.py`).
-- `parlar`: sintetiza las frases con `PARALLEL_TTS` llamadas a la vez, pero publica los
-  eventos `audio` en orden (la 1.ª suena en cuanto está lista). Devuelve la URL del MP3
-  completo (frases unidas: las tramas MP3 se pueden concatenar). Si una frase falla, se
-  salta; si fallan todas, lanza el error para que el caso de uso siga sin voz.
-- `FrasesPont` (E10): frases cortas que suenan mientras el pipeline trabaja. Se sintetizan
-  una sola vez (la 1.ª llamada a `/audio/pont`) y se guardan; si la limpieza de 24 h borra
-  un MP3, se vuelve a generar al pedirlo.
-- `afegir_frase_nivells` (E13, D62, `docs/16` §6.4): por voz no se pregunta por niveles; se
-  responde al nivel demanat y la última frase ofrece los otros.
+- `transcriure`: l'àudio ja ve validat pel router (`http/veu.py`).
+- `parlar`: sintetitza les frases amb `PARALLEL_TTS` crides alhora, però publica els
+  esdeveniments `audio` en ordre (la 1a sona tan bon punt està llesta). Retorna la URL de l'MP3
+  complet (frases unides: les trames MP3 es poden concatenar). Si una frase falla, se salta;
+  si fallen totes, llança l'error perquè el cas d'ús segueixi sense veu.
+- `FrasesPont` (E10): frases curtes que sonen mentre el pipeline treballa. Se sintetitzen
+  una sola vegada (la 1a crida a `/audio/pont`) i es desen; si la neteja de 24 h esborra
+  un MP3, es torna a generar en demanar-lo.
+- `afegir_frase_nivells` (E13, D62, `docs/16` §6.4): per veu no es pregunta per nivells; es
+  respon al nivell demanat i l'última frase ofereix els altres.
 """
 
 import asyncio
@@ -82,7 +82,7 @@ def amb_veredicte(frases: list[str], veredicte: Veredicte) -> list[str]:
 
 
 async def transcriure(audio: bytes, mime: str, stt: TranscripcioPort) -> str:
-    """P9-1: transcribe. Lanza `AudioInvalid` o `ModelNoDisponible`."""
+    """P9-1: transcriu. Llança `AudioInvalid` o `ModelNoDisponible`."""
     return await stt.transcriure(audio, mime)
 
 
@@ -94,7 +94,7 @@ async def parlar(
     fitxers: FitxersPort,
     canal: CanalEvents,
 ) -> str | None:
-    """P9-2: un evento `audio` por frase, en orden, y la `audio_url` del MP3 completo."""
+    """P9-2: un esdeveniment `audio` per frase, en ordre, i l'`audio_url` de l'MP3 complet."""
     frases = [f.strip() for f in frases if f.strip()]
     if not frases:
         return None
@@ -133,7 +133,7 @@ async def parlar(
                 ),
             )
     finally:
-        for tasca in tasques:  # si algo peta a mitad, no dejamos llamadas colgadas
+        for tasca in tasques:  # si alguna cosa falla a mig camí, no deixem crides penjades
             tasca.cancel()
 
     if not trossos:

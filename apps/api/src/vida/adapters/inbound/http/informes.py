@@ -1,4 +1,4 @@
-"""Informes PDF: crear, sondear estado y descargar (Gerard, P14-2). Esqueleto de P1."""
+"""Informes PDF: crear, consultar l'estat i descarregar (Gerard, P14-2). Esquelet de P1."""
 
 from fastapi import APIRouter
 from fastapi.responses import FileResponse

@@ -1,4 +1,4 @@
-// Preguntes genèriques fixes per a estats especials (D49) basades en docs/07-datos-e-ingesta.md
+// Preguntes genèriques fixes per a estats especials (D49) basades en docs/07-dades-i-ingesta.md
 
 export const PREGUNTES_GENERIQUES: readonly string[] = [
   'Quins són els municipis més poblats del Vallès Occidental?',

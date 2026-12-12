@@ -21,7 +21,7 @@ export interface VizRendererProps {
   consultaId: string;
   spec: ChartSpec;
   height?: number;
-  /** Modo comprobador (A30): el valor afirmado como línea en barras y KPI. */
+  /** Mode comprovador (A30): el valor afirmat com a línia en barres i KPI. */
   referencia?: ReferenciaGrafic | null;
 }
 

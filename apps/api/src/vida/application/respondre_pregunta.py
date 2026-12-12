@@ -1,14 +1,14 @@
-"""Caso de uso principal (Aimé base P5-1 · Gerard pipeline definitivo G6 / D56–D60).
+"""Cas d'ús principal (Aimé base P5-1 · Gerard pipeline definitiu G6 / D56–D60).
 
-Orquesta el pipeline completo y publica eventos SSE:
-  Fase 1 (STT si voz) → Guarda de pregunta (`bloquejada`) →
-  Fase 2A (`catdecide-1`: cobertura + intención + atajo follow-up) →
-  Fase 2B (`catdecide-1`: score complejidad SQL 0/1/2) →
-  Fase 3 (Agente SQL escalonado `A(nr)→P(r)→A(r)` + `GuardaSQL` + DuckDB + Barrera 2) →
-  Fase 4 (Python: esquema + `fets` + muestra ≤ 20 → `alia-40b (nr)` JSON → `visualitzacio.py`) →
-  Fase 5 (SSE `resultat` + TTS frase a frase en paralelo + guardar en SQLite/Parquet + SSE `fi`).
+Orquestra el pipeline complet i publica esdeveniments SSE:
+  Fase 1 (STT si és veu) → Guarda de pregunta (`bloquejada`) →
+  Fase 2A (`catdecide-1`: cobertura + intenció + drecera follow-up) →
+  Fase 2B (`catdecide-1`: puntuació de complexitat SQL 0/1/2) →
+  Fase 3 (Agent SQL escalonat `A(nr)→P(r)→A(r)` + `GuardaSQL` + DuckDB + Barrera 2) →
+  Fase 4 (Python: esquema + `fets` + mostra ≤ 20 → `alia-40b (nr)` JSON → `visualitzacio.py`) →
+  Fase 5 (SSE `resultat` + TTS frase a frase en paral·lel + desar a SQLite/Parquet + SSE `fi`).
 
-Presupuesto global: 90 s (`TEMPS_ESGOTAT`). Sin intención `informe` (manual desde la card, D59).
+Pressupost global: 90 s (`TEMPS_ESGOTAT`). Sense intenció `informe` (manual des de la card, D59).
 """
 
 import asyncio
@@ -86,7 +86,7 @@ MAX_MOSTRA_LLM = 20
 MAX_TORNS_HISTORIAL = 3
 PRESSUPOST_GLOBAL_S = 90.0
 
-# Umbrales de enrutamiento de Fase 2A (D56, calibrados con catdecide-1 real; G10).
+# Llindars d'encaminament de Fase 2A (D56, calibrats amb catdecide-1 real; G10).
 LLINDAR_FORA_ABAST = 0.75
 LLINDAR_COBERTURA = 0.50
 LLINDAR_ACLARIMENT = 0.70
@@ -113,8 +113,8 @@ MISSATGES: dict[FaseConsulta, str | None] = {
 }
 
 
-# «Resum-m'ho en una frase», «Explica-m'ho més senzill»: misma respuesta, otras palabras
-# (F12 de G13). Sin números ni más de 8 palabras, para no tragarse «I a Lleida el 2020?».
+# «Resum-m'ho en una frase», «Explica-m'ho més senzill»: mateixa resposta, altres paraules
+# (F12 de G13). Sense nombres ni més de 8 paraules, per no empassar-se «I a Lleida el 2020?».
 _RE_REFORMULACIO = re.compile(
     r"\b(?:resum(?:eix|ir)?|explica|reformula|repeteix|torna-ho\s+a\s+dir|m[ée]s\s+curt|"
     r"m[ée]s\s+senzill|en\s+una\s+frase|amb\s+altres\s+paraules)",
@@ -123,7 +123,7 @@ _RE_REFORMULACIO = re.compile(
 
 
 def es_reformulacio(pregunta: str) -> bool:
-    """La pregunta pide reformular la respuesta anterior sin cambiar los datos."""
+    """La pregunta demana reformular la resposta anterior sense canviar les dades."""
     return (
         bool(_RE_REFORMULACIO.search(pregunta))
         and not re.search(r"\d", pregunta)
@@ -140,7 +140,7 @@ def _ms(inici: float) -> int:
 
 
 def _seleccionar_mostra(resultat: Resultat) -> list[dict[str, str | int | float | bool | None]]:
-    """Prepara ≤ 12 filas compactas para Fase 4 (en rankings/mapas: top 8 + mínimo)."""
+    """Prepara ≤ 12 files compactes per a Fase 4 (en rànquings/mapes: top 8 + mínim)."""
     files = resultat.files
     if not files:
         return []
@@ -191,12 +191,12 @@ class _Peticio:
     conversa_nova: bool = False
     audio: bytes | None = None
     mime: str = "audio/wav"
-    nivells: dict[str, list[str]] | None = None  # D62: selección de niveles del usuario
-    consulta_origen_id: str | None = None  # D62: responde al aclariment de esa consulta
+    nivells: dict[str, list[str]] | None = None  # D62: selecció de nivells de l'usuari
+    consulta_origen_id: str | None = None  # D62: respon a l'aclariment d'aquesta consulta
     preguntar_nivells: bool = True
     mode: ModeConsulta = "preguntar"
-    # Modo comprobador (A28): la frase del usuario y lo que afirma. `pregunta` pasa a ser la
-    # pregunta para el agente; la `Resposta` guarda la frase original.
+    # Mode comprovador (A28): la frase de l'usuari i el que afirma. `pregunta` passa a ser la
+    # pregunta per a l'agent; la `Resposta` desa la frase original.
     pregunta_usuari: str | None = None
     afirmacio: Afirmacio | None = None
     afirmacio_espanya: bool = False
@@ -230,7 +230,7 @@ class RespondrePregunta:
     # ------------------------------------------------------------ entrada
 
     async def per_text(self, peticio: NovaConsulta) -> ConsultaCreada:
-        """Registra la consulta, lanza el proceso en segundo plano y devuelve el 202."""
+        """Registra la consulta, llança el procés en segon pla i retorna el 202."""
         return self._llancar(
             _Peticio(
                 consulta_id=_id("cq"),
@@ -279,7 +279,7 @@ class RespondrePregunta:
             events_url=f"/api/v1/consultes/{p.consulta_id}/events",
         )
 
-    # ------------------------------------------------------------ proceso
+    # ------------------------------------------------------------ procés
 
     async def _publicar(self, p: _Peticio, event: Event) -> None:
         await self.canal.publicar(p.consulta_id, event)
@@ -326,11 +326,11 @@ class RespondrePregunta:
         try:
             await self.converses.desar(resposta, resultat)
         except ErrorVida as e:
-            # Guardar no debe romper una respuesta que ya ha llegado al usuario.
+            # Desar no ha de trencar una resposta que ja ha arribat a l'usuari.
             log.warning("[%s] no s'ha pogut desar: %s", resposta.consulta_id, e.missatge)
 
     def _llancar_veu(self, p: _Peticio, frases: list[str]) -> asyncio.Task[str | None] | None:
-        """Arranca el TTS en paralelo (P9-2 publica un evento `audio` por frase)."""
+        """Arrenca el TTS en paral·lel (P9-2 publica un esdeveniment `audio` per frase)."""
         if not (p.resposta_veu and frases):
             return None
         return asyncio.create_task(
@@ -354,7 +354,7 @@ class RespondrePregunta:
         return resposta
 
     async def _context_conversa(self, p: _Peticio) -> _ContextConversa:
-        """Últimos 3 turnos `ok` para historial del agente, 2A (`torn_previ`) y 2B (`sql`)."""
+        """Últims 3 torns `ok` per a l'historial de l'agent, 2A (`torn_previ`) i 2B (`sql`)."""
         buit = _ContextConversa(missatges=[], historial_sql=[], torn_previ=None, ultim_torn=None)
         if p.conversa_nova:
             return buit
@@ -406,7 +406,7 @@ class RespondrePregunta:
             return None
 
     async def _consulta_origen(self, p: _Peticio) -> tuple[Resposta, Resultat] | None:
-        """La `Resposta` y el `Resultat` guardados de `consulta_origen_id` (D62), si los hay."""
+        """La `Resposta` i el `Resultat` desats de `consulta_origen_id` (D62), si n'hi ha."""
         if not p.consulta_origen_id:
             return None
         try:
@@ -420,7 +420,7 @@ class RespondrePregunta:
         return resposta, resultat
 
     def _no_cal_preguntar_nivells(self, ctx: _ContextConversa) -> bool:
-        """Follow-up dentro de una conversación que ya ha tratado niveles («I a Lleida?»)."""
+        """Follow-up dins d'una conversa que ja ha tractat nivells («I a Lleida?»)."""
         ultim = ctx.ultim_torn
         if ultim is None:
             return False
@@ -428,10 +428,10 @@ class RespondrePregunta:
         return ja_per_nivell or bool(ultim.nivells_disponibles)
 
     async def _respondre(self, p: _Peticio) -> tuple[Resposta, list[str], Resultat | None]:
-        """La `Resposta`, las frases que hay que decir en voz alta y el `Resultat` completo."""
+        """La `Resposta`, les frases que cal dir en veu alta i el `Resultat` complet."""
         temps = TempsMs()
 
-        # -------------------------------------------------------- Fase 1: Entrada (STT si voz)
+        # -------------------------------------------------------- Fase 1: Entrada (STT si és veu)
         if p.audio is not None:
             await self._fase(p, "transcrivint")
             t_stt = time.perf_counter()
@@ -441,13 +441,13 @@ class RespondrePregunta:
                 p, Event(tipus="transcripcio", dades=EventTranscripcio(text=p.pregunta))
             )
 
-        # Guarda de seguridad de la pregunta (Enric, P8) antes de catdecide-1
+        # Guarda de seguretat de la pregunta (Enric, P8) abans de catdecide-1
         veredicte = self.guarda.revisar_pregunta(p.pregunta, p.consulta_id)
         if not veredicte.permesa:
             text = veredicte.motiu or TEXT_BLOQUEJADA
             return self._resposta(p, temps, estat="bloquejada", text=text), [], None
 
-        # -------------------------------------------------------- Fase 2A: Triaje (catdecide-1)
+        # -------------------------------------------------------- Fase 2A: Triatge (catdecide-1)
         await self._fase(p, "pensant")
         t_inici = time.perf_counter()
         ctx = await self._context_conversa(p)
@@ -456,8 +456,8 @@ class RespondrePregunta:
         reutilitzat = False
         reutilitzat_directe = False
 
-        # Respuesta a un aclariment de niveles (D62): se reutilizan la SQL y el resultado de
-        # la consulta origen, sin repetir 2A, 2B ni el agente.
+        # Resposta a un aclariment de nivells (D62): es reutilitzen la SQL i el resultat de
+        # la consulta origen, sense repetir 2A, 2B ni l'agent.
         origen = await self._consulta_origen(p)
         if origen is not None:
             p.pregunta = origen[0].pregunta
@@ -466,7 +466,7 @@ class RespondrePregunta:
 
         if origen is None:
             cobertura = self.cataleg.cobertura()
-            # Ola 1.1: saltar catdecide-1 (Fase 2A) cuando el modo comprobador ya está confirmado.
+            # Onada 1.1: saltar catdecide-1 (Fase 2A) quan el mode comprovador ja està confirmat.
             comprovar_directe = p.mode == "comprovar" or es_afirmacio(p.pregunta)
             triatge = (
                 None
@@ -474,7 +474,7 @@ class RespondrePregunta:
                 else await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
             )
 
-            # ---------------------------------------------------- Modo comprobador (A28)
+            # ---------------------------------------------------- Mode comprovador (A28)
             if comprovar_directe or (
                 triatge is not None and triatge.intencio == "afirmacio" and triatge.decidit
             ):
@@ -518,7 +518,7 @@ class RespondrePregunta:
                     p.preguntar_nivells = False
                     log.info("[%s] mode comprovador: %s", p.consulta_id, p.pregunta)
 
-            # Si falló la extracción tras saltar 2A, volver al flujo normal con triaje ahora.
+            # Si ha fallat l'extracció en saltar 2A, tornar al flux normal amb triatge ara.
             if p.afirmacio is None and triatge is None:
                 triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
 
@@ -583,7 +583,7 @@ class RespondrePregunta:
                     None,
                 )
 
-            # Atajo follow-up (decided=True estricto en nomes_explicacio_previa, D56)
+            # Drecera follow-up (decided=True estricte a nomes_explicacio_previa, D56)
 
             if (
                 p.afirmacio is None
@@ -625,7 +625,7 @@ class RespondrePregunta:
                     None,
                 )
 
-            # Modo comprobador: SQL determinista para población, paro y renta (Catalunya + España).
+            # Mode comprovador: SQL determinista de població, atur i renda (Catalunya + Espanya).
             if not reutilitzat and p.afirmacio is not None:
                 directe = await passos_comprovacio.resultat_directe(
                     p.afirmacio,
@@ -665,7 +665,7 @@ class RespondrePregunta:
                             None,
                         )
 
-            # ---------------------------------------------------- Fases 2B + 3: Complejidad + SQL
+            # ---------------------------------------------------- Fases 2B + 3: Complexitat + SQL
             if not reutilitzat and not reutilitzat_directe:
                 nivell = await self.decisio.puntuar_complexitat(
                     p.pregunta, self.cataleg.resum(), ctx.historial_sql
@@ -689,7 +689,7 @@ class RespondrePregunta:
                 if agent.estat != "ok" or resultat is None or resultat.files_totals == 0:
                     text_sd = agent.motiu or TEXT_SENSE_DADES
                     if p.afirmacio is not None:
-                        # El motivo del agente puede contradecir el catálogo («només Catalunya»).
+                        # El motiu de l'agent pot contradir el catàleg («només Catalunya»).
                         text_sd = (
                             f"**{ETIQUETES_VEREDICTE['no_comprovable']}.** "
                             "No tinc aquesta dada a la base de dades."
@@ -724,7 +724,7 @@ class RespondrePregunta:
 
         assert resultat is not None
 
-        # -------------------------------------------------------- Fase 3b: Niveles (D62)
+        # -------------------------------------------------------- Fase 3b: Nivells (D62)
         vistes: list[tuple[str, Resultat]] = []
         dims: list[DimensioNivells] = []
         if not reutilitzat and p.afirmacio is None:
@@ -763,8 +763,8 @@ class RespondrePregunta:
                 per_veu=p.audio is not None,
                 canvi_de_filtre=self._no_cal_preguntar_nivells(ctx),
             ):
-                # Pregunta de niveles: sin síntesis (rápida). Se guarda el `Resultat` para
-                # reutilizarlo cuando llegue la respuesta con `consulta_origen_id`.
+                # Pregunta de nivells: sense síntesi (ràpida). Es desa el `Resultat` per
+                # reutilitzar-lo quan arribi la resposta amb `consulta_origen_id`.
                 text = text_pregunta(dims)
                 temps.llm = max(0, _ms(t_inici) - (temps.sql or 0))
                 sql_base = sql_usada or resultat.sql
@@ -788,7 +788,7 @@ class RespondrePregunta:
                     resultat,
                 )
 
-        # -------------------------------------------------------- Fase 4: Síntesis + Visualización
+        # -------------------------------------------------------- Fase 4: Síntesi + Visualització
         await self._fase(p, "dibuixant")
         fets = (
             passos_nivells.fets_per_sintesi(vistes) if len(vistes) >= 2 else calcular_fets(resultat)
@@ -800,7 +800,7 @@ class RespondrePregunta:
             fets = [*fets, *_fets_comprovacio(comprovacio)]
         if comprovacio is not None:
             if comprovacio.veredicte == "no_comprovable":
-                # Sin veredicto el texto es fijo: no gastar una llamada LLM en Fase 4.
+                # Sense veredicte el text és fix: no gastar una crida LLM a Fase 4.
                 motiu_nc = comprovacio.motiu or TEXT_SENSE_DADES
                 sintesi = SintesiResposta(
                     text_resposta=motiu_nc,
@@ -809,7 +809,7 @@ class RespondrePregunta:
                     visualitzacions=[],
                 )
             else:
-                # Ola 3.1: síntesis ligera (solo 1–2 frases); gráfico ensamblado en Python (< 1 ms).
+                # Onada 3.1: síntesi lleugera (només 1–2 frases); gràfic muntat en Python (< 1 ms).
                 sintesi = await self.llm.sintetitzar_comprovacio(comprovacio, fets, mostra)
         else:
             sintesi = await self.llm.sintetitzar_resposta(
@@ -838,7 +838,7 @@ class RespondrePregunta:
         temps.grafic = _ms(t_grafic)
         temps.llm = max(0, _ms(t_inici) - (temps.sql or 0) - (temps.grafic or 0))
 
-        # -------------------------------------------------------- Fase 5: Entrega + Voz
+        # -------------------------------------------------------- Fase 5: Lliurament + Veu
         if p.resposta_veu and sintesi.frases_veu:
             await self._fase(p, "parlant")
 
@@ -855,9 +855,9 @@ class RespondrePregunta:
 
         text_final = sintesi.text_resposta
         if comprovacio is not None:
-            # El veredicto va delante y lo pone el backend, no el LLM.
+            # El veredicte va al davant i el posa el backend, no l'LLM.
             if comprovacio.veredicte == "no_comprovable":
-                # Sin veredicto el LLM no debe juzgar la afirmación: texto fijo con el motivo.
+                # Sense veredicte l'LLM no ha de jutjar l'afirmació: text fix amb el motiu.
                 text_final = comprovacio.motiu or TEXT_SENSE_DADES
             text_final = f"**{ETIQUETES_VEREDICTE[comprovacio.veredicte]}.** {text_final}"
         resposta = self._resposta(
@@ -887,7 +887,7 @@ class RespondrePregunta:
         elif comprovacio is not None:
             frases = passos_veu.amb_veredicte(frases, comprovacio.veredicte)
         if p.audio is not None and dims and not vistes:
-            # Por voz no se pregunta por los niveles: se responde y se mencionan (D62, F6 de G13).
+            # Per veu no es pregunta pels nivells: es respon i s'esmenten (D62, F6 de G13).
             frases = passos_veu.afegir_frase_nivells(frases, dims)
         return resposta, frases, resultat
 
@@ -898,7 +898,7 @@ class RespondrePregunta:
         vistes: list[tuple[str, Resultat]],
         propostes: list[PropostaVisualitzacio],
     ) -> Visualitzacio:
-        """Una `VistaNivell` por nivel (D62). La primera es la del principal ya ensamblada."""
+        """Una `VistaNivell` per nivell (D62). La primera és la del principal ja muntada."""
         principal = vistes[0][0]
         per_nivell = [
             VistaNivell(
@@ -916,7 +916,7 @@ class RespondrePregunta:
                 passos_nivells.titol_nivell(p.pregunta, nivell),
                 p.tipus_preferit,
             )
-            # Ids únicos entre pestañas: `specActivaId` del cliente no se confunde de nivel.
+            # IDs únics entre pestanyes: `specActivaId` del client no es confon de nivell.
             specs = [
                 s.model_copy(update={"id": f"{nivell}_{s.id}"})
                 for s in (v.principal, *v.alternatives)
@@ -952,7 +952,7 @@ class RespondrePregunta:
     async def _comprovar(
         self, p: _Peticio, a: Afirmacio, resultat: Resultat, sql: str | None
     ) -> Comprovacio:
-        """Veredicto de la afirmación con el resultado (y la provincia si es ambiguo)."""
+        """Veredicte de l'afirmació amb el resultat (i la província si és ambigu)."""
         fonts = self._fonts(sql or resultat.sql)
         c = comprovar(a, resultat, fonts[0].id if fonts else None)
         provincia = await passos_comprovacio.valor_provincia(
@@ -969,14 +969,14 @@ class RespondrePregunta:
         return c
 
     def _fonts(self, sql: str) -> list[Font]:
-        """Las fuentes de las tablas que aparecen en la SQL."""
+        """Les fonts de les taules que apareixen a la SQL."""
         sql_min = sql.lower()
         return [f for f in self.cataleg.fonts() if any(t.lower() in sql_min for t in f.taules)]
 
 
 def _fets_comprovacio(c: Comprovacio) -> list[Fet]:
-    """Las cifras de la comprobación como `fets`: la síntesis puede citarlas sin que la
-    verificación de cifras las rechace (A28, `docs/23` §3)."""
+    """Les xifres de la comprovació com a `fets`: la síntesi les pot citar sense que la
+    verificació de xifres les rebutgi (A28, `docs/23` §3)."""
     fets: list[Fet] = []
     if c.valor_afirmat is not None:
         fets.append(
@@ -1016,7 +1016,7 @@ def _fets_comprovacio(c: Comprovacio) -> list[Fet]:
 
 
 def _explicacio_plantilla(resultat: Resultat) -> str:
-    """Respaldo determinista si el LLM no explica la consulta."""
+    """Respatller determinista si l'LLM no explica la consulta."""
     columnes = ", ".join(c.etiqueta for c in resultat.columnes)
     return (
         f"He consultat les dades obertes i he obtingut {resultat.files_totals} files ({columnes})."

@@ -354,8 +354,8 @@ export const buildBarres: ChartBuilder = (spec, ctx) => {
 };
 
 /**
- * Añade al gráfico de barras la línea con el valor que afirma el usuario (A30, `docs/23` §7).
- * No calcula nada: dibuja `referencia.valor` y abre el eje para que la línea quepa.
+ * Afegeix al gràfic de barres la línia amb el valor que afirma l'usuari (A30, `docs/23` §7).
+ * No calcula res: dibuixa `referencia.valor` i obre l'eix perquè la línia hi càpiga.
  */
 export function ambReferencia(
   option: EChartsOption,

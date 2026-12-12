@@ -1,4 +1,4 @@
-"""Reducción determinista: LTTB para series largas y `top_n` + "Altres" (Jose, J7 / P7-1)."""
+"""Reducció determinista: LTTB per a sèries llargues i `top_n` + "Altres" (Jose, J7 / P7-1)."""
 
 import math
 from datetime import UTC, datetime
@@ -53,7 +53,7 @@ def _extreure_xs(files: list[Fila], camp_x: str) -> list[float]:
 
 
 def lttb(files: list[Fila], camp_x: str, camp_y: str, n: int = LLINDAR_LTTB) -> list[Fila]:
-    """Largest-Triangle-Three-Buckets: reduce una serie preservando su forma visual."""
+    """Largest-Triangle-Three-Buckets: redueix una sèrie preservant-ne la forma visual."""
     total = len(files)
     if n <= 0 or total == 0:
         return []
@@ -106,7 +106,7 @@ def lttb(files: list[Fila], camp_x: str, camp_y: str, n: int = LLINDAR_LTTB) -> 
 
 
 def top_n(files: list[Fila], camp_categoria: str, camp_valor: str, n: int) -> list[Fila]:
-    """Conserva las `n` filas con mayor valor y agrupa el resto en una fila "Altres"."""
+    """Conserva les `n` files amb valor més alt i agrupa la resta en una fila "Altres"."""
     if n <= 0 or not files:
         return []
     if len(files) <= n:

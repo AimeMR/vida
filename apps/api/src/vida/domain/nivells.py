@@ -1,28 +1,29 @@
-"""Niveles y granularidad (Aimé, A20 · D62, `docs/16` §3 y §5).
+"""Nivells i granularitat (Aimé, A20 · D62, `docs/16` §3 i §5).
 
-Módulo puro del dominio (sin I/O ni async). Lo usa la Fase 3b de Gerard (G12):
+Mòdul pur del domini (sense I/O ni async). L'usa la Fase 3b de Gerard (G12):
 
-- `nivells_disponibles(...)`: qué niveles territoriales se pueden ofrecer para un resultado,
-  según el catálogo. Solo los que tienen datos (A18).
-- `com_calcular(...)`: cómo se llega a cada nivel: es el mismo, se agrega en SQL o hace falta
-  reescribir la consulta (una llamada `A(nr)`).
-- `cal_preguntar(...)`: si se devuelve un `aclariment` de `tipus: nivells` (`docs/16` §3.1).
-- `sql_agregada(...)`: la SQL determinista que sube la SQL base a un nivel más grueso.
-  Solo genera el texto: no ejecuta nada y la SQL pasa igualmente por la guarda.
-- `text_pregunta(...)`: el texto en catalán del `aclariment` de niveles.
+- `nivells_disponibles(...)`: quins nivells territorials es poden oferir per a un resultat,
+  segons el catàleg. Només els que tenen dades (A18).
+- `com_calcular(...)`: com s'arriba a cada nivell: és el mateix, s'agrega en SQL o cal
+  reescriure la consulta (una crida `A(nr)`).
+- `cal_preguntar(...)`: si es retorna un `aclariment` de `tipus: nivells` (`docs/16` §3.1).
+- `sql_agregada(...)`: la SQL determinista que apuja la SQL base a un nivell més gruixut.
+  Només genera el text: no executa res i la SQL passa igualment per la guarda.
+- `text_pregunta(...)`: el text en català de l'`aclariment` de nivells.
 
-Los `fets` de los niveles secundarios se resumen con `fets.fets_resum()`.
+Els `fets` dels nivells secundaris es resumeixen amb `fets.fets_resum()`.
 
-Fase 1 de `docs/16` §8: solo la dimensión `territori`. Sexo y edad quedan para la fase 2.
+Fase 1 de `docs/16` §8: només la dimensió `territori`. Sexe i edat queden per a la fase 2.
 
-Pasar de comarca a provincia **no** se agrega: Cerdanya, Berguedà, Osona y Selva tienen
-municipios en dos provincias y se contarían dos veces. Ese salto pide reescribir a municipio.
+Passar de comarca a província **no** s'agrega: Cerdanya, Berguedà, Osona i Selva tenen
+municipis en dues províncies i es comptarien dues vegades. Aquest salt demana reescriure a
+municipi.
 
-Dos ámbitos (A19, `docs/21`), según el catálogo de las tablas de la consulta:
+Dos àmbits (A19, `docs/21`), segons el catàleg de les taules de la consulta:
 
-- `catalunya`: municipi → comarca → provincia → catalunya (con `dim_territori`).
-- `espanya`: municipi → provincia → ccaa → espanya (con `dim_territori_espanya`). Toda
-  provincia está dentro de una sola CCAA, así que aquí todo salto hacia arriba se agrega.
+- `catalunya`: municipi → comarca → provincia → catalunya (amb `dim_territori`).
+- `espanya`: municipi → provincia → ccaa → espanya (amb `dim_territori_espanya`). Tota
+  província és dins d'una sola CCAA, així que aquí tot salt cap amunt s'agrega.
 """
 
 import re
@@ -41,13 +42,13 @@ from vida.domain.models import (
 Ambit = Literal["catalunya", "espanya"]
 
 ORDRE_TERRITORI: tuple[str, ...] = ("municipi", "comarca", "provincia", "catalunya")
-"""Del más fino al más grueso (Catalunya)."""
+"""Del més fi al més gruixut (Catalunya)."""
 
 ORDRE_ESPANYA: tuple[str, ...] = ("municipi", "provincia", "ccaa", "espanya")
-"""Del más fino al más grueso (España)."""
+"""Del més fi al més gruixut (Espanya)."""
 
 TOTALS: frozenset[str] = frozenset({"catalunya", "espanya"})
-"""Niveles sin columna territorial: el total del ámbito."""
+"""Nivells sense columna territorial: el total de l'àmbit."""
 
 NIVELLS_TERRITORI: frozenset[str] = frozenset(ORDRE_TERRITORI) | frozenset(ORDRE_ESPANYA)
 
@@ -83,7 +84,7 @@ NOTES_ESPANYA: dict[str, str] = {
     "ccaa": "19 comunitats i ciutats autònomes",
 }
 
-# Columnas territoriales: código y nombre de cada nivel (las de `dim_territori`).
+# Columnes territorials: codi i nom de cada nivell (les de `dim_territori`).
 _CODI: dict[str, str] = {
     "municipi": "codi_municipi",
     "comarca": "codi_comarca",
@@ -103,16 +104,16 @@ _MESURES = ("enter", "decimal", "percentatge")
 ComCalcular = Literal["mateix", "agregacio", "reescriptura"]
 
 
-# --------------------------------------------------------------------- utilidades
+# --------------------------------------------------------------------- utilitats
 
 
 def ordre(ambit: Ambit = "catalunya") -> tuple[str, ...]:
-    """Los niveles del ámbito, del más fino al más grueso."""
+    """Els nivells de l'àmbit, del més fi al més gruixut."""
     return ORDRE_ESPANYA if ambit == "espanya" else ORDRE_TERRITORI
 
 
 def total(ambit: Ambit = "catalunya") -> str:
-    """El nivel del total del ámbito (`catalunya` o `espanya`)."""
+    """El nivell del total de l'àmbit (`catalunya` o `espanya`)."""
     return ordre(ambit)[-1]
 
 
@@ -121,7 +122,7 @@ def notes_territori(ambit: Ambit = "catalunya") -> dict[str, str]:
 
 
 def ambit_taules(taules: Sequence[TaulaCataleg]) -> Ambit:
-    """`espanya` si alguna tabla con niveles va de municipio a España; si no, `catalunya`."""
+    """`espanya` si alguna taula amb nivells va de municipi a Espanya; si no, `catalunya`."""
     for t in taules:
         dim = t.nivells.territori
         if dim is not None and (
@@ -137,19 +138,19 @@ def _index(nivell: str, ambit: Ambit = "catalunya") -> int:
 
 
 def _es_mesura(c: Camp) -> bool:
-    """Mismo criterio que `fets.py`: una edad en años es una categoría, no una medida."""
+    """Mateix criteri que `fets.py`: una edat en anys és una categoria, no una mesura."""
     return c.tipus in _MESURES and c.unitat != "anys"
 
 
 def columnes_territori(nivell: str) -> tuple[str, str] | None:
-    """Columnas de código y nombre de un nivel (`codi_comarca`, `comarca`). `None` en Catalunya."""
+    """Columnes de codi i nom d'un nivell (`codi_comarca`, `comarca`). `None` a Catalunya."""
     return (_CODI[nivell], _NOM[nivell]) if nivell in _CODI else None
 
 
 def nivell_columnes(columnes: Sequence[Camp], ambit: Ambit = "catalunya") -> str:
-    """Nivel territorial de un resultado por sus columnas: el código más fino presente.
+    """Nivell territorial d'un resultat per les seves columnes: el codi més fi present.
 
-    Sin columnas territoriales, el total del ámbito (`catalunya`, como `v_poblacio_any`).
+    Sense columnes territorials, el total de l'àmbit (`catalunya`, com `v_poblacio_any`).
     """
     camps = {c.camp for c in columnes}
     for nivell in ordre(ambit)[:-1]:
@@ -159,7 +160,7 @@ def nivell_columnes(columnes: Sequence[Camp], ambit: Ambit = "catalunya") -> str
 
 
 def _agregable(mesures_resultat: Sequence[Camp], regles: dict[str, MesuraCataleg]) -> bool:
-    """Todas las medidas del resultado tienen una regla de agregación en el catálogo."""
+    """Totes les mesures del resultat tenen una regla d'agregació al catàleg."""
     return all(
         c.camp in regles and regles[c.camp].agregacio != "no_agregable" for c in mesures_resultat
     )
@@ -169,11 +170,11 @@ def _agregable(mesures_resultat: Sequence[Camp], regles: dict[str, MesuraCataleg
 
 
 def com_calcular(origen: str, desti: str, ambit: Ambit = "catalunya") -> ComCalcular:
-    """Cómo se obtiene `desti` a partir de un resultado al nivel `origen`.
+    """Com s'obté `desti` a partir d'un resultat al nivell `origen`.
 
-    - `mateix`: es el mismo nivel.
-    - `agregacio`: más grueso y alcanzable con `sql_agregada` (sin LLM).
-    - `reescriptura`: más fino, o comarca → provincia (comarcas partidas entre provincias).
+    - `mateix`: és el mateix nivell.
+    - `agregacio`: més gruixut i assolible amb `sql_agregada` (sense LLM).
+    - `reescriptura`: més fi, o comarca → provincia (comarques partides entre províncies).
     """
     if origen == desti:
         return "mateix"
@@ -190,17 +191,17 @@ def nivells_disponibles(
     demanat: str | None = None,
     equivalents: Sequence[TaulaCataleg] = (),
 ) -> list[DimensioNivells]:
-    """Niveles territoriales que se pueden ofrecer para un resultado.
+    """Nivells territorials que es poden oferir per a un resultat.
 
-    `taules`: las tablas de la SQL base (con su catálogo). `columnes`: las del resultado.
-    `demanat`: el nivel que nombra la pregunta (de `granularitat.nivell_demanat`; `total`,
-    `catalunya` o `espanya` → el total del ámbito); si es `None`, se marca el nivel del resultado.
-    `equivalents`: las tablas de `nivells.equivalents` (misma medida a otro nivel base).
+    `taules`: les taules de la SQL base (amb el seu catàleg). `columnes`: les del resultat.
+    `demanat`: el nivell que anomena la pregunta (de `granularitat.nivell_demanat`; `total`,
+    `catalunya` o `espanya` → el total de l'àmbit); si és `None`, es marca el nivell del resultat.
+    `equivalents`: les taules de `nivells.equivalents` (mateixa mesura a un altre nivell base).
 
-    Un nivel se ofrece si alguna tabla lo tiene en `disponibles` y se puede calcular: si es
-    más grueso y se agrega, todas las medidas del resultado necesitan una regla que no sea
-    `no_agregable`; si hay que reescribir, basta con que la tabla tenga ese nivel.
-    Devuelve `[]` si solo hay un nivel.
+    Un nivell s'ofereix si alguna taula el té a `disponibles` i es pot calcular: si és
+    més gruixut i s'agrega, totes les mesures del resultat necessiten una regla que no sigui
+    `no_agregable`; si cal reescriure, n'hi ha prou que la taula tingui aquest nivell.
+    Retorna `[]` si només hi ha un nivell.
     """
     ambit = ambit_taules([*taules, *equivalents])
     origen = nivell_columnes(columnes, ambit)
@@ -280,26 +281,26 @@ def cal_preguntar(
     per_veu: bool = False,
     canvi_de_filtre: bool = False,
 ) -> bool:
-    """Si se pregunta al usuario qué niveles quiere (`docs/16` §3.1). Tienen que cumplirse todas.
+    """Si es pregunta a l'usuari quins nivells vol (`docs/16` §3.1). S'han de complir totes.
 
-    1. El resultado tiene ≥ 3 filas (≥ 3 territorios).
-    2. Hay al menos un nivel disponible además del marcado.
-    3. La petición no trae `nivells` ni `preguntar_nivells: false`.
-    4. No llegó por voz (por voz no se bloquea).
-    5. No es un follow-up que solo cambia un filtro («I a Lleida?»).
+    1. El resultat té ≥ 3 files (≥ 3 territoris).
+    2. Hi ha almenys un nivell disponible a més del marcat.
+    3. La petició no porta `nivells` ni `preguntar_nivells: false`.
+    4. No ha arribat per veu (per veu no es bloqueja).
+    5. No és un follow-up que només canvia un filtre («I a Lleida?»).
     """
     if files < 3 or nivells_peticio or not preguntar_nivells or per_veu or canvi_de_filtre:
         return False
     return any(not o.demanat for d in dimensions for o in d.nivells)
 
 
-# -------------------------------------------------------------------- agregación
+# -------------------------------------------------------------------- agregació
 
 _RE_FINAL = re.compile(r"(?:\s+LIMIT\s+\d+(?:\s+OFFSET\s+\d+)?)?\s*;?\s*$", re.IGNORECASE)
 
 
 def _sense_limit(sql: str) -> str:
-    """Quita el `;` y el `LIMIT` del final: al agregar se suman todas las filas."""
+    """Treu el `;` i el `LIMIT` del final: en agregar se sumen totes les files."""
     return _RE_FINAL.sub("", sql.strip())
 
 
@@ -313,25 +314,25 @@ def sql_agregada(
     unio: str = "dim_territori",
     ambit: Ambit = "catalunya",
 ) -> str:
-    """SQL que sube el resultado de `sql_base` (al nivel `origen`) al nivel `desti`.
+    """SQL que apuja el resultat de `sql_base` (al nivell `origen`) al nivell `desti`.
 
     ```sql
-    WITH base AS (<sql_base sin LIMIT>)
+    WITH base AS (<sql_base sense LIMIT>)
     SELECT d.codi_comarca, d.comarca, b.periode, SUM(b.poblacio) AS poblacio
     FROM base b JOIN dim_territori d ON d.codi_municipi = b.codi_municipi
     GROUP BY ALL ORDER BY poblacio DESC
     ```
 
-    `columnes`: las del resultado de la SQL base. `mesures`: las reglas del catálogo de
-    `taula`, la tabla principal de la SQL base. Las columnas territoriales se sustituyen por
-    las del nivel destino, las medidas se agregan según su regla y el resto (periode, sexe…)
-    se mantiene como agrupación.
+    `columnes`: les del resultat de la SQL base. `mesures`: les regles del catàleg de
+    `taula`, la taula principal de la SQL base. Les columnes territorials se substitueixen per
+    les del nivell destí, les mesures s'agreguen segons la seva regla i la resta (periode, sexe…)
+    es manté com a agrupació.
 
-    Desde municipio se une con `unio` tal cual (un municipio por fila); desde un nivel más
-    grueso (provincia → CCAA en España), con sus pares distintos, para no repetir filas.
+    Des de municipi s'uneix amb `unio` tal qual (un municipi per fila); des d'un nivell més
+    gruixut (província → CCAA a Espanya), amb els seus parells diferents, per no repetir files.
 
-    Lanza `NoAgregable` si `com_calcular` no da `agregacio`, si falta la columna de código del
-    origen o si una medida no tiene regla o es `no_agregable`.
+    Llança `NoAgregable` si `com_calcular` no dona `agregacio`, si falta la columna de codi de
+    l'origen o si una mesura no té regla o és `no_agregable`.
     """
     if com_calcular(origen, desti, ambit) != "agregacio":
         raise NoAgregable(f"De {origen} a {desti} no es pot agregar: cal reescriure la consulta.")
@@ -382,7 +383,7 @@ def _agregat(
     origen: str,
     joins: list[str],
 ) -> str:
-    """La expresión agregada de una medida. Añade a `joins` las tablas de peso que necesite."""
+    """L'expressió agregada d'una mesura. Afegeix a `joins` les taules de pes que calguin."""
     if regla.agregacio == "suma":
         return f"SUM(b.{camp}) AS {camp}"
     if regla.agregacio == "no_agregable":
@@ -399,7 +400,7 @@ def _agregat(
         denominador = f"SUM(CASE WHEN b.{camp} IS NOT NULL THEN {pes} END)"
         return f"SUM(b.{camp} * {pes}) / {denominador} AS {camp}"
 
-    # quocient: SUM(numerador) / SUM(denominador), las dos sobre los mismos municipios.
+    # quocient: SUM(numerador) / SUM(denominador), totes dues sobre els mateixos municipis.
     if not (regla.numerador and regla.denominador):
         raise NoAgregable(f"«{camp}» és un quocient sense numerador o denominador.")
     num = _unir(taula, regla.numerador, camps, origen, joins)
@@ -408,7 +409,7 @@ def _agregat(
 
 
 def _unir(taula: str, expressio: str, camps: set[str], origen: str, joins: list[str]) -> str:
-    """Une `taula` por municipio y periodo y devuelve la columna con `expressio`."""
+    """Uneix `taula` per municipi i període i retorna la columna amb `expressio`."""
     if origen != "municipi" or "periode" not in camps:
         raise NoAgregable("Per ponderar cal el resultat per municipi i periode.")
     alies = f"j{len(joins)}"

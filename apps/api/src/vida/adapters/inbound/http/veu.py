@@ -1,11 +1,11 @@
-"""POST /consultes/veu: consulta desde audio (Enric, P9-1).
+"""POST /consultes/veu: consulta des d'àudio (Enric, P9-1).
 
-`audio/wav` (16 kHz mono, de vad-web) o `audio/webm` (respaldo); máximo 30 s y 5 MB.
-La validación va aquí, antes de `per_veu`, para que el POST responda 400/413 directamente:
-- tipo declarado permitido y contenido real que coincide (cabecera RIFF/WAVE o EBML);
-- nunca se leen más de `MIDA_MAXIMA + 1` bytes;
-- duración del WAV leída de su cabecera (sirve para PCM y para float32 de vad-web).
-  El WebM no trae duración: el STT lo corta a 30 s al convertirlo.
+`audio/wav` (16 kHz mono, de vad-web) o `audio/webm` (suport alternatiu); màxim 30 s i 5 MB.
+La validació va aquí, abans de `per_veu`, perquè el POST respongui 400/413 directament:
+- tipus declarat permès i contingut real coincident (capçalera RIFF/WAVE o EBML);
+- no es llegeixen mai més de `MIDA_MAXIMA + 1` bytes;
+- durada del WAV llegida de la seva capçalera (serveix per a PCM i per a float32 de vad-web).
+  El WebM no porta durada: l'STT el talla a 30 s en convertir-lo.
 """
 
 import struct
@@ -53,7 +53,7 @@ async def crear_consulta_veu(
 
 
 def validar_audio(dades: bytes, content_type: str) -> str:
-    """Devuelve el mime normalizado (`audio/wav` o `audio/webm`) o lanza el error."""
+    """Retorna el MIME normalitzat (`audio/wav` o `audio/webm`) o llança l'error."""
     if len(dades) > MIDA_MAXIMA:
         raise AudioMassaLlarg("L'àudio és massa gran. El màxim són 5 MB.")
     tipus = content_type.split(";")[0].strip().lower()
@@ -70,7 +70,7 @@ def validar_audio(dades: bytes, content_type: str) -> str:
 
 
 def durada_wav(dades: bytes) -> float:
-    """Segundos de un WAV a partir de sus chunks `fmt ` y `data`. `AudioInvalid` si no cuadra."""
+    """Segons d'un WAV a partir dels chunks `fmt ` i `data`. `AudioInvalid` si no quadra."""
     if len(dades) < 12 or dades[:4] != b"RIFF" or dades[8:12] != b"WAVE":
         raise AudioInvalid()
     byte_rate = 0
@@ -84,10 +84,10 @@ def durada_wav(dades: bytes) -> float:
             if byte_rate <= 0:
                 raise AudioInvalid()
             restant = len(dades) - cos
-            # Algunos grabadores en streaming dejan 0 o 0xFFFFFFFF: cuenta lo que ha llegado.
+            # Alguns gravadors en streaming deixen 0 o 0xFFFFFFFF: compta el que ha arribat.
             mida_real = restant if mida == 0 or mida > restant else mida
             if mida_real <= 0:
                 raise AudioInvalid()
             return mida_real / byte_rate
-        pos = cos + mida + (mida & 1)  # los chunks se alinean a 2 bytes
+        pos = cos + mida + (mida & 1)  # els chunks s'alineen a 2 bytes
     raise AudioInvalid()

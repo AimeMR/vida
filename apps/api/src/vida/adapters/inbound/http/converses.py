@@ -1,4 +1,4 @@
-"""Historial de conversaciones (Aimé, P13)."""
+"""Historial de converses (Aimé, P13)."""
 
 from fastapi import APIRouter, Query, Response
 

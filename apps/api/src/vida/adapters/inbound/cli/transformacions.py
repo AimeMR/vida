@@ -1,8 +1,8 @@
-"""Limpieza con Polars: tipos, códigos con ceros y nombres de `dim_territori` (P3-1).
+"""Neteja amb Polars: tipus, codis amb zeros i noms de `dim_territori` (P3-1).
 
-Todas las tablas de hechos llevan `codi_municipi` (6 dígitos Idescat) y `codi_comarca`
-(2 dígitos) que existen en `dim_territori`. La columna del año se llama `periode`
-(`any` es palabra reservada en DuckDB).
+Totes les taules de fets porten `codi_municipi` (6 dígits Idescat) i `codi_comarca`
+(2 dígits) que existeixen a `dim_territori`. La columna de l'any es diu `periode`
+(`any` és paraula reservada a DuckDB).
 """
 
 import itertools
@@ -15,9 +15,9 @@ from vida.adapters.inbound.cli.fonts import llegir
 
 PROVINCIES = {"08": "Barcelona", "17": "Girona", "25": "Lleida", "43": "Tarragona"}
 
-# Artículos que Idescat e INE ponen detrás («Hospitalet de Llobregat, l'», «Rozas de Madrid,
-# Las», «Vila Joiosa, la/Villajoyosa»). Solo se mueven estos: «Saus, Camallera i Llampaies»
-# es un nombre con coma y se queda igual.
+# Articles que Idescat i l'INE posen darrere («Hospitalet de Llobregat, l'», «Rozas de Madrid,
+# Las», «Vila Joiosa, la/Villajoyosa»). Només es mouen aquests: «Saus, Camallera i Llampaies»
+# és un nom amb coma i es queda igual.
 _ARTICLES = "l'|la|el|les|els|es|sa|ses|los|las|a|o|as|os"
 _RE_ARTICLE_DARRERE = rf"(?i)^(.+), ({_ARTICLES})(/.*)?$"
 
@@ -25,8 +25,8 @@ _RE_ARTICLE_DARRERE = rf"(?i)^(.+), ({_ARTICLES})(/.*)?$"
 def nom_natural(columna: str) -> pl.Expr:
     """«Hospitalet de Llobregat, l'» → «L'Hospitalet de Llobregat» (F4 de G13).
 
-    El usuario y el agente escriben el nombre con el artículo delante; con el artículo
-    detrás, `WHERE municipi = 'L''Hospitalet de Llobregat'` daba 0 filas.
+    L'usuari i l'agent escriuen el nom amb l'article davant; amb l'article
+    darrere, `WHERE municipi = 'L''Hospitalet de Llobregat'` donava 0 files.
     """
     c = pl.col(columna)
     nom = c.str.extract(_RE_ARTICLE_DARRERE, 1)
@@ -67,12 +67,12 @@ def dim_territori(raw: Path) -> pl.DataFrame:
 
 
 def _amb_territori(df: pl.DataFrame, dim: pl.DataFrame) -> pl.DataFrame:
-    """Añade nombres y comarca desde `dim_territori`; descarta códigos que no existen."""
+    """Afegeix noms i comarca des de `dim_territori`; descarta codis que no existeixen."""
     return df.join(dim.select(COLS_TERRITORI), on="codi_municipi", how="inner")
 
 
 def _sense_anys_repetits(df: pl.DataFrame, llindar: float = 0.9) -> pl.DataFrame:
-    """Descarta los años que la fuente publica copiando el anterior (pasa con 2018 y 2026)."""
+    """Descarta els anys que la font publica copiant l'anterior (passa amb 2018 i 2026)."""
     anterior = df.select(
         (pl.col("periode") + 1).alias("periode"), "codi_municipi", pl.col("poblacio").alias("ant")
     )
@@ -150,7 +150,7 @@ def atur_municipis(raw: Path, dim: pl.DataFrame) -> pl.DataFrame:
 
 
 def _jsonstat_files(bloc: dict[str, Any]) -> list[dict[str, Any]]:
-    """Aplana un dataset JSON-stat (valores en orden de fila según `id`)."""
+    """Aplana un dataset JSON-stat (valors en ordre de fila segons `id`)."""
     dims: list[str] = bloc["id"]
     index = [bloc["dimension"][d]["category"]["index"] for d in dims]
     valors = bloc["value"]

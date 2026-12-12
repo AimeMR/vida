@@ -1,13 +1,13 @@
-"""ConversesPort en SQLite + Parquet temporal por resultado (Aimé, P5-3).
+"""ConversesPort en SQLite + Parquet temporal per resultat (Aimé, P5-3).
 
-- `SQLITE_PATH`: tablas `converses` y `consultes`. Cada consulta guarda la `Resposta`
-  entera en JSON (lo que el historial reabre tal cual) y textos normalizados (sin
-  acentos, en minúsculas) para la búsqueda con `LIKE` (D36).
-- `TMP_DIR/resultats/<consulta_id>.parquet`: el `Resultat` completo (hasta las 100.000
-  filas de la guarda), escrito con Polars. Las columnas (`Camp`) van en SQLite. Exportar
-  e informar lo leen de aquí y nunca repiten la consulta.
+- `SQLITE_PATH`: taules `converses` i `consultes`. Cada consulta desa la `Resposta`
+  sencera en JSON (el que l'historial reobre tal qual) i textos normalitzats (sense
+  accents, en minúscules) per a la cerca amb `LIKE` (D36).
+- `TMP_DIR/resultats/<consulta_id>.parquet`: el `Resultat` complet (fins a les 100.000
+  files de la guarda), escrit amb Polars. Les columnes (`Camp`) van a SQLite. Exportar
+  i generar informes el llegeixen d'aquí i no repeteixen mai la consulta.
 
-sqlite3 es bloqueante: todo va por `asyncio.to_thread` con una conexión por operación.
+sqlite3 és bloquejant: tot passa per `asyncio.to_thread` amb una connexió per operació.
 """
 
 import asyncio

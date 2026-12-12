@@ -1,4 +1,4 @@
-"""Lectura de `packages/contracts/fixtures/` para los fakes."""
+"""Lectura de `packages/contracts/fixtures/` per als fakes."""
 
 import json
 from functools import cache

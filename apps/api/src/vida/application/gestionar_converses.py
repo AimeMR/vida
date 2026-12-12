@@ -1,4 +1,4 @@
-"""Listar, ver y borrar conversaciones (Aimé, P13)."""
+"""Llistar, veure i esborrar converses (Aimé, P13)."""
 
 from dataclasses import dataclass
 

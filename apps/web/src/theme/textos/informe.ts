@@ -1,4 +1,4 @@
-// Informe PDF (dueño: Aimé, cedido por Gerard — D61).
+// Informe PDF (propietari: Aimé, cedit per Gerard — D61).
 
 export const TEXTOS_INFORME = {
   boto: 'Informe PDF',

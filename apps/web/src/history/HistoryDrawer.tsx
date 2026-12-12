@@ -37,7 +37,7 @@ import { formatDataHora } from '@/theme/format';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_HISTORIAL } from '@/theme/textos/historial';
 
-// Esquelet P2 (dueño: Aimé — P13 Historial i Configuració).
+// Esquelet P2 (propietari: Aimé — P13 Historial i Configuració).
 
 export function HistoryDrawer() {
   const sidebarOberta = useVida((s) => s.sidebarOberta);

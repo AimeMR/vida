@@ -51,7 +51,7 @@ export interface ChartFactoryContext {
   fontScale: number;
 }
 
-/** Línea de referencia del modo comprobador (A30): el valor que afirma el usuario. */
+/** Línia de referència del mode comprovador (A30): el valor que afirma l'usuari. */
 export interface ReferenciaGrafic {
   valor: number;
   etiqueta: string;

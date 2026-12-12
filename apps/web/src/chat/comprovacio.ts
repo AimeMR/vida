@@ -3,14 +3,14 @@ import type { Comprovacio } from '@/api/types';
 import { formatDecimal, formatEnter } from '@/theme/format';
 import { TEXTOS_COMPROVACIO } from '@/theme/textos/comprovacio';
 
-/** El texto sin la etiqueta que el backend pone delante («**No és correcte.** …»). */
+/** El text sense l'etiqueta que el backend posa al davant («**No és correcte.** …»). */
 export function textSenseEtiqueta(text: string, comprovacio: Comprovacio): string {
   const etiqueta = TEXTOS_COMPROVACIO.veredicte[comprovacio.veredicte];
   const prefix = `**${etiqueta}.**`;
   return text.startsWith(prefix) ? text.slice(prefix.length).trimStart() : text;
 }
 
-/** «2 milions», «100.000», «14.000 €»: la cifra afirmada tal como se diría. */
+/** «2 milions», «100.000», «14.000 €»: la xifra afirmada tal com es diria. */
 function formatAfirmat(valor: number, unitat: string | null | undefined): string {
   const euros = unitat === '€' || unitat === 'euros' ? ' €' : '';
   if (unitat === '%' || unitat === 'percentatge') return `${formatDecimal(valor)} %`;
@@ -21,7 +21,7 @@ function formatAfirmat(valor: number, unitat: string | null | undefined): string
   return `${formatEnter(valor)}${euros}`;
 }
 
-/** La línea de referencia (A30): solo en `valor`; en `comparacio` la cifra es una razón. */
+/** La línia de referència (A30): només a `valor`; a `comparacio` la xifra és una raó. */
 export function referenciaDe(c: Comprovacio | null | undefined): ReferenciaGrafic | null {
   if (!c || c.tipus !== 'valor' || c.valor_afirmat == null) return null;
   return {

@@ -272,7 +272,7 @@ function contorns(dades: ReturnType<typeof ambValors>, escala: EscalaMapa) {
 /**
  * Altura 3D proporcional al valor (mínim → 15 %, màxim → 100 %), baixa com una maqueta, àmbit (Catalunya vs Espanya) i zoom, amb una micro-variació
  * determinista per `codi` (±3 %) perquè dos prismes contigus amb valors gairebé idèntics
- * generin una aresta lateral sombreada llegible.
+ * generin una aresta lateral ombrejada llegible.
  */
 function expressioAlturaExtrusio(
   escala: EscalaMapa,

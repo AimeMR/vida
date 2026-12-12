@@ -1,26 +1,26 @@
-"""Códigos Idescat, `geo.capes` y spec del tipo `mapa` (Aimé, P11-1).
+"""Codis Idescat, `geo.capes` i spec del tipus `mapa` (Aimé, P11-1).
 
-Lo usa `visualitzacio.py` (Gerard, D58/D60) cuando el agente propone un mapa:
+L'utilitza `visualitzacio.py` (Gerard, D58/D60) quan l'agent proposa un mapa:
 
-- `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None`: el bloque `geo` validado.
-- `spec_mapa(resultat, camp_codi, camps_valor, titol, motiu)`: el `ChartSpec` completo
-  (`geo`, `dades`, `codificacio` y `opcions.mode_mapa`).
-- `puntuar_mapa(perfil, resultat)`: detección automática sin propuesta (motor D14, deprecado).
+- `construir_geo(resultat, camp_codi, camps_valor) -> Geo | None`: el bloc `geo` validat.
+- `spec_mapa(resultat, camp_codi, camps_valor, titol, motiu)`: el `ChartSpec` complet
+  (`geo`, `dades`, `codificacio` i `opcions.mode_mapa`).
+- `puntuar_mapa(perfil, resultat)`: detecció automàtica sense proposta (motor D14, obsolet).
 
-Reglas (docs/06-visualizacion.md, «Mapas»):
+Regles (docs/06-visualitzacio.md, «Mapas»):
 
-- Territorial: columna `codi_geo`, o llamada `codi_comarca`/`codi_municipi`/`codi_provincia`/
-  `codi_ccaa`. El nivel sale del perfil, del nombre o de la longitud de los códigos
-  (2 → comarca, 5–6 → municipio).
-- Ámbito (`geo.ambit`, A19): Catalunya usa códigos Idescat (comarca con 2 dígitos, `"13"`;
-  municipio con 6, `"080193"`). España usa códigos INE: municipio con 5 dígitos (`"08019"`),
-  provincia y comunidad autónoma con 2. Provincia y CCAA son siempre `espanya`; un municipio es
-  `espanya` si sus códigos llegan como texto de 5 dígitos.
-- Capas: 1–2 medidas. Con una sola medida y una columna temporal de 2 periodos, una capa por
-  periodo (comparativa). Con más periodos, solo el último.
-- Cada código aparece una vez por capa; si no, no es un mapa (devuelve None).
-- Modo: 2 capas comparables → `comparativa`; municipios con muchos valores → `calor`;
-  medida absoluta (`enter`) → `extrusio`; si no, `coropleta`.
+- Territorial: columna `codi_geo`, o anomenada `codi_comarca`/`codi_municipi`/`codi_provincia`/
+  `codi_ccaa`. El nivell surt del perfil, del nom o de la longitud dels codis
+  (2 → comarca, 5–6 → municipi).
+- Àmbit (`geo.ambit`, A19): Catalunya fa servir codis Idescat (comarca amb 2 dígits, `"13"`;
+  municipi amb 6, `"080193"`). Espanya fa servir codis INE: municipi amb 5 dígits (`"08019"`),
+  província i comunitat autònoma amb 2. Província i CCAA són sempre `espanya`; un municipi és
+  `espanya` si els seus codis arriben com a text de 5 dígits.
+- Capes: 1–2 mesures. Amb una sola mesura i una columna temporal de 2 períodes, una capa per
+  període (comparativa). Amb més períodes, només l'últim.
+- Cada codi apareix una vegada per capa; si no, no és un mapa (retorna None).
+- Mode: 2 capes comparables → `comparativa`; municipis amb molts valors → `calor`;
+  mesura absoluta (`enter`) → `extrusio`; si no, `coropleta`.
 """
 
 from dataclasses import dataclass
@@ -48,7 +48,7 @@ _MESURES = ("enter", "decimal", "percentatge")
 
 
 def _es_valor(c: Camp) -> bool:
-    """Una medida que se pinta; una edad en años (`edat_inici_grup`) no lo es."""
+    """Una mesura que es pinta; una edat en anys (`edat_inici_grup`) no ho és."""
     return c.tipus in _MESURES and c.unitat != "anys"
 
 
@@ -61,11 +61,11 @@ MIN_CALOR = 300
 MAX_FILES = 2000
 
 
-# ---------------------------------------------------------------- códigos
+# ---------------------------------------------------------------- codis
 
 
 def normalitzar_codi(valor: Valor, nivell: Nivell, ambit: Ambit = "catalunya") -> str | None:
-    """Código como texto con los dígitos del nivel y el ámbito; None si no lo parece."""
+    """Codi com a text amb els dígits del nivell i l'àmbit; None si no ho sembla."""
     if valor is None or isinstance(valor, bool):
         return None
     if isinstance(valor, float):
@@ -106,7 +106,7 @@ def _nivell_per_valors(valors: list[Valor]) -> Nivell | None:
 
 
 def ambit_de(nivell: Nivell, valors: list[Valor]) -> Ambit:
-    """`espanya` para provincia y CCAA, y para municipios con códigos INE (texto de 5 dígitos)."""
+    """`espanya` per a província i CCAA, i per a municipis amb codis INE (text de 5 dígits)."""
     if nivell in ("provincia", "ccaa"):
         return "espanya"
     if nivell == "municipi":
@@ -117,7 +117,7 @@ def ambit_de(nivell: Nivell, valors: list[Valor]) -> Ambit:
 
 
 def _columnes_geo(perfil: Perfil, resultat: Resultat) -> list[tuple[Camp, Nivell]]:
-    """Columnas territoriales con su nivel, en el orden del resultado."""
+    """Columnes territorials amb el seu nivell, en l'ordre del resultat."""
     nivells_perfil = {p.camp.camp: p.nivell_geo for p in perfil.columnes if p.rol == "geo"}
     trobades: list[tuple[Camp, Nivell]] = []
     for c in resultat.columnes:
@@ -136,7 +136,7 @@ def _columnes_geo(perfil: Perfil, resultat: Resultat) -> list[tuple[Camp, Nivell
 
 
 def _triar_geo(perfil: Perfil, resultat: Resultat) -> tuple[Camp, Nivell, dict[int, str]] | None:
-    """La columna territorial más fina que tenga códigos válidos en todas las filas."""
+    """La columna territorial més fina que tingui codis vàlids a totes les files."""
     candidates = _columnes_geo(perfil, resultat)
     candidates.sort(key=lambda cn: 0 if cn[1] == "municipi" else 1)
     for camp, nivell in candidates:
@@ -151,7 +151,7 @@ def _triar_geo(perfil: Perfil, resultat: Resultat) -> tuple[Camp, Nivell, dict[i
     return None
 
 
-# ---------------------------------------------------------------- columnas
+# ---------------------------------------------------------------- columnes
 
 
 def _es_temps(c: Camp) -> bool:
@@ -186,7 +186,7 @@ def _clau_periode(v: Valor) -> tuple[int, str]:
     return (0, f"{n:020.4f}") if n is not None else (1, str(v))
 
 
-# ---------------------------------------------------------------- capas
+# ---------------------------------------------------------------- capes
 
 
 class _Capa:
@@ -222,7 +222,7 @@ def _capa(camp: Camp, files: list[tuple[str, Fila]]) -> _Capa | None:
 def _capes_per_periode(
     mesura: Camp, temps: Camp, files: list[tuple[str, Fila]]
 ) -> tuple[list[_Capa], str | None]:
-    """Una capa por periodo (los 2 últimos si hay exactamente 2; si no, el último)."""
+    """Una capa per període (els 2 últims si n'hi ha exactament 2; si no, l'últim)."""
     periodes = sorted({f.get(temps.camp) for _, f in files}, key=_clau_periode)
     triats = periodes[-2:] if len(periodes) == 2 else periodes[-1:]
     capes: list[_Capa] = []
@@ -269,7 +269,7 @@ _TERRITORIS: dict[Nivell, str] = {
 }
 
 
-# ---------------------------------------------------------------- montaje
+# ---------------------------------------------------------------- muntatge
 
 
 @dataclass
@@ -287,7 +287,7 @@ class _Mapa:
     def geo(self) -> Geo:
         return Geo(
             nivell=self.nivell,
-            # Sin `ambit` es Catalunya (contrato v1.1): solo se escribe para España.
+            # Sense `ambit` és Catalunya (contracte v1.1): només s'escriu per a Espanya.
             ambit="espanya" if self.ambit == "espanya" else None,
             camp_codi=self.camp_geo.camp,
             capes=[c.a_model() for c in self.capes],
@@ -328,7 +328,7 @@ def _muntar(
     geos: set[str],
     mesures: list[Camp],
 ) -> _Mapa | None:
-    """Capas, nombres y modo a partir de las filas con código ya normalizado."""
+    """Capes, noms i mode a partir de les files amb codi ja normalitzat."""
     nom = _columna_nom(resultat, nivell, geos)
     temps = next((c for c in resultat.columnes if _es_temps(c) and c.camp not in geos), None)
     mesures = [m for m in mesures if temps is None or m.camp != temps.camp]
@@ -381,7 +381,7 @@ def _geos_del_resultat(resultat: Resultat) -> set[str]:
 
 
 def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -> _Mapa | None:
-    """Mapa con la columna de código y las medidas que propone el agente."""
+    """Mapa amb la columna de codi i les mesures que proposa l'agent."""
     columnes = {c.camp: c for c in resultat.columnes}
     codi = columnes.get(camp_codi)
     if codi is None or not resultat.files:
@@ -398,7 +398,7 @@ def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -
         normalitzat = normalitzar_codi(f.get(codi.camp), nivell, ambit)
         if normalitzat is not None:
             files.append((normalitzat, f))
-    # Se toleran filas sin código (totales), pero no un resultado mayoritariamente no territorial.
+    # Es toleren files sense codi (totals), però no un resultat majoritàriament no territorial.
     if len(files) * 2 < len(resultat.files):
         return None
 
@@ -415,11 +415,11 @@ def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -
 
 
 def construir_geo(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -> Geo | None:
-    """Bloque `geo` validado para 1–2 capas; None si el resultado no se puede pintar como mapa.
+    """Bloc `geo` validat per a 1–2 capes; None si el resultat no es pot pintar com a mapa.
 
-    - `camp_codi`: columna con códigos Idescat (Catalunya) o INE (España); se normalizan con ceros.
-    - `camps_valor`: medidas numéricas propuestas (se usan las 2 primeras válidas). Con una
-      sola medida y 2 periodos en el resultado sale una capa por periodo (comparativa).
+    - `camp_codi`: columna amb codis Idescat (Catalunya) o INE (Espanya); es normalitzen amb zeros.
+    - `camps_valor`: mesures numèriques proposades (s'usen les 2 primeres vàlides). Amb una
+      sola mesura i 2 períodes al resultat surt una capa per període (comparativa).
     """
     mapa = _mapa_proposat(resultat, camp_codi, camps_valor)
     return mapa.geo() if mapa else None
@@ -433,13 +433,13 @@ def spec_mapa(
     motiu: str | None = None,
     puntuacio: float = 0.9,
 ) -> ChartSpec | None:
-    """`ChartSpec` de tipo `mapa` listo para el evento `resultat`; None si no es un mapa."""
+    """`ChartSpec` de tipus `mapa` llest per a l'event `resultat`; None si no és un mapa."""
     mapa = _mapa_proposat(resultat, camp_codi, camps_valor)
     return mapa.spec(titol, motiu, puntuacio) if mapa else None
 
 
 def puntuar_mapa(perfil: Perfil, resultat: Resultat, titol: str = "") -> ChartSpec | None:
-    """Spec de mapa si hay una columna `codi_geo` y una medida; si no, None (motor D14)."""
+    """Spec de mapa si hi ha una columna `codi_geo` i una mesura; si no, None (motor D14)."""
     if not resultat.files:
         return None
     geo = _triar_geo(perfil, resultat)

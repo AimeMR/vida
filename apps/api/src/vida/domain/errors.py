@@ -1,4 +1,4 @@
-"""Excepciones del dominio. Solo `adapters/inbound/http/errors.py` las traduce a HTTP."""
+"""Excepcions del domini. Només `adapters/inbound/http/errors.py` les tradueix a HTTP."""
 
 from vida.domain.models import CodiError
 
@@ -54,10 +54,10 @@ class SenseDades(ErrorVida):
 
 
 class ErrorConsulta(SenseDades):
-    """DuckDB ha rechazado una SQL ya validada (columna inexistente, tipos…).
+    """DuckDB ha rebutjat una SQL ja validada (columna inexistent, tipus…).
 
-    `detall` es el mensaje técnico de DuckDB: el agente se lo devuelve al LLM para
-    que corrija la SQL. Nunca se enseña al usuario (para él es un SENSE_DADES).
+    `detall` és el missatge tècnic de DuckDB: l'agent el retorna a l'LLM perquè
+    corregeixi la SQL. Mai no s'ensenya a l'usuari (per a ell és un SENSE_DADES).
     """
 
     def __init__(self, detall: str, sql: str = "", consulta_id: str | None = None) -> None:
@@ -79,16 +79,16 @@ class TempsEsgotat(ErrorVida):
 
 
 class NoImplementat(ErrorVida):
-    """Hueco del esqueleto (P1-2): su dueño lo rellena en su tarea."""
+    """Buit de l'esquelet (P1-2): el seu propietari l'omple a la seva tasca."""
 
     codi = "ERROR_INTERN"
     missatge_per_defecte = "Aquesta funció encara no està disponible."
 
 
 class NoAgregable(ErrorVida):
-    """La SQL base no se puede subir a ese nivel sin inventar números (D62, `nivells.py`).
+    """La SQL base no es pot apujar a aquest nivell sense inventar números (D62, `nivells.py`).
 
-    La Fase 3b la captura y descarta ese nivel: no llega al usuario.
+    La Fase 3b la captura i descarta aquest nivell: no arriba a l'usuari.
     """
 
     missatge_per_defecte = "No puc calcular aquest nivell amb les dades de la consulta."

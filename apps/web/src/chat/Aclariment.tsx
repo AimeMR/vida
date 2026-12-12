@@ -195,7 +195,7 @@ function AclarimentNivells({
 }
 
 // D49 / D62: en aclariment de tipus `nivells` pinta el selector de dimensions i nivells;
-// en aclariment de text, fora_abast, sense_dades i bloquejada mostra aclariment.opcions o 4 sugeriments.
+// en aclariment de text, fora_abast, sense_dades i bloquejada mostra aclariment.opcions o 4 suggeriments.
 export function Aclariment({ resposta }: { resposta: Resposta }) {
   const enviarPregunta = useVida((s) => s.enviarPregunta);
   const consultaEnCurs = useVida((s) => s.consultaEnCurs);

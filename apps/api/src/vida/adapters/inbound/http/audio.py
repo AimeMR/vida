@@ -1,6 +1,6 @@
-"""MP3 de frases, frases puente y re-síntesis (Enric, P9-2 / E10).
+"""MP3 de frases, frases pont i resíntesi (Enric, P9-2 / E10).
 
-Las rutas `/audio/pont…` van antes de `/audio/{audio_id}`.
+Les rutes `/audio/pont…` van abans d'`/audio/{audio_id}`.
 """
 
 from fastapi import APIRouter

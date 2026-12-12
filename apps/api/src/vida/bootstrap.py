@@ -1,7 +1,7 @@
-"""Composición: elige real o fake para cada puerto y construye los casos de uso.
+"""Composició: tria real o fake per a cada port i construeix els casos d'ús.
 
-Es el único módulo que conoce a la vez el núcleo y los adaptadores.
-`USE_FAKES=true` → todo fake; `FAKE_PORTS=tts,stt` → solo esos.
+És l'únic mòdul que coneix alhora el nucli i els adaptadors.
+`USE_FAKES=true` → tot fake; `FAKE_PORTS=tts,stt` → només aquests.
 """
 
 import logging
@@ -58,7 +58,7 @@ log = logging.getLogger(__name__)
 
 
 def _taules_duckdb(duckdb_path: Path) -> frozenset[str] | None:
-    """Devuelve las tablas/vistas presentes en DuckDB para no exponer catálogos aún no ingeridos."""
+    """Retorna les taules/vistes presents a DuckDB per no exposar catàlegs encara no ingerits."""
     if not duckdb_path.exists():
         return None
     try:
@@ -90,7 +90,7 @@ def construir(settings: Settings) -> CasosUs:
     llm: AgentLLMPort = FakeLLM() if fake("llm") else AinaLLM(client)
     stt: TranscripcioPort = FakeTranscripcio() if fake("stt") else AinaTranscripcio(client)
     tts: VeuPort = FakeVeu() if fake("tts") else AinaVeu(client)
-    # D57: catdecide-1 usa el mismo AsyncOpenAI que llm, stt y tts.
+    # D57: catdecide-1 fa servir el mateix AsyncOpenAI que llm, stt i tts.
     decisio: DecisioPort = FakeDecisio() if fake("decide") else AinaDecisio(client=client)
     consulta: ConsultaDadesPort = (
         FakeConsultaDades()
@@ -98,7 +98,7 @@ def construir(settings: Settings) -> CasosUs:
         else DuckDBConsultaDades(
             settings.duckdb_path,
             settings.sql_timeout_s,
-            # Etiqueta, tipo y unidad de cada columna por nombre (gana la primera tabla).
+            # Etiqueta, tipus i unitat de cada columna per nom (guanya la primera taula).
             {c.camp: c for t in reversed(cataleg.taules()) for c in cataleg.descriu(t).columnes},
         )
     )

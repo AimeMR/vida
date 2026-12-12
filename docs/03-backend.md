@@ -1,106 +1,106 @@
 # 03 · Backend (`apps/api`)
 
-Python 3.12 + FastAPI, arquitectura hexagonal. Quién es dueño de cada fichero: `docs/12-tareas-por-persona.md`. Sustituye a la "guía técnica del backend" y aplica las decisiones D25–D60 ([decisiones](decisiones.md)).
+Python 3.12 + FastAPI, arquitectura hexagonal. Qui és propietari de cada fitxer: `docs/12-tasques-per-persona.md`. Substitueix la «guia tècnica del backend» i aplica les decisions D25–D60 ([decisions](decisions.md)).
 
-## Capas y reglas de importación
+## Capes i regles d'importació
 
-| Capa | Carpeta | Contiene | Puede importar | No puede importar |
+| Capa | Carpeta | Conté | Pot importar | No pot importar |
 | --- | --- | --- | --- | --- |
-| Dominio | `domain/` | Entidades y value objects, reglas de visualización, estadística, LTTB, hechos | stdlib, `pydantic` | FastAPI, DuckDB, openai, httpx, polars, cualquier adaptador |
-| Aplicación | `application/` | Casos de uso, `ports.py` (11 `Protocol`), bucle del agente, `canal_events` | dominio | cualquier adaptador o librería externa |
-| Entrada | `adapters/inbound/` | Routers HTTP (REST + SSE), CLI de ingesta | aplicación, dominio | otros adaptadores |
-| Salida | `adapters/outbound/` | Una implementación por puerto + `fakes/` | dominio, `application/ports.py` | casos de uso, otros adaptadores |
-| Composición | `bootstrap.py`, `settings.py`, `main.py` | Lee `.env`, decide real o fake, monta FastAPI | todo | — |
+| Domini | `domain/` | Entitats i value objects, regles de visualització, estadística, LTTB, fets | stdlib, `pydantic` | FastAPI, DuckDB, openai, httpx, polars, qualsevol adaptador |
+| Aplicació | `application/` | Casos d'ús, `ports.py` (11 `Protocol`), bucle de l'agent, `canal_events` | domini | qualsevol adaptador o biblioteca externa |
+| Entrada | `adapters/inbound/` | Routers HTTP (REST + SSE), CLI d'ingesta | aplicació, domini | altres adaptadors |
+| Sortida | `adapters/outbound/` | Una implementació per port + `fakes/` | domini, `application/ports.py` | casos d'ús, altres adaptadors |
+| Composició | `bootstrap.py`, `settings.py`, `main.py` | Llegeix `.env`, decideix real o fake, munta FastAPI | tot | — |
 
-Si una librería aparece fuera de su capa, es un error de arquitectura. El agente `revisor-arquitectura` lo comprueba (`.claude/agents/`).
+Si una biblioteca apareix fora de la seva capa, és un error d'arquitectura. L'agent `revisor-arquitectura` ho comprova (`.claude/agents/`).
 
-## Los 11 puertos
+## Els 11 ports
 
-| Puerto | Firma (resumen) | Adaptador real | Fake | Dueño |
+| Port | Signatura (resum) | Adaptador real | Fake | Propietari |
 | --- | --- | --- | --- | --- |
-| `AgentLLMPort` | `generar_sql_directa(pregunta, esquema, historial) -> RespostaSqlDirecta` · `generar_sql(pregunta, esquema, historial, nivell) -> PasAgent` · `sintetitzar_resposta(pregunta, sql, esquema_resultat, fets, mostra, tipus_preferit) -> SintesiResposta` · `aclarir(pregunta, cobertura) -> Aclariment` · `resumir(fets) -> str` | `aina/llm.py` (`alia-40b` rápido 1-shot y post-SQL JSON; `prelude-9b` y `alia-40b` con razonamiento + tools) | SQL y síntesis fija por pregunta de ejemplo | Gerard |
-| `TranscripcioPort` | `transcriure(audio: bytes, mime: str) -> str` | `aina/stt.py` (`whisper-large-v3-ca`) | texto fijo | Enric |
-| `VeuPort` | `sintetitzar(frase: str, veu: int) -> bytes` | `aina/tts.py` (`matxa-tts-ca`, MP3, concurrencia máx. 2) | MP3 de silencio | Enric |
-| `DecisioPort` | `triar(pregunta, resum_cobertura, torn_previ) -> TriatgeConsulta` (Fase 2A) · `puntuar_complexitat(pregunta, taules, historial_sql) -> NivellSQL` (Fase 2B) · `comanda(text) -> Comanda` | `aina/decide.py` (`catdecide-1` vía `/chat/completions` con `AsyncOpenAI`) | siempre `dades` / `estandard` | Gerard |
-| `ConsultaDadesPort` | `executar(sql: SqlValidada) -> Resultat` | `duckdb/consulta_dades.py` | lee fixtures | Aimé |
-| `CatalegPort` | `resum() -> str` · `cobertura() -> str` · `esquema_complet() -> str` · `descriu(taula) -> Taula` · `fonts() -> list[Font]` · `taules() -> list[str]` | `duckdb/cataleg.py` (YAML con metadatos de cobertura) | YAML de ejemplo | Aimé |
-| `GuardaSQLPort` | `validar(sql: str) -> SqlValidada` (lanza `SqlBloquejada`) | `sqlguard/guarda.py` (sqlglot) | deja pasar SELECT | Enric |
-| `ExportadorPort` | `exportar(resultat, format) -> Path` | `export/` (XlsxWriter, DuckDB `COPY`) | CSV mínimo | Aimé |
-| `RenderInformePort` | `render(informe: DadesInforme) -> Path` | `informe/pdf.py` | PDF de una página | Gerard |
-| `FitxersPort` | `desar(bytes, ext) -> id` · `obrir(id) -> Path` | `fitxers/temporals.py` | memoria | Enric |
-| `ConversesPort` | `desar(resposta)` · `llistar(cerca, limit, offset)` · `obtenir(id)` · `esborrar(id?)` | `converses/sqlite.py` | memoria | Aimé |
+| `AgentLLMPort` | `generar_sql_directa(pregunta, esquema, historial) -> RespostaSqlDirecta` · `generar_sql(pregunta, esquema, historial, nivell) -> PasAgent` · `sintetitzar_resposta(pregunta, sql, esquema_resultat, fets, mostra, tipus_preferit) -> SintesiResposta` · `aclarir(pregunta, cobertura) -> Aclariment` · `resumir(fets) -> str` | `aina/llm.py` (`alia-40b` ràpid 1-shot i post-SQL JSON; `prelude-9b` i `alia-40b` amb raonament + tools) | SQL i síntesi fixa per pregunta d'exemple | Gerard |
+| `TranscripcioPort` | `transcriure(audio: bytes, mime: str) -> str` | `aina/stt.py` (`whisper-large-v3-ca`) | text fix | Enric |
+| `VeuPort` | `sintetitzar(frase: str, veu: int) -> bytes` | `aina/tts.py` (`matxa-tts-ca`, MP3, concurrència màx. 2) | MP3 de silenci | Enric |
+| `DecisioPort` | `triar(pregunta, resum_cobertura, torn_previ) -> TriatgeConsulta` (Fase 2A) · `puntuar_complexitat(pregunta, taules, historial_sql) -> NivellSQL` (Fase 2B) · `comanda(text) -> Comanda` | `aina/decide.py` (`catdecide-1` via `/chat/completions` amb `AsyncOpenAI`) | sempre `dades` / `estandard` | Gerard |
+| `ConsultaDadesPort` | `executar(sql: SqlValidada) -> Resultat` | `duckdb/consulta_dades.py` | llegeix fixtures | Aimé |
+| `CatalegPort` | `resum() -> str` · `cobertura() -> str` · `esquema_complet() -> str` · `descriu(taula) -> Taula` · `fonts() -> list[Font]` · `taules() -> list[str]` | `duckdb/cataleg.py` (YAML amb metadades de cobertura) | YAML d'exemple | Aimé |
+| `GuardaSQLPort` | `validar(sql: str) -> SqlValidada` (llança `SqlBloquejada`) | `sqlguard/guarda.py` (sqlglot) | deixa passar SELECT | Enric |
+| `ExportadorPort` | `exportar(resultat, format) -> Path` | `export/` (XlsxWriter, DuckDB `COPY`) | CSV mínim | Aimé |
+| `RenderInformePort` | `render(informe: DadesInforme) -> Path` | `informe/pdf.py` | PDF d'una pàgina | Gerard |
+| `FitxersPort` | `desar(bytes, ext) -> id` · `obrir(id) -> Path` | `fitxers/temporals.py` | memòria | Enric |
+| `ConversesPort` | `desar(resposta)` · `llistar(cerca, limit, offset)` · `obtenir(id)` · `esborrar(id?)` | `converses/sqlite.py` | memòria | Aimé |
 
-`USE_FAKES=true` pone todos los puertos en fake; `FAKE_PORTS=tts,stt` solo algunos. Nombres válidos: `llm, stt, tts, decide, consulta, cataleg, guarda, export, informe, fitxers, converses`. `GET /salut` dice qué puertos están en fake.
+`USE_FAKES=true` posa tots els ports en fake; `FAKE_PORTS=tts,stt` només alguns. Noms vàlids: `llm, stt, tts, decide, consulta, cataleg, guarda, export, informe, fitxers, converses`. `GET /salut` diu quins ports són en fake.
 
-## Casos de uso
+## Casos d'ús
 
-| Caso de uso | Entrada | Pasos | Eventos SSE |
+| Cas d'ús | Entrada | Passos | Esdeveniments SSE |
 | --- | --- | --- | --- |
-| `RespondrePregunta` | `NovaConsulta` o audio | STT → Fase 2A triaje cobertura/intención/follow-up (`catdecide-1`) → (si requiere BD) Fase 2B score complejidad SQL (`catdecide-1`) → agente SQL escalonado (`A(nr)→P(r)→A(r)`) + guarda + DuckDB → Python (`esquema + fets + mostra <=20`) → `alia-40b (nr)` JSON (redacción + explicación + frases + visualizaciones) → validación/ensamblado `ChartSpec` en Python → SSE `resultat` + TTS frase a frase en paralelo (`Semaphore(2)`) → guardar en `ConversesPort` y Parquet | `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error` |
-| `ExportarDades` | `consulta_id`, formato | Lee el Parquet guardado → `ExportadorPort` | — |
-| `GenerarInforme` | `NouInforme` (activado manualmente desde el frontend, D59) | Respuestas guardadas → hechos → resumen `alia-40b (nr)` → `RenderInformePort` | — (polling) |
-| `GestionarConverses` | listar, ver, borrar | `ConversesPort` | — |
-| `IngerirDataset` | CLI | Descarga → Polars limpia → DuckDB + YAML del catálogo | — |
+| `RespondrePregunta` | `NovaConsulta` o àudio | STT → Fase 2A triatge cobertura/intenció/follow-up (`catdecide-1`) → (si requereix BD) Fase 2B score complexitat SQL (`catdecide-1`) → agent SQL escalonat (`A(nr)→P(r)→A(r)`) + guarda + DuckDB → Python (`esquema + fets + mostra <=20`) → `alia-40b (nr)` JSON (redacció + explicació + frases + visualitzacions) → validació/assemblatge `ChartSpec` en Python → SSE `resultat` + TTS frase a frase en paral·lel (`Semaphore(2)`) → desar a `ConversesPort` i Parquet | `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error` |
+| `ExportarDades` | `consulta_id`, format | Llegeix el Parquet desat → `ExportadorPort` | — |
+| `GenerarInforme` | `NouInforme` (activat manualment des del frontend, D59) | Respostes desades → fets → resum `alia-40b (nr)` → `RenderInformePort` | — (polling) |
+| `GestionarConverses` | llistar, veure, esborrar | `ConversesPort` | — |
+| `IngerirDataset` | CLI | Descàrrega → Polars neteja → DuckDB + YAML del catàleg | — |
 
-**Exportar e informar nunca repiten la consulta:** reutilizan el Parquet del `Resultat`.
+**Exportar i informar mai repeteixen la consulta:** reutilitzen el Parquet del `Resultat`.
 
-**Modo comprobador** (`docs/23`): dentro de `RespondrePregunta`, si `NovaConsulta.mode == "comprovar"` o la frase es una afirmación, `application/passos/comprovacio.py` extrae la afirmación (`alia-40b`), consulta el dato (SQL determinista para población y renta de España, agente para el resto) y `domain/comprovacio.py` decide el veredicto. La `Resposta` lleva `comprovacio` y el texto empieza por la etiqueta del veredicto.
+**Mode comprovador** (`docs/23`): dins de `RespondrePregunta`, si `NovaConsulta.mode == "comprovar"` o la frase és una afirmació, `application/passos/comprovacio.py` extreu l'afirmació (`alia-40b`), consulta la dada (SQL determinista per a població i renda d'Espanya, agent per a la resta) i `domain/comprovacio.py` decideix el veredicte. La `Resposta` porta `comprovacio` i el text comença per l'etiqueta del veredicte.
 
-## Dominio: qué calcula
+## Domini: què calcula
 
-| Módulo | Responsabilidad |
+| Mòdul | Responsabilitat |
 | --- | --- |
-| `models.py` | `Pregunta`, `ConsultaSQL`, `SqlValidada`, `Resultat`, `Resposta`, `Font`, `Fet`, `ChartSpec`, `Geo`, `Explicacio`, `TriatgeConsulta`, `NivellSQL`, `PropostaVisualitzacio`, `SintesiResposta`… (pydantic, nombres en catalán, igual que el contrato) |
-| `visualitzacio.py` | **Validador y ensamblador determinista (D58):** valida las propuestas de visualización del agente (`principal` + 0–3 `alternatives`), comprueba existencia/compatibilidad de columnas, invoca `estadistica.py`/`mostreig.py`/`geo.py` y devuelve `Visualitzacio` válida (fallback a `taula` si falla). Dueño: Gerard (D60) |
-| `estadistica.py` | Bins de histograma (Freedman–Diaconis, de 5 a 30 bins), cuartiles para el boxplot, pirámide (hombres en negativo) |
-| `mostreig.py` | LTTB para series de más de 2.000 puntos; `top_n` + "Altres" para categorías |
-| `fets.py` | Máximo, mínimo, total, variación, rango y `files_totals`; son la base numérica del LLM (junto a una muestra ≤ 20 filas) |
-| `comprovacio.py` | **Modo comprobador (`docs/23`):** lee cantidades en catalán, detecta afirmaciones, decide el veredicto con tolerancias (`cert`, `aproximat`, `fals`, `no_comprovable`) y prepara la instrucción de síntesis. Puro, sin I/O |
-| `geo.py` | Valida códigos Idescat y construye `geo.capes` para los `ChartSpec` de tipo `mapa` propuestos por el agente; `visualitzacio.py` lo llama |
+| `models.py` | `Pregunta`, `ConsultaSQL`, `SqlValidada`, `Resultat`, `Resposta`, `Font`, `Fet`, `ChartSpec`, `Geo`, `Explicacio`, `TriatgeConsulta`, `NivellSQL`, `PropostaVisualitzacio`, `SintesiResposta`… (pydantic, noms en català, igual que el contracte) |
+| `visualitzacio.py` | **Validador i assemblador determinista (D58):** valida les propostes de visualització de l'agent (`principal` + 0–3 `alternatives`), comprova existència/compatibilitat de columnes, invoca `estadistica.py`/`mostreig.py`/`geo.py` i retorna `Visualitzacio` vàlida (fallback a `taula` si falla). Propietari: Gerard (D60) |
+| `estadistica.py` | Bins d'histograma (Freedman–Diaconis, de 5 a 30 bins), quartils per al boxplot, piràmide (homes en negatiu) |
+| `mostreig.py` | LTTB per a sèries de més de 2.000 punts; `top_n` + «Altres» per a categories |
+| `fets.py` | Màxim, mínim, total, variació, rang i `files_totals`; són la base numèrica de l'LLM (juntament amb una mostra ≤ 20 files) |
+| `comprovacio.py` | **Mode comprovador (`docs/23`):** llegeix quantitats en català, detecta afirmacions, decideix el veredicte amb toleràncies (`cert`, `aproximat`, `fals`, `no_comprovable`) i prepara la instrucció de síntesi. Pur, sense I/O |
+| `geo.py` | Valida codis Idescat i construeix `geo.capes` per als `ChartSpec` de tipus `mapa` proposats per l'agent; `visualitzacio.py` el crida |
 
-> `perfil.py` queda deprecado/fuera del camino principal (D58): el agente post-SQL selecciona las visualizaciones coherentes a partir de la pregunta y el esquema/muestra devueltos por DuckDB.
+> `perfil.py` queda obsolet/fora del camí principal (D58): l'agent post-SQL selecciona les visualitzacions coherents a partir de la pregunta i l'esquema/mostra retornats per DuckDB.
 
-## El agente (D56–D58)
+## L'agent (D56–D58)
 
-- **Triaje en dos pasos con `catdecide-1` (`/chat/completions`):**
-  - **Fase 2A:** sobre `pregunta + resumen de cobertura de la BD` (+ resumen breve del último turno si es follow-up), decide `intencio` (`dades`, `fora_abast`, `ambigua`, `no_ho_diu`) y, si hay historial, `nomes_explicacio_previa` (`noul`). Umbral `confidence >= 0.80` para `dades`; `decided == true` estricto para activar el atajo de follow-up sin SQL. Fail-open a `dades` si falla.
-  - **Fase 2B (solo si requiere BD):** sobre `pregunta (+ últimas SQLs) + lista de tablas/vistas`, puntúa `complexitat_sql` (`score` `0` trivial / `1` estándar / `2` compleja). Fail-open a `1` (`estandard`).
-- **Agente SQL escalonado (máx. 4 intentos totales, escalado hacia arriba `A(nr) → P(r) → A(r)`):**
-  - Nivel `0` (`trivial_1_taula`): `alia-40b` rápido 1-shot sin tools (`temp=0.1`, `enable_thinking=False`). Si falla guarda, DuckDB o da 0 filas → escala inmediatamente a `P(r)`.
-  - Nivel `1` (`estandard`): `prelude-9b` con razonamiento (`temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`) + tools (`executa_sql`, `descriu_taula`).
-  - Nivel `2` (`complexa` o respaldo tras fallos en `P(r)`): `alia-40b` con razonamiento (`temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`) + tools.
-- **Doble barrera de BD acotada:** el esquema inyectado incluye metadatos de cobertura (años, ámbito, umbrales). Si el dato pedido no existe en la BD, el agente declara `fora_cobertura` sin inventar SQL; ante 0 filas en DuckDB, se hace como máximo 1 verificación de filtro/topónimo antes de responder `estat = sense_dades` explicando la cobertura disponible.
-- **Post-SQL (1 llamada JSON a `alia-40b` rápido):** recibe esquema + `fets` + muestra (≤ 20 filas) —nunca la tabla entera— y devuelve `text_resposta`, `explicacio`, `frases_veu` (sin Markdown) y `visualitzacions` (principal + 0–3 alternativas). Python valida y ensambla los `ChartSpec` finales (1 reintento si JSON inválido; fallback a resumen `fets` + plantilla `sqlglot` + `taula`).
-- **Prompts:** `adapters/outbound/aina/prompts/*.md`, en catalán. Especificación completa en [08](08-ia-y-agente.md) y [13](13-referencia-api-aina.md).
+- **Triatge en dos passos amb `catdecide-1` (`/chat/completions`):**
+  - **Fase 2A:** sobre `pregunta + resum de cobertura de la BD` (+ resum breu de l'últim torn si és follow-up), decideix `intencio` (`dades`, `fora_abast`, `ambigua`, `no_ho_diu`) i, si hi ha historial, `nomes_explicacio_previa` (`noul`). Llindar `confidence >= 0.80` per a `dades`; `decided == true` estricte per activar la drecera de follow-up sense SQL. Fail-open a `dades` si falla.
+  - **Fase 2B (només si requereix BD):** sobre `pregunta (+ últimes SQLs) + llista de taules/vistes`, puntua `complexitat_sql` (`score` `0` trivial / `1` estàndard / `2` complexa). Fail-open a `1` (`estandard`).
+- **Agent SQL escalonat (màx. 4 intents totals, escalat cap amunt `A(nr) → P(r) → A(r)`):**
+  - Nivell `0` (`trivial_1_taula`): `alia-40b` ràpid 1-shot sense tools (`temp=0.1`, `enable_thinking=False`). Si falla guarda, DuckDB o dona 0 files → escala immediatament a `P(r)`.
+  - Nivell `1` (`estandard`): `prelude-9b` amb raonament (`temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`) + tools (`executa_sql`, `descriu_taula`).
+  - Nivell `2` (`complexa` o suport després de fallades a `P(r)`): `alia-40b` amb raonament (`temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`) + tools.
+- **Doble barrera de BD acotada:** l'esquema injectat inclou metadades de cobertura (anys, àmbit, llindars). Si la dada demanada no existeix a la BD, l'agent declara `fora_cobertura` sense inventar SQL; davant de 0 files a DuckDB, es fa com a màxim 1 verificació de filtre/topònim abans de respondre `estat = sense_dades` explicant la cobertura disponible.
+- **Post-SQL (1 crida JSON a `alia-40b` ràpid):** rep esquema + `fets` + mostra (≤ 20 files) —mai la taula sencera— i retorna `text_resposta`, `explicacio`, `frases_veu` (sense Markdown) i `visualitzacions` (principal + 0–3 alternatives). Python valida i assembla els `ChartSpec` finals (1 reintent si JSON invàlid; fallback a resum `fets` + plantilla `sqlglot` + `taula`).
+- **Prompts:** `adapters/outbound/aina/prompts/*.md`, en català. Especificació completa a [08](08-ia-i-agent.md) i [13](13-referencia-api-aina.md).
 
-## Estructura de carpetas
+## Estructura de carpetes
 
 ```
 apps/api/
 ├─ pyproject.toml
-├─ AGENTS.md                 # reglas para cualquier IA (CLAUDE.md solo lo importa)
+├─ AGENTS.md                 # regles per a qualsevol IA (CLAUDE.md només l'importa)
 └─ src/vida/
    ├─ domain/
    │  ├─ models.py
-   │  ├─ perfil.py              # deprecado (D58)
-   │  ├─ visualitzacio.py       # validador y ensamblador desde propuestas del agente (Gerard, D60)
+   │  ├─ perfil.py              # obsolet (D58)
+   │  ├─ visualitzacio.py       # validador i assemblador des de propostes de l'agent (Gerard, D60)
    │  ├─ estadistica.py
    │  ├─ mostreig.py
    │  ├─ fets.py
-   │  ├─ geo.py                 # códigos territoriales, geo.capes (Aimé)
+   │  ├─ geo.py                 # codis territorials, geo.capes (Aimé)
    │  └─ errors.py              # SqlBloquejada, ForaAbast, ModelNoDisponible, SenseDades…
    ├─ application/
    │  ├─ ports.py               # 11 Protocol
-   │  ├─ respondre_pregunta.py  # caso de uso (Aimé)
+   │  ├─ respondre_pregunta.py  # cas d'ús (Aimé)
    │  ├─ passos/
-   │  │  ├─ agent.py            # bucle del agente (Gerard)
-   │  │  └─ veu.py              # transcriure() y parlar() (Enric)
+   │  │  ├─ agent.py            # bucle de l'agent (Gerard)
+   │  │  └─ veu.py              # transcriure() i parlar() (Enric)
    │  ├─ exportar_dades.py
    │  ├─ generar_informe.py
    │  ├─ gestionar_converses.py
    │  ├─ ingerir_dataset.py
-   │  ├─ canal_events.py        # registro de consultas + asyncio.Queue por consulta
-   │  └─ casos_us.py            # Ports + CasosUs: lo que bootstrap construye y reciben los routers
+   │  ├─ canal_events.py        # registre de consultes + asyncio.Queue per consulta
+   │  └─ casos_us.py            # Ports + CasosUs: el que bootstrap construeix i reben els routers
    ├─ adapters/
    │  ├─ inbound/
    │  │  ├─ http/               # consultes, converses, export, fonts, salut, errors (Aimé) · veu, audio, seguretat (Enric) · informes (Gerard)
@@ -109,60 +109,60 @@ apps/api/
    │     ├─ aina/               # client.py, llm.py, decide.py, prompts/ (Gerard) · stt.py, tts.py, normalitzador.py (Enric)
    │     ├─ duckdb/             # consulta_dades.py, cataleg.py
    │     ├─ sqlguard/           # guarda.py, bloquejades.py
-   │     ├─ export/             # exportador.py, xlsx.py, csv.py, parquet.py (el .pbids lo monta ExportarDades)
+   │     ├─ export/             # exportador.py, xlsx.py, csv.py, parquet.py (el .pbids el munta ExportarDades)
    │     ├─ informe/            # pdf.py, grafics.py, templates/*.html
    │     ├─ fitxers/temporals.py
    │     ├─ converses/sqlite.py
-   │     └─ fakes/              # un fake por puerto; leen packages/contracts/fixtures
+   │     └─ fakes/              # un fake per port; llegeixen packages/contracts/fixtures
    ├─ bootstrap.py
    ├─ settings.py
    └─ main.py
 ```
 
-> El paquete se llama `vida`, ya no `xifra` ni `equip6`. Si cambia el nombre del producto, se cambia solo en `pyproject.toml` y en los imports.
+> El paquet es diu `vida`, ja no `xifra` ni `equip6`. Si canvia el nom del producte, es canvia només a `pyproject.toml` i als imports.
 
-## Dependencias
+## Dependències
 
-| Librería | Capa | Uso |
+| Biblioteca | Capa | Ús |
 | --- | --- | --- |
-| `pydantic` v2 | dominio, entrada | value objects y esquemas |
+| `pydantic` v2 | domini, entrada | value objects i esquemes |
 | `fastapi`, `uvicorn[standard]` | entrada | REST, OpenAPI |
-| `sse-starlette` | entrada | SSE con keep-alive |
-| `python-multipart` | entrada | subida de audio |
-| `slowapi` | entrada | rate limit por IP |
+| `sse-starlette` | entrada | SSE amb keep-alive |
+| `python-multipart` | entrada | pujada d'àudio |
+| `slowapi` | entrada | rate limit per IP |
 | `typer` | entrada (CLI) | `make ingest` |
-| `pydantic-settings` | composición | `.env` |
-| `openai` | salida (Aina) | los 5 modelos Aina: `prelude-9b`, `alia-40b`, `catdecide-1`, `whisper-large-v3-ca`, `matxa-tts-ca` (API compatible con OpenAI) |
-| `httpx` | entrada (CLI ingesta) | descarga de datos abiertos (`make ingest`) |
-| `duckdb` | salida (datos) | consultas read_only, `COPY … TO parquet` |
-| `sqlglot` | salida (seguridad) | parseo y validación |
-| `xlsxwriter` | salida (export) | Excel con tabla con nombre + gráfico nativo |
-| `matplotlib` | salida (informe) | PDF con `PdfPages` (D61; `jinja2` y `weasyprint` siguen instalados pero el informe ya no los usa) |
-| `pyyaml` | salida (catálogo) | catálogo YAML |
-| `polars` | solo ingesta | limpieza de CSV |
+| `pydantic-settings` | composició | `.env` |
+| `openai` | sortida (Aina) | els 5 models Aina: `prelude-9b`, `alia-40b`, `catdecide-1`, `whisper-large-v3-ca`, `matxa-tts-ca` (API compatible amb OpenAI) |
+| `httpx` | entrada (CLI ingesta) | descàrrega de dades obertes (`make ingest`) |
+| `duckdb` | sortida (dades) | consultes read_only, `COPY … TO parquet` |
+| `sqlglot` | sortida (seguretat) | anàlisi sintàctica i validació |
+| `xlsxwriter` | sortida (export) | Excel amb taula amb nom + gràfic nadiu |
+| `matplotlib` | sortida (informe) | PDF amb `PdfPages` (D61; `jinja2` i `weasyprint` continuen instal·lats però l'informe ja no els fa servir) |
+| `pyyaml` | sortida (catàleg) | catàleg YAML |
+| `polars` | només ingesta | neteja de CSV |
 
-**Desarrollo:** `ruff`, `mypy`, `jsonschema` (lo usa `make contract`). **Sistema:** `ffmpeg`. SQLite viene con Python (`sqlite3`).
+**Desenvolupament:** `ruff`, `mypy`, `jsonschema` (el fa servir `make contract`). **Sistema:** `ffmpeg`. SQLite ve amb Python (`sqlite3`).
 
-## Variables de entorno (`apps/api/.env`)
+## Variables d'entorn (`apps/api/.env`)
 
-| Variable | Ejemplo | Uso |
+| Variable | Exemple | Ús |
 | --- | --- | --- |
-| `AINA_API_KEY` | (secreto) | Clave de Aina (alias compatible: `HELMCODE_API_KEY`). Nunca en el repo ni en logs |
-| `AINA_BASE_URL` | `https://hackathon-api.applied-intelligence.bsc.es/v1` | Base oficial de la API AINA Hack 2026 (D57) |
-| `USE_FAKES` | `false` | Todos los puertos en fake |
-| `FAKE_PORTS` | `tts,stt` | Solo algunos puertos en fake |
-| `DUCKDB_PATH` | `../../data/vida.duckdb` | Datos |
+| `AINA_API_KEY` | (secret) | Clau d'Aina (àlies compatible: `HELMCODE_API_KEY`). Mai al repo ni als logs |
+| `AINA_BASE_URL` | `https://hackathon-api.applied-intelligence.bsc.es/v1` | Base oficial de l'API AINA Hack 2026 (D57) |
+| `USE_FAKES` | `false` | Tots els ports en fake |
+| `FAKE_PORTS` | `tts,stt` | Només alguns ports en fake |
+| `DUCKDB_PATH` | `../../data/vida.duckdb` | Dades |
 | `SQLITE_PATH` | `../../data/vida_converses.sqlite` | Historial |
 | `TMP_DIR` | `/tmp/vida` | Parquet, MP3, PDF |
-| `TTS_VOICE` | `3` | Voz de matxa (0–7) |
+| `TTS_VOICE` | `3` | Veu de matxa (0–7) |
 | `CORS_ORIGIN` | `http://localhost:5173` | Origen del frontend |
 | `RATE_LIMIT` | `30/minute` | slowapi |
 | `SQL_TIMEOUT_S` | `5` | Timeout de DuckDB |
 
-## Convenciones
+## Convencions
 
-- **Nombres:** dominio y contrato en catalán (`Resposta`, `consulta_id`); piezas técnicas en inglés (`XlsxExporter`). Archivos en snake_case.
-- **Async:** todo el camino de una petición. DuckDB, ffmpeg y matplotlib van en `asyncio.to_thread`.
-- **Errores:** dominio y aplicación lanzan excepciones propias (`domain/errors.py`); solo `inbound/http/errors.py` las traduce a `{"error": {"codi", "missatge"}}`, con el mensaje en catalán.
-- **Logs:** `logging` estándar con `consulta_id` en cada línea. Nunca se registran la clave ni el audio.
-- **Tipos:** type hints en todas las funciones públicas; `mypy --strict` en `domain/` y `application/`.
+- **Noms:** domini i contracte en català (`Resposta`, `consulta_id`); peces tècniques en anglès (`XlsxExporter`). Fitxers en snake_case.
+- **Async:** tot el camí d'una petició. DuckDB, ffmpeg i matplotlib van a `asyncio.to_thread`.
+- **Errors:** domini i aplicació llancen excepcions pròpies (`domain/errors.py`); només `inbound/http/errors.py` les tradueix a `{"error": {"codi", "missatge"}}`, amb el missatge en català.
+- **Logs:** `logging` estàndard amb `consulta_id` a cada línia. Mai es registren la clau ni l'àudio.
+- **Tipus:** type hints a totes les funcions públiques; `mypy --strict` a `domain/` i `application/`.

@@ -1,6 +1,6 @@
-"""Traducción de errores a `{"error": {"codi", "missatge"}}` con el mensaje en catalán.
+"""Traducció d'errors a `{"error": {"codi", "missatge"}}` amb el missatge en català.
 
-Es el único sitio que convierte excepciones en respuestas HTTP.
+És l'únic lloc que converteix excepcions en respostes HTTP.
 """
 
 import logging
@@ -53,7 +53,7 @@ async def _validacio(request: Request, exc: Exception) -> JSONResponse:
 
 
 async def _http(request: Request, exc: Exception) -> JSONResponse:
-    """Errores que genera FastAPI/Starlette (ruta inexistente, cuerpo ilegible…)."""
+    """Errors que genera FastAPI/Starlette (ruta inexistent, cos il·legible…)."""
     assert isinstance(exc, StarletteHTTPException)
     if exc.status_code == 404:
         return error_json(404, "NO_TROBAT", "Aquesta adreça no existeix.")

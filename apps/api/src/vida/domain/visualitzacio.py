@@ -1,9 +1,9 @@
-"""Validador estructural y ensamblador determinista de visualizaciones (Gerard, G5 / D58, D60).
+"""Validador estructural i assemblador determinista de visualitzacions (Gerard, G5 / D58, D60).
 
-Recibe las `PropostaVisualitzacio` devueltas por el agente post-SQL (`alia-40b` rápido),
-verifica existencia y compatibilidad de columnas contra `Resultat`, delega los cálculos
-numéricos/geo a `estadistica.py`, `mostreig.py` y `geo.py`, y devuelve una `Visualitzacio`
-lista para el frontend (con fallback determinista a `taula` si ninguna propuesta sobrevive).
+Rep les `PropostaVisualitzacio` retornades per l'agent post-SQL (`alia-40b` ràpid),
+verifica l'existència i la compatibilitat de columnes contra `Resultat`, delega els càlculs
+numèrics/geo a `estadistica.py`, `mostreig.py` i `geo.py`, i retorna una `Visualitzacio`
+llesta per al frontend (amb fallback determinista a `taula` si cap proposta sobreviu).
 """
 
 import re
@@ -47,13 +47,13 @@ def _num(v: Valor) -> float | None:
 
 
 def _es_mesura(c: Camp) -> bool:
-    """F3: una edad en años (`edat_inici_grup`, `edat`) es una categoría, no una medida."""
+    """F3: una edat en anys (`edat_inici_grup`, `edat`) és una categoria, no una mesura."""
     return c.tipus in _MESURES and c.unitat != "anys"
 
 
 def _es_valor(c: Camp) -> bool:
-    """Una medida que se pinta como valor. Una edad en años (`edat_inici_grup`) es una
-    categoría, no un valor: si no, la pirámide dibuja edades en vez de población (F3 de G13)."""
+    """Una mesura que es pinta com a valor. Una edat en anys (`edat_inici_grup`) és una
+    categoria, no un valor: si no, la piràmide dibuixa edats en comptes de població (F3 de G13)."""
     return _es_mesura(c) and c.unitat != "anys"
 
 
@@ -95,7 +95,7 @@ def spec_taula(
 def _resol_codificacio(
     proposta: PropostaVisualitzacio, cols: dict[str, Camp]
 ) -> Codificacio | None:
-    """Verifica que las columnas existan en `Resultat` y que `y`/`mida` sean numéricas."""
+    """Verifica que les columnes existeixin a `Resultat` i que `y`/`mida` siguin numèriques."""
     cp = proposta.codificacio
     x = cols.get(cp.x) if cp.x else None
     if cp.x and x is None:
@@ -647,7 +647,7 @@ def _reparar_proposta(
     resultat: Resultat,
     cols: dict[str, Camp],
 ) -> PropostaVisualitzacio:
-    """Repara pequeñas incoherencias de la propuesta del agente antes de descartarla (G10)."""
+    """Repara petites incoherències de la proposta de l'agent abans de descartar-la (G10)."""
     tipus = proposta.tipus
     cp = proposta.codificacio
     y_valids = [nom for nom in cp.y if nom in cols and _es_valor(cols[nom])]
@@ -696,7 +696,7 @@ def _rescat_determinista(
     cols: dict[str, Camp],
     titol: str,
 ) -> list[ChartSpec]:
-    """Construye specs coherentes antes de degradar a `taula` (G10: estabilidad de gráficos)."""
+    """Construeix specs coherents abans de degradar a `taula` (G10: estabilitat de gràfics)."""
     if not resultat.files:
         return []
 
@@ -734,7 +734,7 @@ def _rescat_determinista(
             rescats.append(spec)
             return rescats
 
-    # 3. Columna temporal con ≥ 2 periodos (y sin múltiples códigos geo por periodo) → Línia
+    # 3. Columna temporal amb ≥ 2 períodes (i sense múltiples codis geo per període) → Línia
     camp_temps = next((c for c in resultat.columnes if c.tipus in _TEMPS), None)
     camp_geo = next((c for c in resultat.columnes if _es_geo(c)), None)
     periodes = (
@@ -760,7 +760,7 @@ def _rescat_determinista(
             rescats.append(spec)
             return rescats
 
-    # 4. Codis territorials amb ≥ 3 territoris → Mapa (+ barres com alternativa)
+    # 4. Codis territorials amb ≥ 3 territoris → Mapa (+ barres com a alternativa)
     if camp_geo is not None and len(territoris) >= geo.MIN_TERRITORIS:
         opc_mapa = OpcionsGrafic(mode_mapa="comparativa") if len(mesures) >= 2 else OpcionsGrafic()
         prop_mapa = PropostaVisualitzacio(
@@ -823,7 +823,7 @@ _PATRONS_TIPUS_PREGUNTA: tuple[tuple[TipusGrafic, re.Pattern[str]], ...] = (
 
 
 def _tipus_demanat_a_pregunta(pregunta: str) -> TipusGrafic | None:
-    """Detecta si la pregunta nombra explícitamente un tipo de gráfico (G11)."""
+    """Detecta si la pregunta anomena explícitament un tipus de gràfic (G11)."""
     for tipus, patro in _PATRONS_TIPUS_PREGUNTA:
         if patro.search(pregunta):
             return tipus
@@ -836,7 +836,7 @@ def _construir_tipus_explicit(
     cols: dict[str, Camp],
     titol: str,
 ) -> ChartSpec | None:
-    """Construye determinísticamente un tipo pedido explícitamente si es válido para los datos."""
+    """Construeix deterministament un tipus demanat explícitament si és vàlid per a les dades."""
     if tipus == "taula":
         return spec_taula(resultat, titol)
     for spec in _rescat_determinista(resultat, cols, titol):
@@ -857,7 +857,7 @@ def _promoure_o_inserir(
     *,
     posicio: int = 0,
 ) -> bool:
-    """Coloca `tipus` en `posicio` (reordenando o construyéndolo si es válido para los datos)."""
+    """Col·loca `tipus` a `posicio` (reordenant o construint-lo si és vàlid per a les dades)."""
     idx = next((i for i, s in enumerate(specs) if s.tipus == tipus), None)
     if idx is not None:
         if idx != posicio:
@@ -877,7 +877,7 @@ def ensamblar_visualitzacio(
     titol_defecte: str,
     tipus_preferit: TipusGrafic | None = None,
 ) -> Visualitzacio:
-    """Valida propuestas y ensambla `principal` + 0–3 `alternatives` (con reparación y rescate)."""
+    """Valida propostes i assembla `principal` + 0–3 `alternatives` (amb reparació i rescat)."""
     cols = {c.camp: c for c in resultat.columnes}
     specs: list[ChartSpec] = []
     vistes: set[tuple[str, str | None, tuple[str, ...]]] = set()
@@ -897,8 +897,8 @@ def ensamblar_visualitzacio(
 
     tipus_explicit = _tipus_demanat_a_pregunta(titol_defecte)
 
-    # Si no sobrevivió ningún gráfico real (solo `taula` o vacío), aplicar rescate determinista
-    # salvo que el usuario haya pedido explícitamente `taula`.
+    # Si no ha sobreviscut cap gràfic real (només `taula` o buit), aplica rescat determinista
+    # tret que l'usuari hagi demanat explícitament `taula`.
     nomes_taula = not specs or all(s.tipus == "taula" for s in specs)
     if nomes_taula and tipus_preferit != "taula" and tipus_explicit != "taula":
         rescats_nous: list[ChartSpec] = []
@@ -922,13 +922,13 @@ def ensamblar_visualitzacio(
             )
 
         nivell_pregunta = nivell_demanat(titol_defecte)
-        # Las 4 provincias de Catalunya se leen mejor en barras que en el mapa de España.
+        # Les 4 províncies de Catalunya es llegeixen millor en barres que al mapa d'Espanya.
         es_territorial = (
             nivell_pregunta in ("comarca", "municipi", "ccaa")
             or (nivell_pregunta == "provincia" and len(resultat.files) > _PROVINCIES_CATALUNYA)
         ) and not es_ranquing_top_n(titol_defecte)
         if not respectat and es_territorial:
-            # F11 / G11(3.2): promover o insertar `mapa` en consultas territoriales.
+            # F11 / G11(3.2): promoure o inserir `mapa` en consultes territorials.
             _promoure_o_inserir(specs, "mapa", resultat, cols, titol_defecte, posicio=0)
         else:
             idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
@@ -963,13 +963,13 @@ def ensamblar_visualitzacio(
             and specs[0].tipus == "taula"
             and len(specs) > 1
         ):
-            # Si el agente devolvió `taula` primero junto a un gráfico válido, prioriza el gráfico.
+            # Si l'agent ha retornat `taula` primer amb un gràfic vàlid, prioritza el gràfic.
             grafic_idx = next((i for i, s in enumerate(specs) if s.tipus != "taula"), None)
             if grafic_idx is not None:
                 grafic = specs.pop(grafic_idx)
                 specs.insert(0, grafic)
 
-    # L1: completar alternativas deterministas en < 1 ms (el LLM solo genera el gráfico principal).
+    # L1: completa alternatives deterministes en < 1 ms (l'LLM només genera el gràfic principal).
     if len(specs) < 1 + MAX_ALTERNATIVES:
         tipus_presents = {s.tipus for s in specs}
         for spec_r in _rescat_determinista(resultat, cols, titol_defecte):
@@ -984,7 +984,7 @@ def ensamblar_visualitzacio(
     return Visualitzacio(principal=specs[0], alternatives=specs[1 : 1 + MAX_ALTERNATIVES])
 
 
-# ---------------------------------------------------------------- transicional hasta G6
+# ---------------------------------------------------------------- transicional fins a G6
 
 
 def triar_visualitzacio(
@@ -993,5 +993,5 @@ def triar_visualitzacio(
     titol: str,
     tipus_preferit: TipusGrafic | None = None,
 ) -> Visualitzacio:
-    """Firma legacy usada por `respondre_pregunta.py` hasta su migración en G6."""
+    """Signatura legacy usada per `respondre_pregunta.py` fins a la seva migració a G6."""
     return Visualitzacio(principal=spec_taula(resultat, titol), alternatives=[])

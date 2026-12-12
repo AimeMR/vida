@@ -1,7 +1,7 @@
-"""CLI de ingesta: `uv run vida-ingest todo` (Aimé, P3-1).
+"""CLI d'ingesta: `uv run vida-ingest todo` (Aimé, P3-1).
 
-descarga (data/raw/) → Polars → data/vida.duckdb (tablas + vistas de data/sql/vistes.sql)
-→ comprobación contra data/catalog/*.yaml.
+descàrrega (data/raw/) → Polars → data/vida.duckdb (taules + vistes de data/sql/vistes.sql)
+→ comprovació contra data/catalog/*.yaml.
 """
 
 import logging
@@ -32,7 +32,7 @@ TAULES: dict[str, Transformacio] = {
 }
 
 
-# España (A19, docs/21): sin `dim_territori` de Catalunya; con la suya propia.
+# Espanya (A19, docs/21): sense `dim_territori` de Catalunya; amb la seva pròpia.
 TAULES_ESPANYA: dict[str, Callable[[Path], pl.DataFrame]] = {
     "renda_provincies_espanya": espanya.renda_provincies_espanya,
     "renda_ccaa_espanya": espanya.renda_ccaa_espanya,
@@ -47,7 +47,7 @@ def _rutes() -> tuple[Path, Path, Path, Path]:
 
 
 def _crear_taula(conn: duckdb.DuckDBPyConnection, nom: str, df: pl.DataFrame, tmp: Path) -> None:
-    """Polars → Parquet → DuckDB (así no hace falta pyarrow). Nombres de municipio naturales."""
+    """Polars → Parquet → DuckDB (així no cal pyarrow). Noms de municipi naturals."""
     if "municipi" in df.columns:
         df = df.with_columns(transformacions.nom_natural("municipi"))
     parquet = tmp / f"{nom}.parquet"

@@ -11,7 +11,7 @@ import { aturarGravacio, estatGravadora, iniciarGravacio } from '@/voice/gravado
 import { TRANSICIO_XAT_MS } from '../orbMachine';
 import type { VidaStore } from '../store';
 
-// Slice de veu (dueño: Enric — P9). Gravació amb un toc a l'orbe, enviament i àudio de resposta.
+// Slice de veu (propietari: Enric — P9). Gravació amb un toc a l'orbe, enviament i àudio de resposta.
 
 export type EstatGravacio = 'inactiva' | 'carregant' | 'gravant';
 
