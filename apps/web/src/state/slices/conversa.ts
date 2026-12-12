@@ -18,6 +18,7 @@ import { TRANSICIO_XAT_MS } from '../orbMachine';
 import type { VidaStore } from '../store';
 
 export type LayoutApp = 'inici' | 'conversa';
+export type VistaConversa = 'xat' | 'grafics';
 
 export type MissatgeXat =
   | { id: string; rol: 'usuari'; text: string; creada: string }
@@ -47,6 +48,8 @@ export interface ConsultaEnCurs {
 
 export interface ConversaSlice {
   layout: LayoutApp;
+  vistaConversa: VistaConversa;
+  consultaRessaltadaId: string | null;
   conversaId: string | null;
   missatges: MissatgeXat[];
   consultaEnCurs: ConsultaEnCurs | null;
@@ -61,7 +64,10 @@ export interface ConversaSlice {
     opcions?: OpcionsRespondreNivells,
   ) => Promise<void>;
   novaConversa: () => void;
-  carregarConversa: (conversa: Conversa) => void;
+  carregarConversa: (conversa: Conversa, vista?: VistaConversa) => void;
+  setVistaConversa: (vista: VistaConversa) => void;
+  obrirRespostaAlXat: (consultaId: string) => void;
+  netejarConsultaRessaltada: () => void;
   onTranscripcio: (event: EventTranscripcio) => void;
   onResultat: (resposta: EventResultat) => void;
   onFi: (event: EventFi) => void;
@@ -86,6 +92,8 @@ function stopActiveStream(): void {
 
 export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice> = (set, get) => ({
   layout: 'inici',
+  vistaConversa: 'xat',
+  consultaRessaltadaId: null,
   conversaId: null,
   missatges: [],
   consultaEnCurs: null,
@@ -111,6 +119,8 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
 
     set((state) => ({
       layout: 'conversa',
+      vistaConversa: 'xat',
+      consultaRessaltadaId: null,
       missatges: [...state.missatges, userMsg],
       consultaEnCurs: { consultaId: null, pregunta },
       ultimaPregunta: pregunta,
@@ -203,6 +213,8 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     get().netejarErrorOrbe();
     set({
       layout: 'inici',
+      vistaConversa: 'xat',
+      consultaRessaltadaId: null,
       conversaId: null,
       missatges: [],
       consultaEnCurs: null,
@@ -211,7 +223,7 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     });
   },
 
-  carregarConversa: (conversa) => {
+  carregarConversa: (conversa, vista = 'xat') => {
     stopActiveStream();
     audioQueue.clear();
     get().netejarOverlays();
@@ -236,12 +248,32 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     const lastConsulta = conversa.consultes[conversa.consultes.length - 1];
     set({
       layout: missatges.length > 0 ? 'conversa' : 'inici',
+      vistaConversa: missatges.length > 0 ? vista : 'xat',
+      consultaRessaltadaId: null,
       conversaId: conversa.conversa_id,
       missatges,
       consultaEnCurs: null,
       ultimaPregunta: lastConsulta?.pregunta ?? null,
       nivellsRecordats: null,
     });
+  },
+
+  setVistaConversa: (vista) => {
+    set({
+      vistaConversa: vista,
+      ...(vista === 'grafics' ? { consultaRessaltadaId: null } : {}),
+    });
+  },
+
+  obrirRespostaAlXat: (consultaId) => {
+    set({
+      vistaConversa: 'xat',
+      consultaRessaltadaId: consultaId,
+    });
+  },
+
+  netejarConsultaRessaltada: () => {
+    set({ consultaRessaltadaId: null });
   },
 
   onTranscripcio: (event) => {

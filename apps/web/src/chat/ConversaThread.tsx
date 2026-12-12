@@ -16,13 +16,28 @@ export function ConversaThread() {
   const estatOrbe = useVida((s) => s.estatOrbe);
   const missatgeEstat = useVida((s) => s.missatgeEstat);
   const errorOrbe = useVida((s) => s.errorOrbe);
+  const consultaRessaltadaId = useVida((s) => s.consultaRessaltadaId);
+  const netejarConsultaRessaltada = useVida((s) => s.netejarConsultaRessaltada);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const hasPending = Boolean(consultaEnCurs);
 
   useEffect(() => {
+    if (consultaRessaltadaId) return;
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [missatges.length, hasPending, missatgeEstat]);
+  }, [consultaRessaltadaId, missatges.length, hasPending, missatgeEstat]);
+
+  useEffect(() => {
+    if (!consultaRessaltadaId) return;
+    const el = document.getElementById(`resposta-${consultaRessaltadaId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const timer = setTimeout(() => {
+      netejarConsultaRessaltada();
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [consultaRessaltadaId, netejarConsultaRessaltada]);
 
   let lastAssistantId: string | null = null;
   for (let i = missatges.length - 1; i >= 0; i -= 1) {
@@ -44,7 +59,12 @@ export function ConversaThread() {
 
         const isLastAssistant = !showPendingTurn && msg.id === lastAssistantId;
         return (
-          <RespostaCard key={msg.id} resposta={msg.resposta} showActiveOrb={isLastAssistant} />
+          <RespostaCard
+            key={msg.id}
+            resposta={msg.resposta}
+            showActiveOrb={isLastAssistant}
+            highlighted={consultaRessaltadaId === msg.resposta.consulta_id}
+          />
         );
       })}
 

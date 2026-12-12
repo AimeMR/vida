@@ -61,6 +61,18 @@ export const TEXTOS_COMU = {
     afegirPrefix: 'Afegeix',
   },
 
+  graficsConversa: {
+    pestanyaXat: 'Xat',
+    pestanyaGrafics: 'Gràfics',
+    veureAlXat: 'Veure al xat',
+    buitTitol: 'Aquesta conversa encara no té cap gràfic',
+    buitDescripcio:
+      'Les visualitzacions, mapes i indicadors que es generin al xat apareixeran agrupats aquí.',
+    tornaAlXat: 'Torna al xat',
+    tambeTipus: 'També:',
+    resumComptador: (n: number) => (n === 1 ? '1 gràfic en aquesta conversa' : `${n} gràfics en aquesta conversa`),
+  },
+
   tipusGrafic: {
     barres: 'Barres',
     barres_agrupades: 'Barres agrupades',
