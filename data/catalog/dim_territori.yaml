@@ -26,3 +26,4 @@ exemples:
 pistes:
   - "Per agregar per província, uneix les taules de dades amb aquesta per codi_municipi i agrupa per provincia."
   - "Per saber si un municipi existeix o a quina comarca és: municipi = '…' (nom exacte). No busquis municipis a la columna comarca."
+  - "Els noms porten l'article davant, amb majúscula, a totes les taules: municipi = 'L''Hospitalet de Llobregat', 'La Garriga', 'El Prat de Llobregat'."

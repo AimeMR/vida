@@ -47,7 +47,9 @@ def _rutes() -> tuple[Path, Path, Path, Path]:
 
 
 def _crear_taula(conn: duckdb.DuckDBPyConnection, nom: str, df: pl.DataFrame, tmp: Path) -> None:
-    """Polars → Parquet → DuckDB (así no hace falta pyarrow)."""
+    """Polars → Parquet → DuckDB (así no hace falta pyarrow). Nombres de municipio naturales."""
+    if "municipi" in df.columns:
+        df = df.with_columns(transformacions.nom_natural("municipi"))
     parquet = tmp / f"{nom}.parquet"
     df.write_parquet(parquet)
     conn.execute(f"CREATE TABLE {nom} AS SELECT * FROM read_parquet('{parquet.as_posix()}')")

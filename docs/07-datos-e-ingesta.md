@@ -24,7 +24,7 @@ La fuente de paro no es Idescat (no publica el paro registrado por municipio en 
 
 ```mermaid
 flowchart LR
-    DL["data/scripts/descarrega_*.py<br/>→ data/raw/ (gitignored)"] --> PL["Polars<br/>limpieza: tipos, códigos con ceros, nombres en snake_case"]
+    DL["data/scripts/descarrega_*.py<br/>→ data/raw/ (gitignored)"] --> PL["Polars<br/>limpieza: tipos, códigos con ceros, nombres en snake_case,<br/>municipios con el artículo delante"]
     PL --> DB[("data/vida.duckdb")]
     PL --> Y["data/catalog/*.yaml<br/>(se revisa a mano)"]
     DB --> V["vistas v_* semánticas frecuentes"]
