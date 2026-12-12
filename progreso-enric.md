@@ -19,7 +19,7 @@ Estado a 12 de diciembre de 2026. Voz (E3–E6), orbe (E7–E9), E10 y E12 está
 | E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ✅ Integrada (PR #36) y escuchada en el navegador: 5 frases generadas una vez con matxa, frase puente a 1,2 s y 9 s si la respuesta tarda, `/tts` y `tornarADir()`. Falta el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
 | E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | ✅ Integrada (PR #47): 9 SQL malas rechazadas sin apuntarse como ataque; «població per comarques» da las 43 |
-| E13 | Niveles (D62): la SQL de agregación pasa la guarda; extra de voz | `p08-seguretat/nivells` | 🟡 **Parte 1 hecha:** la forma de `docs/16` §3.2 (`WITH base AS (…) … JOIN dim_territori … GROUP BY ALL`) y 9 variantes pasan sin apuntarse (43 comarcas, 4 provincias, Catalunya, atur ponderada, renda por cociente…); los 20 tipos de ataque de `docs/09` siguen bloqueados. Además: cerrado un agujero de la lista blanca con las CTE y E12 entiende `GROUP BY ALL`. **Parte 2 (voz, extra):** bloqueada hasta que estén el contrato de A20 (`consulta_origen_id`, `nivells_disponibles`) y la Fase 3b de Gerard |
+| E13 | Niveles (D62): la SQL de agregación pasa la guarda; extra de voz | `p08-seguretat/nivells` | 🟡 **Parte 1 integrada (PR #55):** la SQL real de `sql_agregada()` (A20) pasa la guarda sin apuntarse (comarca 43, provincia 4, Catalunya 1, atur ponderada, renda por cociente). Antes, la forma de `docs/16` §3.2 (`WITH base AS (…) … JOIN dim_territori … GROUP BY ALL`) y 9 variantes pasan sin apuntarse (43 comarcas, 4 provincias, Catalunya, atur ponderada, renda por cociente…); los 20 tipos de ataque de `docs/09` siguen bloqueados. Además: cerrado un agujero de la lista blanca con las CTE y E12 entiende `GROUP BY ALL`. **Parte 2 (voz, extra):** mi pieza hecha: `passos/veu.py::afegir_frase_nivells()` añade «També tinc dades per comarques, per províncies i del conjunt de Catalunya.» a partir de `nivells_disponibles` (probada con la salida real de A20). Falta que Gerard la llame en la Fase 3b (G12) |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -89,7 +89,14 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 - ~~Llamar a la guarda de la pregunta~~ ✅ Hecho (PR #19, `estat="bloquejada"`).
 - Actualizar `docs/12`: E9 ✅ (medida: 0 frames de más de 33 ms), E12 ✅ (PR #47), E13 parte 1 ✅.
 - `apps/web/AGENTS.md` dice «libera geometrías, materiales y renderer al desmontar»: desde E9 el orbe usa a propósito un solo renderer compartido (`orb/motorOrbe.ts`).
-- Cuando exista `sql_agregada()` (A20): avísame y paso su salida real por la guarda. La forma de `docs/16` §3.2 ya pasa, también con `"base"` entre comillas.
+- ~~Pasar `sql_agregada()` por la guarda~~ ✅ Pasa (6 casos reales, ninguno apuntado como ataque).
+- `docs/12`: E13 (1) ✅ (PR #55); E13 (2) a la espera de G12.
+
+**Para Gerard (G12, `respondre_pregunta.py`):**
+- Por voz no se pregunta por niveles (`docs/16` §6.4): con `p.resposta_veu`, no devolver `aclariment` de niveles; responder al nivel demanat.
+- Antes de `_llancar_veu`, si la respuesta tiene `nivells_disponibles`: `frases = passos_veu.afegir_frase_nivells(frases, resposta.nivells_disponibles)`. Devuelve las frases igual si no hay otros niveles.
+- «i per províncies?» por voz: 2A lo trata como follow-up con `consulta_origen_id` (§6.4).
+- Visto en la prueba de voz: «Quina comarca té la taxa d'atur més alta?» respondió con 2023 (13,29 %) aunque hay 2024 (12,7 %). El agente debería coger el último periodo.
 
 **Para Jose:**
 - Botón «Torna-ho a dir» en cada respuesta: `onClick={() => useVida.getState().tornarADir(resposta.consulta_id)}`, texto `TEXTOS_VEU.tornaHoADir`.
@@ -146,10 +153,12 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `3aed5d7` | E10: frases pont (generades un cop amb matxa) mentre es pensa la resposta, /tts i «Torna-ho a dir» |
 | `83eec02` | P9-3: treure el pegat de la bombolla de veu (Jose ja compara només amb l'últim missatge) |
 | `8bc73ec` | E12: la guarda rebutja SELECT * i LIMIT sense ORDER BY en consultes per territori, sense apuntar-ho com a atac |
+| `0bff229` | E13: la SQL d'agregació de nivells passa la guarda; les CTE tenen l'abast de DuckDB; E12 entén GROUP BY ALL |
 
 ## Siguientes pasos
 
-1. E13 parte 1: PR a `fase/i3-veu-informe`.
-2. E13 parte 2 (voz, extra): cuando el contrato de A20 y la Fase 3b de Gerard estén en i3.
-3. Tres preguntas por voz seguidas con respuestas reales del pipeline (G10 ya está en i3).
-4. h 16–18: vigilar `main` mientras Aimé descansa.
+1. ~~E13 parte 1~~ ✅ (PR #55).
+2. E13 parte 2: mi pieza ✅; cuando G12 esté en i3, comprobar por voz «També tinc dades per…» y «i per províncies?».
+3. ~~Tres preguntas por voz seguidas~~ ✅ con el pipeline real (`scratch/provar_tres_veu.py`): «Quanta població té Girona?» → 108.352; «I Lleida?» (seguimiento) → 147.369; «Quina comarca té la taxa d'atur més alta?» → Baix Penedès. Transcripción < 1,5 s, primer audio a 14–21 s (lo tapan las frases puente). Falta repetirlo en el navegador con micrófono.
+4. E9: si el portátil de la demo no es este, medir allí con `vidaRendiment()`.
+5. h 16–18: vigilar `main` (última comprobación: sin PR abiertos a `main`).

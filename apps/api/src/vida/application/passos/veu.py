@@ -8,16 +8,19 @@
 - `FrasesPont` (E10): frases cortas que suenan mientras el pipeline trabaja. Se sintetizan
   una sola vez (la 1.ª llamada a `/audio/pont`) y se guardan; si la limpieza de 24 h borra
   un MP3, se vuelve a generar al pedirlo.
+- `afegir_frase_nivells` (E13, D62, `docs/16` §6.4): por voz no se pregunta por niveles; se
+  responde al nivel demanat y la última frase ofrece los otros.
 """
 
 import asyncio
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 
 from vida.application.canal_events import CanalEvents
 from vida.application.ports import FitxersPort, TranscripcioPort, VeuPort
 from vida.domain.errors import ErrorVida, NoTrobat
-from vida.domain.models import Event, EventAudio, FrasePont
+from vida.domain.models import DimensioNivells, Event, EventAudio, FrasePont
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +36,23 @@ FRASES_PONT = (
     "Estic preparant el gràfic…",
     "Gairebé ho tinc…",
 )
+
+
+def afegir_frase_nivells(frases: list[str], dimensions: Sequence[DimensioNivells]) -> list[str]:
+    """Les `frases_veu` amb una última frase que ofereix els altres nivells (E13, D62).
+
+    «També tinc dades per municipis i per províncies.» Només els nivells que no s'han demanat;
+    si no n'hi ha cap (o no hi ha `nivells_disponibles`), les frases queden igual.
+    """
+    altres = [o for d in dimensions for o in d.nivells if not o.demanat]
+    if not altres:
+        return frases
+    parts = [
+        "del conjunt de Catalunya" if o.id == "catalunya" else f"per {o.etiqueta.lower()}"
+        for o in altres
+    ]
+    llista = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " i " + parts[-1]
+    return [*frases, f"També tinc dades {llista}."]
 
 
 async def transcriure(audio: bytes, mime: str, stt: TranscripcioPort) -> str:
