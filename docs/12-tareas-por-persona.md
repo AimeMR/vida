@@ -64,6 +64,25 @@ Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia
 
 **Estado al mergear a `main` (12 dic, PR #78):** informe G13 ✅ · preguntas de la demo ✅ (`docs/24`, verificadas con Aina real; faltan los ensayos) · brief del rediseño 🟡 (J15: puntos (3)–(5); E14: leyenda del mapa 3D) · fallos graves de G13 🟡 (F8 y F13 a medias; los casos inestables están en «no preguntar» de `docs/24`).
 
+## 0c. Fase `i5` · qué hace (abierta el 12 dic)
+
+`i4` ya está en `main` (PR #78). Todo lo que queda se implementa en **`fase/i5-mvp`**, que sale de `main`. Cada tarea va en su rama de paso (`pNN-…/…`) desde `fase/i5-mvp` y vuelve por PR. Al acabar, `fase/i5-mvp` → `main` con la etiqueta `v1.0-mvp`.
+
+| # | Qué | Quién | Tarea | Prioridad |
+| --- | --- | --- | --- | --- |
+| 1 | Conversación de respaldo con los pasos 1–6 del guion y dos ensayos con cronómetro (`docs/24` §6–§7) | Aimé (con el equipo) | A12 | **MVP** |
+| 2 | F8 (`edat >= 65` sin sumar) y F13 (`GROUP BY` con `index_rfdb`) de G13 | Gerard | G13 | **MVP** |
+| 3 | Segunda medición tras las correcciones R1–R6 de `docs/20` | Gerard | G13 | **MVP** |
+| 4 | El texto de respaldo que aún sale en «Gràfic de barres de la població per comarques el 2024» y el texto que confunde renta con habitantes en el rànquing de renta (`docs/24` §5) | Gerard | G13 | MVP |
+| 5 | Puntos (3)–(5) del brief del rediseño (card, salidas en primer plano, confianza) | Jose | J15 | MVP |
+| 6 | Leyenda de altura y color y etiquetas del mapa 3D | Enric | E14 | MVP |
+| 7 | `apps/web/.vite/` en los `ignores` de eslint (la caché de Vite rompe `eslint .`) | Jose | J15 | MVP |
+| 8 | Fichero `LICENSE` (Apache-2.0, como dice el README) | Aimé | A12 | MVP |
+| 9 | Datos de España: renta municipal (fase 2) y paro del SEPE (fase 3) | Aimé | A19 | Extra |
+| 10 | Historial (A13), Power BI (A14), deformación táctil (J11), gráficos restantes (J12) | Según `docs/12` | A13, A14, J11, J12 | Extra |
+
+**Se comprueba al mergear `i5` a `main`:** `make check` en verde, los dos ensayos de la demo hechos y apuntados en `docs/24` §7, y las preguntas del guion otra vez verificadas con Aina real.
+
 ## 1. Mapa de propiedad
 
 ### Backend (`apps/api/src/vida/`)
