@@ -62,6 +62,8 @@ Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia
 
 **Se comprueba al mergear `i4` a `main`:** informe G13 con dos pasadas, preguntas de la demo elegidas, brief del rediseño cerrado y los fallos graves de G13 arreglados o con plan B.
 
+**Estado al mergear a `main` (12 dic, PR #78):** informe G13 ✅ · preguntas de la demo ✅ (`docs/24`, verificadas con Aina real; faltan los ensayos) · brief del rediseño 🟡 (J15: puntos (3)–(5); E14: leyenda del mapa 3D) · fallos graves de G13 🟡 (F8 y F13 a medias; los casos inestables están en «no preguntar» de `docs/24`).
+
 ## 1. Mapa de propiedad
 
 ### Backend (`apps/api/src/vida/`)

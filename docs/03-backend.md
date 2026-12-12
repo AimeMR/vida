@@ -44,6 +44,8 @@ Si una librería aparece fuera de su capa, es un error de arquitectura. El agent
 
 **Exportar e informar nunca repiten la consulta:** reutilizan el Parquet del `Resultat`.
 
+**Modo comprobador** (`docs/23`): dentro de `RespondrePregunta`, si `NovaConsulta.mode == "comprovar"` o la frase es una afirmación, `application/passos/comprovacio.py` extrae la afirmación (`alia-40b`), consulta el dato (SQL determinista para población y renta de España, agente para el resto) y `domain/comprovacio.py` decide el veredicto. La `Resposta` lleva `comprovacio` y el texto empieza por la etiqueta del veredicto.
+
 ## Dominio: qué calcula
 
 | Módulo | Responsabilidad |
@@ -53,6 +55,7 @@ Si una librería aparece fuera de su capa, es un error de arquitectura. El agent
 | `estadistica.py` | Bins de histograma (Freedman–Diaconis, de 5 a 30 bins), cuartiles para el boxplot, pirámide (hombres en negativo) |
 | `mostreig.py` | LTTB para series de más de 2.000 puntos; `top_n` + "Altres" para categorías |
 | `fets.py` | Máximo, mínimo, total, variación, rango y `files_totals`; son la base numérica del LLM (junto a una muestra ≤ 20 filas) |
+| `comprovacio.py` | **Modo comprobador (`docs/23`):** lee cantidades en catalán, detecta afirmaciones, decide el veredicto con tolerancias (`cert`, `aproximat`, `fals`, `no_comprovable`) y prepara la instrucción de síntesis. Puro, sin I/O |
 | `geo.py` | Valida códigos Idescat y construye `geo.capes` para los `ChartSpec` de tipo `mapa` propuestos por el agente; `visualitzacio.py` lo llama |
 
 > `perfil.py` queda deprecado/fuera del camino principal (D58): el agente post-SQL selecciona las visualizaciones coherentes a partir de la pregunta y el esquema/muestra devueltos por DuckDB.
