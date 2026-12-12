@@ -26,6 +26,7 @@ Documentación única del proyecto. Las reglas para personas e IA están en `/AG
 | [21 · Datos del INE](21-datos-ine.md) | Investigación de A19: qué datos del INE y del SEPE sirven para el ámbito Espanya y cómo ingerirlos | Aimé |
 | [22 · Datos disponibles](22-datos-disponibles.md) | Qué datos hay (temas, ámbitos, niveles, años), qué no hay y preguntas probadas con Aina: para acotar las preguntas de la demo | Todos |
 | [23 · Modo comprobador](23-modo-comprobador.md) | Modo comprobador: comprobar con datos una afirmación del usuario; diseño, plan y resultados (A25–A31 ✅, Aimé, D65) | Todos |
+| [24 · Validación del comprobador](24-validacion-comprobador.md) | Sistema de validación no determinista del modo comprobador (6 técnicas, 3 niveles, banco `C01`–`C30`, metamórficos `MC01`–`MC06`, oráculos `INV-C01`–`INV-C12`, Nivel 0 `N0-C01`–`N0-C12` y trazas JSONL) | Aimé, Gerard |
 | [Decisiones](decisiones.md) | D01–D62 y pendientes | Todos |
 
 ## Esquema en una imagen
