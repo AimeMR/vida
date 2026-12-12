@@ -12,7 +12,14 @@ import { FontInput } from './FontInput';
 import { NivellsSelector } from './NivellsSelector';
 import { VizSelector } from './VizSelector';
 
-export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 'bottom' }) {
+export function TextComposer({
+  dropdownSide = 'top',
+  ample = false,
+}: {
+  dropdownSide?: 'top' | 'bottom';
+  /** Al xat: tan ample com la conversa (si no, 840 px com a l'inici). */
+  ample?: boolean;
+}) {
   const [text, setText] = useState('');
   const [tipusPreferit, setTipusPreferit] = useState<TipusGrafic | null>(null);
   const [fontPreferida, setFontPreferida] = useState<string | null>(null);
@@ -40,7 +47,10 @@ export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto w-full max-w-[840px] px-4 pb-5 pt-2">
+    <form
+      onSubmit={handleSubmit}
+      className={`mx-auto w-full px-4 pb-5 pt-2 ${ample ? 'max-w-none' : 'max-w-[840px]'}`}
+    >
       <div className="flex flex-col gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 shadow-sm focus-within:border-[var(--orb-mid)]">
         <div className="flex items-center gap-2">
           <input
