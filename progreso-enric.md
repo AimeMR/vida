@@ -19,7 +19,7 @@ Estado a 12 de diciembre de 2026. Voz (E3–E6), orbe (E7–E9), E10 y E12 está
 | E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ✅ Integrada (PR #36) y escuchada en el navegador: 5 frases generadas una vez con matxa, frase puente a 1,2 s y 9 s si la respuesta tarda, `/tts` y `tornarADir()`. Falta el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
 | E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | ✅ Integrada (PR #47): 9 SQL malas rechazadas sin apuntarse como ataque; «població per comarques» da las 43 |
-| E13 | Niveles (D62): la SQL de agregación pasa la guarda; extra de voz | `p08-seguretat/nivells` | 🟡 **Parte 1 hecha:** la forma de `docs/16` §3.2 (`WITH base AS (…) … JOIN dim_territori … GROUP BY ALL`) y 9 variantes pasan sin apuntarse (43 comarcas, 4 provincias, Catalunya, atur ponderada, renda por cociente…); los 20 tipos de ataque de `docs/09` siguen bloqueados. Además: cerrado un agujero de la lista blanca con las CTE y E12 entiende `GROUP BY ALL`. **Parte 2 (voz, extra):** bloqueada hasta que estén el contrato de A20 (`consulta_origen_id`, `nivells_disponibles`) y la Fase 3b de Gerard |
+| E13 | Niveles (D62): la SQL de agregación pasa la guarda; extra de voz | `p08-seguretat/nivells` | 🟡 **Parte 1 integrada (PR #55):** la SQL real de `sql_agregada()` (A20) pasa la guarda sin apuntarse (comarca 43, provincia 4, Catalunya 1, atur ponderada, renda por cociente). Antes, la forma de `docs/16` §3.2 (`WITH base AS (…) … JOIN dim_territori … GROUP BY ALL`) y 9 variantes pasan sin apuntarse (43 comarcas, 4 provincias, Catalunya, atur ponderada, renda por cociente…); los 20 tipos de ataque de `docs/09` siguen bloqueados. Además: cerrado un agujero de la lista blanca con las CTE y E12 entiende `GROUP BY ALL`. **Parte 2 (voz, extra):** bloqueada hasta que estén el contrato de A20 (ya en i3) y sobre todo la Fase 3b de Gerard (G12, ⬜) |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -146,10 +146,11 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `3aed5d7` | E10: frases pont (generades un cop amb matxa) mentre es pensa la resposta, /tts i «Torna-ho a dir» |
 | `83eec02` | P9-3: treure el pegat de la bombolla de veu (Jose ja compara només amb l'últim missatge) |
 | `8bc73ec` | E12: la guarda rebutja SELECT * i LIMIT sense ORDER BY en consultes per territori, sense apuntar-ho com a atac |
+| `0bff229` | E13: la SQL d'agregació de nivells passa la guarda; les CTE tenen l'abast de DuckDB; E12 entén GROUP BY ALL |
 
 ## Siguientes pasos
 
-1. E13 parte 1: PR a `fase/i3-veu-informe`.
-2. E13 parte 2 (voz, extra): cuando el contrato de A20 y la Fase 3b de Gerard estén en i3.
+1. ~~E13 parte 1~~ ✅ (PR #55).
+2. E13 parte 2 (voz, extra): cuando la Fase 3b de Gerard (G12) esté en i3; el contrato de A20 ya está.
 3. Tres preguntas por voz seguidas con respuestas reales del pipeline (G10 ya está en i3).
 4. h 16–18: vigilar `main` mientras Aimé descansa.
