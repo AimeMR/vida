@@ -32,11 +32,11 @@ La demo de 24 h tiene que ser lo más bonita y funcional posible. **El MVP tiene
 | Seguridad | Guarda SQL, solo lectura, rate limit | Página de consultas bloqueadas para el pitch |
 | Accesibilidad | Sin requisitos formales (D50) | — |
 
-**Fuera de la v1:** usuarios y login, subida de ficheros, tema oscuro, WebRTC.
+**Fuera de la v1:** usuarios y login, subida de ficheros, WebRTC. (El tema oscuro entra con el rediseño, D63.)
 
 ## Roadmap posterior
 
-Lo que se queda fuera de la v1, y por qué: autenticación (Auth.js o Keycloak) · PostgreSQL con pg_trgm + unaccent · Redis · S3/MinIO · Arrow IPC o DuckDB-Wasm · LiveKit/WebRTC para conversación continua · deck.gl para millones de puntos · tema oscuro (los tokens ya están preparados) · sandbox si algún día se ejecuta Python generado.
+Lo que se queda fuera de la v1, y por qué: autenticación (Auth.js o Keycloak) · PostgreSQL con pg_trgm + unaccent · Redis · S3/MinIO · Arrow IPC o DuckDB-Wasm · LiveKit/WebRTC para conversación continua · deck.gl para millones de puntos · sandbox si algún día se ejecuta Python generado.
 
 ## Restricciones
 
