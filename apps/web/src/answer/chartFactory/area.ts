@@ -1,4 +1,6 @@
-import type { ChartSpec } from '@/api/types';
+import type { Camp, ChartSpec } from '@/api/types';
+import { formatPercentatge } from '@/theme/format';
+import { TEXTOS_COMU } from '@/theme/textos/comu';
 
 import {
   axisLabelNumeric,
@@ -6,13 +8,16 @@ import {
   baseTooltip,
   type ChartBuilder,
   type ChartFactoryContext,
+  colorWithAlpha,
   computeNiceAxisMax,
+  dashedSplitLine,
   type EChartsOption,
+  escapeHtml,
   extractTemporalSeries,
   formatTooltipValue,
+  makeLinearGradient,
 } from './shared';
 
-const AREA_OPACITY = 0.28;
 const AREA_SMOOTH = 0.25;
 const RAF_ALLOWANCE_PER_SERIES_MS = 32;
 
@@ -40,6 +45,7 @@ interface AreaSequenceTiming {
 
 interface PreparedAreaSeries {
   name: string;
+  camp?: Camp;
   color: string;
   rawData: number[];
   baseData: number[];
@@ -70,17 +76,31 @@ function computeAreaSequenceTiming(seriesCount: number): AreaSequenceTiming {
   };
 }
 
+function makeAreaGradient(color: string, isDark: boolean, emphasized = false) {
+  const topAlpha = emphasized ? (isDark ? 0.56 : 0.52) : isDark ? 0.44 : 0.4;
+  const bottomAlpha = emphasized ? 0.14 : 0.08;
+  return makeLinearGradient(
+    'down',
+    colorWithAlpha(color, topAlpha),
+    colorWithAlpha(color, bottomAlpha),
+  );
+}
+
 function prepareAreaModel(spec: ChartSpec, ctx: ChartFactoryContext) {
   const { xValues, seriesData, primaryY } = extractTemporalSeries(spec);
   const apilat = spec.opcions?.apilat !== false;
   const showZoom = xValues.length > 12;
+  const showRegularSymbols = xValues.length <= 24;
+  const { palette, fontScale } = ctx;
+  const yCamps = spec.codificacio.y ?? [];
 
   const prepared: PreparedAreaSeries[] = [];
   let runningTotal = xValues.map(() => 0);
 
   for (let i = 0; i < seriesData.length; i += 1) {
     const entry = seriesData[i]!;
-    const color = ctx.palette.series[i % ctx.palette.series.length] ?? '#5ac496';
+    const camp = spec.codificacio.serie ? primaryY : (yCamps[i] ?? primaryY);
+    const color = palette.series[i % palette.series.length] ?? '#5ac496';
     const rawData = entry.data.map((v) => v ?? 0);
     const baseData = apilat ? [...runningTotal] : xValues.map(() => 0);
     const topData = rawData.map((val, idx) => (baseData[idx] ?? 0) + val);
@@ -89,7 +109,7 @@ function prepareAreaModel(spec: ChartSpec, ctx: ChartFactoryContext) {
       runningTotal = topData;
     }
 
-    prepared.push({ name: entry.name, color, rawData, baseData, topData });
+    prepared.push({ name: entry.name, camp, color, rawData, baseData, topData });
   }
 
   let rawMin = 0;
@@ -107,49 +127,129 @@ function prepareAreaModel(spec: ChartSpec, ctx: ChartFactoryContext) {
 
   const yMin = rawMin < 0 ? -computeNiceAxisMax(Math.abs(rawMin)) : 0;
   const yMax = computeNiceAxisMax(rawMax);
+  const multiSeries = prepared.length > 1;
+  const sameUnit =
+    Boolean(spec.codificacio.serie) ||
+    prepared.every(
+      (s) =>
+        s.camp?.tipus === prepared[0]?.camp?.tipus && s.camp?.unitat === prepared[0]?.camp?.unitat,
+    );
+
+  const xLabelPrefix = spec.codificacio.x?.tipus === 'any' ? `${spec.codificacio.x.etiqueta} ` : '';
+  const accentColor = palette.series[0] ?? '#5ac496';
 
   const sharedScaffold: EChartsOption = {
     ...baseChartOption(ctx),
-    legend:
-      prepared.length > 1
-        ? {
-            top: 0,
-            type: 'scroll',
-            data: prepared.map((s) => s.name),
-            textStyle: { color: ctx.palette.textSecondary },
-          }
-        : undefined,
+    legend: multiSeries
+      ? {
+          top: 0,
+          left: 0,
+          type: 'scroll',
+          icon: 'circle',
+          itemWidth: 8,
+          itemHeight: 8,
+          itemGap: 14,
+          data: prepared.map((s) => ({
+            name: s.name,
+            itemStyle: { color: s.color, borderWidth: 0 },
+          })),
+          textStyle: { color: palette.textSecondary, fontSize: Math.round(12 * fontScale) },
+        }
+      : undefined,
     grid: {
-      top: prepared.length > 1 ? 36 : 20,
+      top: multiSeries ? 38 : 20,
       right: 20,
-      bottom: showZoom ? 54 : 24,
-      left: 20,
+      bottom: showZoom ? 54 : 26,
+      left: 16,
       containLabel: true,
     },
     tooltip: {
       ...baseTooltip(ctx),
       trigger: 'axis',
-      valueFormatter: (val: unknown) => formatTooltipValue(val, primaryY),
+      axisPointer: {
+        type: 'line',
+        lineStyle: {
+          color: palette.textSecondary,
+          type: 'dashed',
+          width: 1.2,
+          opacity: 0.65,
+        },
+      },
+      formatter: (params: unknown) => {
+        const list = Array.isArray(params) ? params : [params];
+        const first = list[0] as { dataIndex?: number } | undefined;
+        const xIdx = first?.dataIndex ?? -1;
+        if (xIdx < 0 || xIdx >= xValues.length) return '';
+
+        const header = `${xLabelPrefix}${xValues[xIdx] ?? '—'}`;
+        const valuesAtX = prepared.map((s) => s.rawData[xIdx] ?? 0);
+        const allNonNegative = valuesAtX.every((v) => v >= 0);
+        const total = valuesAtX.reduce((acc, v) => acc + v, 0);
+        const showTotal = apilat && multiSeries && sameUnit && allNonNegative && total > 0;
+
+        // Ordre visual de dalt a baix (coincidint amb les franges apilades).
+        const orderedIndices = prepared.map((_, idx) => idx).reverse();
+        const rowsHtml = orderedIndices
+          .map((sIdx) => {
+            const s = prepared[sIdx]!;
+            const val = s.rawData[xIdx] ?? 0;
+            const pctHtml =
+              showTotal && primaryY?.tipus !== 'percentatge'
+                ? `<span style="color:${escapeHtml(palette.textSecondary)};font-size:0.88em;min-width:34px;text-align:right">${escapeHtml(formatPercentatge((val / total) * 100))}</span>`
+                : '';
+
+            return [
+              `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">`,
+              `<span style="width:8px;height:8px;border-radius:999px;background:${escapeHtml(s.color)};display:inline-block;flex-shrink:0"></span>`,
+              `<span style="color:${escapeHtml(palette.textSecondary)}">${escapeHtml(s.name)}</span>`,
+              `<strong style="margin-left:auto;font-variant-numeric:tabular-nums;color:${escapeHtml(palette.textPrimary)}">${escapeHtml(formatTooltipValue(val, s.camp ?? primaryY))}</strong>`,
+              pctHtml,
+              `</div>`,
+            ].join('');
+          })
+          .join('');
+
+        return [
+          `<div style="min-width:176px">`,
+          `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid ${escapeHtml(palette.borderSubtle)}">`,
+          `<strong style="color:${escapeHtml(palette.textPrimary)}">${escapeHtml(header)}</strong>`,
+          showTotal
+            ? `<span style="font-size:0.9em;color:${escapeHtml(palette.textSecondary)};font-variant-numeric:tabular-nums">${escapeHtml(TEXTOS_COMU.grafic.total)} ${escapeHtml(formatTooltipValue(total, primaryY))}</span>`
+            : '',
+          `</div>`,
+          rowsHtml,
+          `</div>`,
+        ].join('');
+      },
     },
     dataZoom: showZoom
       ? [
           { type: 'inside' },
-          { type: 'slider', height: 18, bottom: 8, borderColor: ctx.palette.borderSubtle },
+          {
+            type: 'slider',
+            height: 18,
+            bottom: 8,
+            borderColor: palette.borderSubtle,
+            fillerColor: colorWithAlpha(accentColor, 0.16),
+          },
         ]
       : [{ type: 'inside' }],
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: xValues,
-      axisLine: { lineStyle: { color: ctx.palette.borderSubtle } },
-      axisLabel: { color: ctx.palette.textSecondary },
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: palette.borderSubtle } },
+      axisLabel: { color: palette.textSecondary, margin: 10 },
     },
     yAxis: {
       type: 'value',
       min: yMin,
       max: yMax,
-      splitLine: { lineStyle: { color: ctx.palette.borderGrid } },
-      axisLabel: { color: ctx.palette.textSecondary, formatter: axisLabelNumeric(primaryY) },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: dashedSplitLine(palette),
+      axisLabel: { color: palette.textSecondary, formatter: axisLabelNumeric(primaryY) },
     },
   };
 
@@ -158,13 +258,46 @@ function prepareAreaModel(spec: ChartSpec, ctx: ChartFactoryContext) {
     name: s.name,
     type: 'line' as const,
     smooth: AREA_SMOOTH,
-    symbolSize: 6,
-    showSymbol: true,
+    symbol: 'circle',
+    symbolSize: 5.5,
+    showSymbol: showRegularSymbols,
     stack: apilat ? 'total' : undefined,
     stackStrategy: apilat ? ('all' as const) : undefined,
-    itemStyle: { color: s.color },
-    lineStyle: { color: s.color, width: 2 },
-    areaStyle: { color: s.color, opacity: AREA_OPACITY },
+    itemStyle: {
+      color: palette.surface,
+      borderColor: s.color,
+      borderWidth: 1.8,
+    },
+    lineStyle: {
+      color: s.color,
+      width: 2.4,
+      cap: 'round' as const,
+      join: 'round' as const,
+    },
+    areaStyle: {
+      color: makeAreaGradient(s.color, palette.isDark, false),
+      opacity: 1,
+    },
+    emphasis: {
+      focus: multiSeries ? ('series' as const) : ('none' as const),
+      scale: 1.3,
+      lineStyle: {
+        width: 3,
+        shadowBlur: 8,
+        shadowColor: colorWithAlpha(s.color, palette.isDark ? 0.42 : 0.25),
+      },
+      areaStyle: {
+        color: makeAreaGradient(s.color, palette.isDark, true),
+        opacity: 1,
+      },
+    },
+    blur: multiSeries
+      ? {
+          lineStyle: { opacity: 0.22 },
+          itemStyle: { opacity: 0.2 },
+          areaStyle: { opacity: 0.16 },
+        }
+      : undefined,
     data: s.rawData,
   }));
 
@@ -173,6 +306,8 @@ function prepareAreaModel(spec: ChartSpec, ctx: ChartFactoryContext) {
     prepared,
     sharedScaffold,
     finalSeries,
+    showRegularSymbols,
+    palette,
   };
 }
 
@@ -195,17 +330,29 @@ function makeAnimLineSeries(
   idx: number,
   entering: boolean,
   lineDurationMs: number,
+  showRegularSymbols: boolean,
+  surfaceColor: string,
 ): Record<string, unknown> {
   return {
     id: `area_line_${idx}`,
     name: s.name,
     type: 'line',
     smooth: AREA_SMOOTH,
-    symbolSize: 6,
-    showSymbol: true,
+    symbol: 'circle',
+    symbolSize: 5.5,
+    showSymbol: showRegularSymbols,
     z: 3,
-    itemStyle: { color: s.color },
-    lineStyle: { color: s.color, width: 2 },
+    itemStyle: {
+      color: surfaceColor,
+      borderColor: s.color,
+      borderWidth: 1.8,
+    },
+    lineStyle: {
+      color: s.color,
+      width: 2.4,
+      cap: 'round',
+      join: 'round',
+    },
     data: s.topData,
     animation: entering,
     animationDuration: entering ? lineDurationMs : 0,
@@ -237,6 +384,7 @@ function makeAnimFillSeries(
   data: number[],
   dropping: boolean,
   areaDurationMs: number,
+  isDark: boolean,
 ): Record<string, unknown> {
   return {
     id: `area_fill_${idx}`,
@@ -249,7 +397,10 @@ function makeAnimFillSeries(
     z: 2,
     lineStyle: { opacity: 0, width: 0 },
     itemStyle: { color: s.color },
-    areaStyle: { color: s.color, opacity: AREA_OPACITY },
+    areaStyle: {
+      color: makeAreaGradient(s.color, isDark, false),
+      opacity: 1,
+    },
     data,
     animation: dropping,
     animationDuration: 0,
@@ -267,7 +418,8 @@ export function buildAreaAnimationPlan(
   spec: ChartSpec,
   ctx: ChartFactoryContext,
 ): AreaAnimationPlan {
-  const { xValues, prepared, sharedScaffold, finalSeries } = prepareAreaModel(spec, ctx);
+  const { xValues, prepared, sharedScaffold, finalSeries, showRegularSymbols, palette } =
+    prepareAreaModel(spec, ctx);
   const timing = computeAreaSequenceTiming(prepared.length);
   const zeros = xValues.map(() => 0);
 
@@ -299,8 +451,8 @@ export function buildAreaAnimationPlan(
       const s = prepared[k]!;
       completed.push(
         makeAnimBaseSeries(k, s.baseData),
-        makeAnimFillSeries(s, k, s.rawData, false, timing.areaDurationMs),
-        makeAnimLineSeries(s, k, false, timing.lineDurationMs),
+        makeAnimFillSeries(s, k, s.rawData, false, timing.areaDurationMs, palette.isDark),
+        makeAnimLineSeries(s, k, false, timing.lineDurationMs, showRegularSymbols, palette.surface),
       );
     }
     return completed;
@@ -320,7 +472,7 @@ export function buildAreaAnimationPlan(
 
     const lineSeries = [
       ...completed,
-      makeAnimLineSeries(s, idx, true, timing.lineDurationMs),
+      makeAnimLineSeries(s, idx, true, timing.lineDurationMs, showRegularSymbols, palette.surface),
       ...placeholders,
     ];
 
@@ -328,8 +480,8 @@ export function buildAreaAnimationPlan(
     const areaStartSeries = [
       ...completed,
       makeAnimBaseSeries(idx, s.topData),
-      makeAnimFillSeries(s, idx, zeros, false, timing.areaDurationMs),
-      makeAnimLineSeries(s, idx, false, timing.lineDurationMs),
+      makeAnimFillSeries(s, idx, zeros, false, timing.areaDurationMs, palette.isDark),
+      makeAnimLineSeries(s, idx, false, timing.lineDurationMs, showRegularSymbols, palette.surface),
       ...placeholders,
     ];
 
@@ -337,8 +489,8 @@ export function buildAreaAnimationPlan(
     const areaDropSeries = [
       ...completed,
       makeAnimBaseSeries(idx, s.baseData),
-      makeAnimFillSeries(s, idx, s.rawData, true, timing.areaDurationMs),
-      makeAnimLineSeries(s, idx, false, timing.lineDurationMs),
+      makeAnimFillSeries(s, idx, s.rawData, true, timing.areaDurationMs, palette.isDark),
+      makeAnimLineSeries(s, idx, false, timing.lineDurationMs, showRegularSymbols, palette.surface),
       ...placeholders,
     ];
 

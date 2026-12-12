@@ -27,6 +27,7 @@ export const VizRenderer = forwardRef<VizExportHandle, VizRendererProps>(functio
   ref,
 ) {
   const midaFont = useVida((s) => s.midaFont);
+  const tema = useVida((s) => s.tema);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartInstanceRef = useRef<echarts.ECharts | null>(null);
 
@@ -263,7 +264,7 @@ export const VizRenderer = forwardRef<VizExportHandle, VizRendererProps>(functio
       chart = null;
       chartInstanceRef.current = null;
     };
-  }, [midaFont, rendererKind, spec]);
+  }, [midaFont, rendererKind, spec, tema]);
 
   if (rendererKind === 'kpi') {
     return <KpiView spec={spec} />;
