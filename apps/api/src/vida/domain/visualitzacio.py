@@ -50,6 +50,12 @@ def _es_mesura(c: Camp) -> bool:
     return c.tipus in _MESURES
 
 
+def _es_valor(c: Camp) -> bool:
+    """Una medida que se pinta como valor. Una edad en años (`edat_inici_grup`) es una
+    categoría, no un valor: si no, la pirámide dibuja edades en vez de población (F3 de G13)."""
+    return _es_mesura(c) and c.unitat != "anys"
+
+
 def _es_geo(c: Camp) -> bool:
     nom = c.camp.lower()
     return c.tipus == "codi_geo" or nom in ("codi_comarca", "codi_municipi")
@@ -97,7 +103,7 @@ def _resol_codificacio(
     y: list[Camp] = []
     for nom in cp.y:
         camp = cols.get(nom)
-        if camp is None or not _es_mesura(camp):
+        if camp is None or not _es_valor(camp):
             return None
         y.append(camp)
 
@@ -154,7 +160,7 @@ def _muntar_mapa(
 
     camps_valor = [c.camp for c in cod.y]
     if not camps_valor:
-        camps_valor = [c.camp for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)][:2]
+        camps_valor = [c.camp for c in resultat.columnes if _es_valor(c) and not _es_geo(c)][:2]
     if not camps_valor:
         return None
 
@@ -205,7 +211,7 @@ def _muntar_piramide(
     camp_grup = cod.x or cols.get("grup_edat")
     camp_sexe = cod.serie or cols.get("sexe")
     mesura = cod.y[0] if cod.y else cols.get("poblacio")
-    if camp_grup is None or camp_sexe is None or mesura is None or not _es_mesura(mesura):
+    if camp_grup is None or camp_sexe is None or mesura is None or not _es_valor(mesura):
         return None
 
     agrupats: dict[str, list[float]] = {}  # grup -> [homes, dones]
@@ -643,14 +649,14 @@ def _reparar_proposta(
     """Repara pequeñas incoherencias de la propuesta del agente antes de descartarla (G10)."""
     tipus = proposta.tipus
     cp = proposta.codificacio
-    y_valids = [nom for nom in cp.y if nom in cols and _es_mesura(cols[nom])]
+    y_valids = [nom for nom in cp.y if nom in cols and _es_valor(cols[nom])]
     serie_valida = cp.serie if (cp.serie and cp.serie in cols) else None
     x_valid = cp.x if (cp.x and cp.x in cols) else None
 
     if tipus == "barres_agrupades" and len(y_valids) <= 1 and serie_valida is None:
         tipus = "barres"
 
-    mesures_disponibles = [c.camp for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)]
+    mesures_disponibles = [c.camp for c in resultat.columnes if _es_valor(c) and not _es_geo(c)]
     if not y_valids and mesures_disponibles:
         if tipus == "kpi":
             y_valids = mesures_disponibles[:3]
@@ -693,7 +699,7 @@ def _rescat_determinista(
     if not resultat.files:
         return []
 
-    mesures = [c for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)]
+    mesures = [c for c in resultat.columnes if _es_valor(c) and not _es_geo(c)]
     if not mesures:
         return []
 

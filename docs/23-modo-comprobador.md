@@ -134,3 +134,61 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 - **Extracción del valor.** Las cantidades en catalán hablado («un milió i mig», «quatre de cada deu») necesitan un normalizador en Python. Se empieza con millones, miles, porcentajes y euros.
 - **Tono.** «Fals» puede sonar brusco en la demo: en la UI se escribe «No és correcte» y, por voz, «No ben bé».
 - **Tiempo.** Hay una llamada `A(nr)` más que en una pregunta normal (unos 2–3 s). Si hace falta, se puede juntar con la de Fase 2A.
+
+## 10. Plan de implementación
+
+Primera versión: tipos `valor` y `comparacio`, por texto y voz. `ranquing` y `tendencia` quedan para después (§10.5). Los IDs son una propuesta; pasan a `docs/12` cuando el equipo los acepte.
+
+### 10.1 Tareas
+
+| ID | Quién | Rama | Qué | Ficheros | Depende de | Hecho cuando |
+| --- | --- | --- | --- | --- | --- | --- |
+| **A25** | Aimé | `contract/comprovacio` | Contrato (§6): `NovaConsulta.mode`, `Resposta.comprovacio`, `Comprovacio`. Fixture `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble, `cert`). `make contract && make types`. Modelos pydantic `Comprovacio` y `Afirmacio` | `openapi.yaml`, `fixtures/`, `schema.d.ts`, `domain/models.py` | — | `make contract` en verde; los dos fixtures validan |
+| **A26** | Aimé | `p05-orquestacio/comprovacio` | `domain/comprovacio.py` puro: `llegir_quantitat()` («2 milions», «8,1 M», «el 20 %», «uns 17.000 €»), `veredicte()` con la tabla de §4, `pregunta_de(afirmacio)` (afirmación → pregunta para el agente) y `comprovar(afirmacio, resultat, fets)` → `Comprovacio`. Elige la fila por territorio y la columna por medida; con dos fuentes, la del ámbito | `domain/comprovacio.py` | A25 | Los 9 casos de §5 dan el veredicto esperado con resultados de DuckDB, comprobados con un script en `apps/api/scratch/` |
+| **G15** | Gerard | `p04-ia/afirmacio` | Intención `afirmacio` en el triaje de Fase 2A (`_CRITERIS_INTENCIO`); de paso, que `dades` mencione España. Prompt `extreure_afirmacio.md` y método `extreure_afirmacio(frase) → Afirmacio` en `AgentLLMPort`, con su fake que lee el fixture. La verificación de cifras de Fase 4 acepta `valor_afirmat` | `aina/decide.py`, `aina/llm.py`, `prompts/`, `ports.py`, `fakes/llm.py` | A25 | Con Aina real, las 9 frases de §5 se detectan como `afirmacio` y se extraen bien; «Barcelona té 2 milions?» sigue siendo `dades` |
+| **A27** | Aimé | `p05-orquestacio/comprovacio` | Rama de comprobación en `RespondrePregunta`: si `mode == "comprovar"` o la intención es `afirmacio` → extraer, `pregunta_de`, agente de Fase 3, `comprovar`. Si falta territorio o medida, `aclariment` de tipo `text`. Si no hay datos, `no_comprovable` con el motivo. La `Comprovacio` va a la síntesis y a la `Resposta` | `respondre_pregunta.py` | A26, G15 | Con `make fakes` sale la respuesta del fixture; con Aina real, los 9 casos de punta a punta |
+| **J16** | Jose | `p02-web/comprovacio` | Etiqueta del veredicto encima de la frase (`ComprovacioBadge.tsx`: ✓ verde, ≈ ámbar, ✗ rojo, ? gris) con «Dit · Real · diferència · any · font». Botón «Comprova-ho» en el composer que envía `mode: "comprovar"`. Textos en `theme/textos/` («És correcte», «Aproximat», «No és correcte», «No es pot comprovar») | `chat/`, `composer/`, `theme/textos/`, `api/mocks/` | A25 | Con `make mocks`, los dos fixtures se ven bien en claro y en oscuro |
+| **E15** | Enric | `p07-viz/referencia` | Línea de referencia (`markLine`) con el valor afirmado en barras y KPI cuando la respuesta trae `comprovacio`. Por voz, el veredicto delante de la primera frase («No ben bé: …») | `answer/chartFactory/barres.ts`, `KpiView.tsx` (con Jose), `passos/veu.py` | A25 | Con `make mocks`, la línea aparece con su etiqueta «Dit: 2 milions» |
+| **G16** | Gerard | `p15-demo/proves-comprovacio` | Batería de §5 con Aina real, dos pasadas, por texto y voz; resultados en una sección nueva de `docs/19` | `docs/19` | A27, J16, E15 | 9/9 veredictos correctos las dos veces y menos de 30 s |
+
+### 10.2 Orden y paralelismo
+
+```
+A25 contrato ─┬─► A26 comprovacio.py ─┐
+              ├─► G15 intención + extracción ─┼─► A27 caso de uso ─► G16 batería real
+              ├─► J16 etiqueta + botón (mocks) ┘
+              └─► E15 línea de referencia + voz (mocks)
+```
+
+1. **A25** primero: el contrato desbloquea a todos.
+2. **A26, G15, J16 y E15** en paralelo: el frontend trabaja con los fixtures y el backend con fakes.
+3. **A27** cuando A26 y G15 estén en la fase.
+4. **G16** al final, con todo junto.
+
+### 10.3 Detalles que conviene fijar antes de empezar
+
+- **Afirmación → pregunta.** `pregunta_de()` usa plantillas fijas por tipo, sin LLM: `valor` → «Quina és la {mesura} de {territori} el {any|darrer any}?»; `comparacio` → «Compara la {mesura} de {t1} i {t2} el {any}». Así la SQL sale por el camino que ya funciona.
+- **Elegir el valor real.** Con una fila (KPI), su única medida. Con varias filas, la fila cuyo nombre coincide con el territorio y la columna cuyo nombre contiene la medida (`poblacio`, `renda_neta_persona`, `taxa_atur`). Si no se encuentra, `no_comprovable` con el motivo «no he trobat la dada exacta», nunca un veredicto inventado.
+- **Ciudad o provincia (§4).** La versión 1 solo lo detecta para Barcelona, Girona, Lleida, Tarragona, Madrid, Sevilla y València. Lanza una segunda consulta de nivel `provincia` con la SQL de agregación de D62 (`domain/nivells.py`), sin LLM.
+- **Niveles D62.** En modo comprobador no se pregunta por niveles (`preguntar_nivells=false`).
+- **Historial.** La respuesta se guarda como cualquier otra; un follow-up («i a Girona?») vuelve al modo normal.
+
+### 10.4 Estimación
+
+| Tarea | Horas |
+| --- | --- |
+| A25 | 1 |
+| A26 | 3 |
+| G15 | 3 |
+| A27 | 2 |
+| J16 | 2–3 |
+| E15 | 1–2 |
+| G16 | 2 |
+
+Con el paralelismo de §10.2, unas **7–8 horas de calendario**.
+
+### 10.5 Después (fuera de la versión 1)
+
+- `ranquing` (posición en el ranking) y `tendencia` (signo de la evolución).
+- Comprobar una afirmación dentro de un texto pegado (varias cifras a la vez).
+- Explicar por qué el dato habitual está mal («la cifra de 2 milions és de l'àrea metropolitana»), con una tabla curada de §5 en el catálogo.

@@ -15,9 +15,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
-from openai import AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolParam
 
+from vida.domain.errors import ModelNoDisponible
 from vida.domain.models import (
     Aclariment,
     Camp,
@@ -41,6 +42,8 @@ MODEL_PRELUDE = "prelude-9b"
 
 TIMEOUT_SQL_DIRECTA_S = 15.0
 TIMEOUT_AGENT_SQL_S = 18.0
+# A(r) razona ~19 s en consultas con GROUP BY o rankings: con 18 s se cortaba (F14 de G13).
+TIMEOUT_AGENT_SQL_COMPLEXA_S = 30.0
 TIMEOUT_SINTESI_S = 20.0
 TIMEOUT_AUXILIAR_S = 15.0
 MAX_CONTEXT_TOKENS = 32768
@@ -337,7 +340,8 @@ def _normalitzar_sintesi_crua(cru: str, titol_defecte: str) -> SintesiResposta:
 _RE_RANG_ANYS_O_EDAT = re.compile(
     r"\b(?:19\d{2}|20\d{2})\s*[-–—]\s*(?:19\d{2}|20\d{2})\b|"
     r"\b\d{1,2}\s*[-–—]\s*\d{1,2}\s*(?:anys|a\.)?\b|"
-    r"\b\d{1,3}\s+anys\b",
+    r"\b\d{1,3}\s+anys\b|"
+    r"\b\d{1,3}\s+i\s+m[eé]s\b",  # «85 i més» (F9 de G13)
     re.IGNORECASE,
 )
 _RE_NOMBRE_TEXT = re.compile(
@@ -368,6 +372,23 @@ def _coincideix_valor(valor: float, conjunt: set[float]) -> bool:
         tol = max(0.15, abs(v) * 0.006)
         if abs(valor - v) <= tol or abs(abs(valor) - abs(v)) <= tol:
             return True
+    return False
+
+
+_MAX_VALORS_PARELLES = 300
+
+
+def _es_suma_o_diferencia(valor: float, conjunt: set[float]) -> bool:
+    """Si `valor` es la suma o la diferencia de dos valores reales («homes + dones», «2 punts»).
+
+    Solo se usa en frases de agregado o con «punts» (F9 de G13): fuera de ahí, una cifra que
+    cuadra por casualidad con una suma sería una alucinación que se escapa.
+    """
+    valors = sorted(conjunt)[:_MAX_VALORS_PARELLES]
+    for i, a in enumerate(valors):
+        for b in valors[i + 1 :]:
+            if _coincideix_valor(valor, {a + b, b - a}):
+                return True
     return False
 
 
@@ -457,7 +478,10 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
             if val.is_integer() and 0 <= val <= 50 and not unitat:
                 continue
 
-            if not _coincideix_valor(val, tots):
+            if not _coincideix_valor(val, tots) and not (
+                (es_frase_agregat or unitat.lower().startswith("punt"))
+                and _es_suma_o_diferencia(val, tots)
+            ):
                 return f"La xifra {raw} no apareix ni a `fets` ni a `mostra`."
 
             # En pirámides, si cita una cifra de un solo sexo sin mencionar homes/dones, avisar.
@@ -514,17 +538,20 @@ class AinaLLM:
             'o {"estat":"fora_cobertura","motiu":"..."}.'
         )
         missatges = _construir_missatges(prompt, historial, pregunta, nomes_conversa=True)
-        resposta = await asyncio.wait_for(
-            self.client.chat.completions.create(
-                model=MODEL_ALIA,
-                messages=missatges,
-                temperature=0.1,
-                max_tokens=1024,
-                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+        try:
+            resposta = await asyncio.wait_for(
+                self.client.chat.completions.create(
+                    model=MODEL_ALIA,
+                    messages=missatges,
+                    temperature=0.1,
+                    max_tokens=1024,
+                    extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+                    timeout=TIMEOUT_SQL_DIRECTA_S,
+                ),
                 timeout=TIMEOUT_SQL_DIRECTA_S,
-            ),
-            timeout=TIMEOUT_SQL_DIRECTA_S,
-        )
+            )
+        except APIConnectionError as e:
+            raise ModelNoDisponible() from e
         contingut = resposta.choices[0].message.content if resposta.choices else ""
         net = _netejar_bloc_json(contingut or "")
         sql_solta = _sql_solta(contingut or "") if not net.startswith("{") else None
@@ -548,6 +575,7 @@ class AinaLLM:
         missatges = _construir_missatges(prompt, historial, pregunta)
         max_tokens = _max_tokens_segur(missatges, MAX_TOKENS_RAONAMENT)
 
+        timeout_s = TIMEOUT_AGENT_SQL_COMPLEXA_S if nivell == "complexa" else TIMEOUT_AGENT_SQL_S
         if nivell == "complexa":
             model = MODEL_ALIA
             params: dict[str, Any] = {
@@ -568,7 +596,7 @@ class AinaLLM:
                 tools=_EINES_SQL,
                 max_tokens=max_tokens,
                 stream=True,
-                timeout=TIMEOUT_AGENT_SQL_S,
+                timeout=timeout_s,
                 **params,
             )
             content_parts: list[str] = []
@@ -628,7 +656,14 @@ class AinaLLM:
                 motiu_fi=finish_reason,
             )
 
-        return await asyncio.wait_for(_consumir_stream(), timeout=TIMEOUT_AGENT_SQL_S)
+        try:
+            return await asyncio.wait_for(_consumir_stream(), timeout=timeout_s)
+        except APIConnectionError as e:
+            raise ModelNoDisponible() from e
+        except APIStatusError as e:
+            if e.status_code >= 500:
+                raise ModelNoDisponible() from e
+            raise
 
     async def _cridar_alia_rapid(
         self,

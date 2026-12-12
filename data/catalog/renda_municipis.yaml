@@ -28,6 +28,7 @@ pistes:
   - "La renda per comarques SÍ que és dins la cobertura (no declaris fora_cobertura): s'agrega a partir dels municipis. Per habitant, ponderada: SELECT r.codi_comarca, r.comarca, ROUND(SUM(r.rfdb_milers_eur) * 1000 / SUM(p.poblacio)) AS rfdb_per_habitant FROM renda_municipis r JOIN poblacio_municipis p ON p.codi_municipi = r.codi_municipi AND p.periode = r.periode WHERE r.periode = 2023 GROUP BY r.codi_comarca, r.comarca. Total: SUM(rfdb_milers_eur). No facis AVG(rfdb_per_habitant), que pesa igual un municipi petit que un de gran."
   - "Surten les 43 comarques, calculades amb els seus municipis de més de 5.000 habitants: esmenta-ho a la resposta, però respon igualment."
   - "Un municipi concret: filtra pel nom exacte (municipi = '…') o per codi_municipi, no amb ILIKE '%…%'."
+  - "«Índex RFDB» és index_rfdb (Catalunya = 100, sense unitat), mai rfdb_per_habitant: SELECT codi_municipi, municipi, index_rfdb FROM renda_municipis WHERE periode = 2023 ORDER BY index_rfdb DESC."
 
 # Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
 nivells:

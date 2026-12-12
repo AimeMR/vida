@@ -13,6 +13,7 @@ Presupuesto global: 90 s (`TEMPS_ESGOTAT`). Sin intención `informe` (manual des
 
 import asyncio
 import logging
+import re
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -96,6 +97,24 @@ MISSATGES: dict[FaseConsulta, str | None] = {
     "dibuixant": "Preparant la resposta…",
     "parlant": None,
 }
+
+
+# «Resum-m'ho en una frase», «Explica-m'ho més senzill»: misma respuesta, otras palabras
+# (F12 de G13). Sin números ni más de 8 palabras, para no tragarse «I a Lleida el 2020?».
+_RE_REFORMULACIO = re.compile(
+    r"\b(?:resum(?:eix|ir)?|explica|reformula|repeteix|torna-ho\s+a\s+dir|m[ée]s\s+curt|"
+    r"m[ée]s\s+senzill|en\s+una\s+frase|amb\s+altres\s+paraules)",
+    re.IGNORECASE,
+)
+
+
+def es_reformulacio(pregunta: str) -> bool:
+    """La pregunta pide reformular la respuesta anterior sin cambiar los datos."""
+    return (
+        bool(_RE_REFORMULACIO.search(pregunta))
+        and not re.search(r"\d", pregunta)
+        and len(pregunta.split()) <= 8
+    )
 
 
 def _id(prefix: str) -> str:
@@ -478,10 +497,9 @@ class RespondrePregunta:
             # Atajo follow-up (decided=True estricto en nomes_explicacio_previa, D56)
 
             if (
-                triatge.nomes_explicacio_previa
-                and triatge.decidit_explicacio
-                and ctx.ultim_torn is not None
-            ):
+                (triatge.nomes_explicacio_previa and triatge.decidit_explicacio)
+                or es_reformulacio(p.pregunta)
+            ) and ctx.ultim_torn is not None:
                 resultat = await self._carregar_resultat_previ(ctx.ultim_torn)
                 if resultat is not None:
                     reutilitzat = True
@@ -672,7 +690,11 @@ class RespondrePregunta:
             fonts=fonts_finals,
             nivells_disponibles=dims,
         )
-        return resposta, sintesi.frases_veu, resultat
+        frases = sintesi.frases_veu
+        if p.audio is not None and dims and not vistes:
+            # Por voz no se pregunta por los niveles: se responde y se mencionan (D62, F6 de G13).
+            frases = passos_veu.afegir_frase_nivells(frases, dims)
+        return resposta, frases, resultat
 
     def _per_nivell(
         self,

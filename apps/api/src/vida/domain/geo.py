@@ -45,6 +45,13 @@ Ambit = Literal["catalunya", "espanya"]
 ModeMapa = Literal["coropleta", "extrusio", "calor", "comparativa"]
 
 _MESURES = ("enter", "decimal", "percentatge")
+
+
+def _es_valor(c: Camp) -> bool:
+    """Una medida que se pinta; una edad en años (`edat_inici_grup`) no lo es."""
+    return c.tipus in _MESURES and c.unitat != "anys"
+
+
 _TEMPS = ("any", "data")
 _NOMS_TEMPS = ("any", "data", "mes", "periode")
 _DIGITS: dict[Nivell, int] = {"comarca": 2, "municipi": 6, "provincia": 2, "ccaa": 2}
@@ -399,7 +406,7 @@ def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -
     mesures = [
         columnes[n]
         for n in dict.fromkeys(camps_valor)
-        if n in columnes and n not in geos and columnes[n].tipus in _MESURES
+        if n in columnes and n not in geos and _es_valor(columnes[n])
     ][:2]
     return _muntar(resultat, codi, nivell, ambit, files, geos, mesures)
 
@@ -441,7 +448,7 @@ def puntuar_mapa(perfil: Perfil, resultat: Resultat, titol: str = "") -> ChartSp
     camp_codi, nivell, codis = geo
 
     geos = {c.camp for c, _ in _columnes_geo(perfil, resultat)}
-    mesures = [c for c in resultat.columnes if c.tipus in _MESURES and c.camp not in geos]
+    mesures = [c for c in resultat.columnes if _es_valor(c) and c.camp not in geos]
     files = [(codis[i], f) for i, f in enumerate(resultat.files)]
     ambit = ambit_de(nivell, [f.get(camp_codi.camp) for f in resultat.files])
     mapa = _muntar(resultat, camp_codi, nivell, ambit, files, geos, mesures)
