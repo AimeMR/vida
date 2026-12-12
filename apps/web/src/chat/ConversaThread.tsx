@@ -67,7 +67,7 @@ export function ConversaThread() {
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
             {estatOrbe === 'error' && errorOrbe ? (
-              <div className="flex items-center gap-2.5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-3 text-sm font-medium text-[#7a231d]">
+              <div className="flex items-center gap-2.5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-3 text-sm font-medium text-[var(--error-text)]">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{errorOrbe}</span>
               </div>
@@ -82,7 +82,7 @@ export function ConversaThread() {
       ) : null}
 
       {!showPendingTurn && estatOrbe === 'error' && errorOrbe ? (
-        <div className="ml-[68px] flex items-center gap-2 rounded-2xl border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-2.5 text-xs font-semibold text-[#7a231d]">
+        <div className="ml-[68px] flex items-center gap-2 rounded-2xl border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--error-text)]">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorOrbe}</span>
         </div>

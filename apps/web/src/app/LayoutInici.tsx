@@ -41,7 +41,7 @@ export function LayoutInici() {
         </motion.div>
 
         {estatOrbe === 'error' && errorOrbe ? (
-          <div className="flex items-center gap-2 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-2 text-xs font-semibold text-[#7a231d]">
+          <div className="flex items-center gap-2 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-2 text-xs font-semibold text-[var(--error-text)]">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             <span>{errorOrbe}</span>
           </div>

@@ -183,7 +183,7 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
                 />
               ) : effectiveTaula ? (
                 <div className="flex items-center">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-foreground)] shadow-xs">
                     <Table2 className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       {TEXTOS_COMU.tipusGrafic.taula} ({effectiveTaula.files_totals})
