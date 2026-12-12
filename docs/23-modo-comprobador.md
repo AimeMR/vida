@@ -1,6 +1,6 @@
 # 23 · Modo comprobador: verificar un dato que afirma el usuario
 
-Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **implementado (versión 1)**, pendiente de revisión visual (A29, A30) (D65). Todo lo hace Aimé en la rama `p17-comprovador/implementacio` (tareas A25–A31 de `docs/12`). Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
+Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **implementado (versión 1)** (D65). Todo lo hace Aimé en la rama `p17-comprovador/implementacio` (tareas A25–A31 de `docs/12`). Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
 
 ## 1. Qué hace
 
@@ -213,4 +213,9 @@ Qué se cambió por el camino (A28 y A31):
 - Con `no_comprovable`, el texto es el motivo fijo y el LLM no lo redacta. Antes la síntesis llegó a juzgar la afirmación sin tener datos.
 - La instrucción de síntesis da el sentido de la diferencia («un 16,7 % superior a la real») y, con `cert` o `aproximat`, prohíbe contradecir el veredicto.
 
-Pendiente: revisar a la vista con `make mocks` la etiqueta y la línea de referencia en claro y oscuro (A29, A30), y una prueba de voz con micrófono (STT).
+Revisión con `make mocks` (Chrome headless, claro y oscuro): la etiqueta, la línea «Dit · Real · diferència · any · font», el motivo y el botón «Comprova-ho» activo se ven bien con los dos fixtures. Las respuestas de una sola cifra se pintaban solo como texto y el KPI con «Dit: 2 milions» no salía. Ahora, en modo comprobador, el KPI se muestra.
+
+Pendiente:
+- La línea de barras (`markLine`) solo sale en `valor` con barras, y ningún fixture tiene esa combinación, así que no se ha visto.
+- El botón «Comprova-ho» se desactiva al pasar de la pantalla de inicio al chat, porque el composer se vuelve a montar.
+- Una prueba de voz con micrófono (STT).

@@ -43,7 +43,8 @@ export function RespostaCard({ resposta, highlighted = false }: RespostaCardProp
   const { perNivell, activeVista, effectiveVisualitzacio, activeSpec, effectiveTaula } =
     resolveVistaActiva(resposta, nivellActiu, specActivaId);
   const esEstatEspecial = resposta.estat !== 'ok';
-  const nomesText = esRespostaNomesText(resposta);
+  // En mode comprovador la xifra única es mostra igualment: hi va la línia «Dit» (A30).
+  const nomesText = esRespostaNomesText(resposta) && !referencia;
   const teGrafic = Boolean(effectiveVisualitzacio && activeSpec);
   const nomesTaula = !teGrafic || activeSpec?.tipus === 'taula';
   const mostraTaula = Boolean(effectiveTaula) && (vistaTaula || nomesTaula);
