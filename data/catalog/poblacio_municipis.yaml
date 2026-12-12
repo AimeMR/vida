@@ -29,3 +29,17 @@ pistes:
   - "Per comarques: SUM(poblacio) agrupant per codi_comarca, comarca d'un sol periode. Exemple: SELECT codi_comarca, comarca, SUM(poblacio) AS poblacio FROM poblacio_municipis WHERE periode = 2024 GROUP BY codi_comarca, comarca. Amb codi_comarca al SELECT es pot pintar el mapa."
   - "Per províncies: uneix amb dim_territori per codi_municipi i agrupa per provincia."
   - "Un municipi concret: filtra pel nom exacte (municipi = 'Lleida') o per codi_municipi. ILIKE '%Lleida%' també agafa Artesa de Lleida, Puigverd de Lleida… i barreja municipis; fes servir ILIKE només si el nom exacte no dona files."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+nivells:
+  territori:
+    base: municipi
+    disponibles: [municipi, comarca, provincia, catalunya]
+    unio: dim_territori
+  sexe:
+    base: per_sexe
+    disponibles: [per_sexe, total]
+mesures:
+  poblacio: { agregacio: suma }
+  homes: { agregacio: suma }
+  dones: { agregacio: suma }

@@ -64,6 +64,28 @@ exemples:
 
 `tipus` usa los mismos valores que `Camp.tipus` del contrato. El bloque `cobertura` es clave para la doble barrera de BD acotada (D56): permite avisar sin inventar SQL cuando el usuario pide un año ausente (p. ej. 2018 en padrón, 2025 en renta), un municipio < 5.000 hab. en `renda_municipis` o un indicador inexistente en la BD.
 
+### Bloques `nivells` y `mesures` (D62, `docs/16` §5.1)
+
+Dicen a qué niveles se puede llevar cada tabla y cómo se agrega cada medida al subir de nivel. Los lee `CatalegPort.nivells(taula)` y `CatalegPort.mesures(taula)`; `esquema_complet()` no los incluye.
+
+```yaml
+nivells:
+  territori:
+    base: municipi                                   # el nivel más fino de la tabla
+    disponibles: [municipi, comarca, provincia, catalunya]
+    unio: dim_territori                              # tabla para subir de nivel
+    notes: { municipi: "Només municipis de més de 5.000 habitants" }   # opcional
+  sexe: { base: per_sexe, disponibles: [per_sexe, total] }
+  equivalents: [atur_municipis]                      # misma medida en otra tabla, a otro nivel
+mesures:
+  poblacio: { agregacio: suma }
+  taxa_atur: { agregacio: ponderada, pes: poblacio }               # taula_pes: None = la misma tabla
+  rfdb_per_habitant: { agregacio: quocient, numerador: "rfdb_milers_eur * 1000", denominador: poblacio, taula_pes: poblacio_municipis }
+  index_rfdb: { agregacio: no_agregable }                          # ese nivel no se ofrece
+```
+
+Dimensiones posibles: `territori`, `sexe`, `edat`, `temps`. `dim_territori` no lleva bloque. Valores de hoy: `poblacio_municipis`, `renda_municipis`, `atur_municipis`, `piramide_edats` y `v_piramide_edats` van de `municipi` a `catalunya`; `v_atur_comarques` solo `comarca` (sin peso, con `equivalents: [atur_municipis]`); `v_poblacio_any` solo `catalunya`.
+
 ## Batería de preguntas de referencia (evaluación, no hardcodeadas)
 
 Estas consultas sirven como **batería de prueba y validación** para medir precisión, cobertura y selección visual del pipeline; **no se hardcodean ni se cachean** (D56): el pipeline resuelve cualquier pregunta libre dentro del catálogo y avisa de las que queden fuera. Las vistas `v_*` siguen siendo útiles como capa semántica limpia en DuckDB para simplificar agregaciones frecuentes:

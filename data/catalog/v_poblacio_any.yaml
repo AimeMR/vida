@@ -21,3 +21,17 @@ exemples:
   - "Com ha evolucionat la població de Catalunya?"
 pistes:
   - "Evolució de Catalunya sencera: SELECT periode, poblacio FROM v_poblacio_any ORDER BY periode. Per a municipis o comarques, poblacio_municipis."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+# Un sol nivell territorial: no es pregunta mai pel territori.
+nivells:
+  territori:
+    base: catalunya
+    disponibles: [catalunya]
+  sexe:
+    base: per_sexe
+    disponibles: [per_sexe, total]
+mesures:
+  poblacio: { agregacio: suma }
+  homes: { agregacio: suma }
+  dones: { agregacio: suma }
