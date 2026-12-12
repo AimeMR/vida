@@ -15,6 +15,7 @@ import { VizSwitcher } from '@/answer/VizSwitcher';
 import type { Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DownloadMenu } from '@/export/DownloadMenu';
+import { PowerBiMenu } from '@/export/PowerBiMenu';
 import { MiniOrb, OrbScene } from '@/orb/OrbScene';
 import { ORB_LAYOUT_TRANSITION } from '@/state/orbMachine';
 import { useVida } from '@/state/store';
@@ -185,6 +186,7 @@ export function RespostaCard({ resposta, showActiveOrb, highlighted = false }: R
                     consultaId={resposta.consulta_id}
                     conversaId={resposta.conversa_id}
                   />
+                  <PowerBiMenu consultaId={resposta.consulta_id} />
                   <Button
                     variant="secondary"
                     size="sm"

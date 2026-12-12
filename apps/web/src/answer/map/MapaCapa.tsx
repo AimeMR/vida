@@ -21,9 +21,11 @@ import {
   expressioColorDegradat,
   expressioNivellQuantil,
   FONS_MAR_BLAU_MARI,
+  FONS_MAR_FOSC,
   RAMPA_MAPA_CALOR,
   TERRA_CALOR,
   TERRA_SENSE_DADA,
+  TERRA_SENSE_DADA_FOSC,
 } from './escala';
 import {
   type AmbitMapa,
@@ -102,6 +104,7 @@ export interface MapaCapaProps {
   mode: Exclude<ModeMapa, 'comparativa'>;
   escala: EscalaMapa;
   palette: PaletteTokens;
+  esFosc?: boolean;
   height: number;
   cameraCommand?: CameraCommand | null;
   onReenquadra?: () => void;
@@ -303,7 +306,7 @@ class ReenquadraControl implements IControl {
     boto.style.display = 'flex';
     boto.style.alignItems = 'center';
     boto.style.justifyContent = 'center';
-    boto.style.color = '#1f1d1a';
+    boto.style.color = 'var(--text-primary)';
     boto.appendChild(crearIconaReenquadra());
     boto.addEventListener('click', this.onClick);
 
@@ -330,6 +333,7 @@ export function MapaCapa({
   mode,
   escala,
   palette,
+  esFosc = false,
   height,
   cameraCommand = null,
   onReenquadra,
@@ -382,6 +386,7 @@ export function MapaCapa({
     mode,
     escala,
     palette,
+    esFosc,
     cameraCommand,
   });
   estatRef.current = {
@@ -394,6 +399,7 @@ export function MapaCapa({
     mode,
     escala,
     palette,
+    esFosc,
     cameraCommand,
   };
 
@@ -418,9 +424,13 @@ export function MapaCapa({
       ambit: curAmbit,
       mode: curMode,
       escala: curEscala,
+      esFosc: curEsFosc,
     } = estatRef.current;
 
-    map.setPaintProperty('fons', 'background-color', FONS_MAR_BLAU_MARI);
+    const fonsMar = curEsFosc ? FONS_MAR_FOSC : FONS_MAR_BLAU_MARI;
+    const terraSenseDada = curEsFosc ? TERRA_SENSE_DADA_FOSC : TERRA_SENSE_DADA;
+
+    map.setPaintProperty('fons', 'background-color', fonsMar);
     map.setMinZoom(minZoomPerAmbit(curAmbit));
 
     const fontTerritoris = map.getSource(SOURCE_TERRITORIS) as GeoJSONSource | undefined;
@@ -436,10 +446,10 @@ export function MapaCapa({
       lastCentresRef.current = curCentres;
     }
 
-    const colorCoropleta = expressioColor(curEscala, TERRA_SENSE_DADA) as ExpressionSpecification;
+    const colorCoropleta = expressioColor(curEscala, terraSenseDada) as ExpressionSpecification;
     const colorDegradat = expressioColorDegradat(
       curEscala,
-      TERRA_SENSE_DADA,
+      terraSenseDada,
     ) as ExpressionSpecification;
     const moltsTerritoris = curTerritoris.features.length > 500;
     const pocsPuntsCalor = (curCentres?.features.length ?? curTerritoris.features.length) <= 80;
@@ -482,7 +492,7 @@ export function MapaCapa({
     );
 
     // Relleu 3D (extrusió) amb degradat continu, ombres laterals calibrades i ressaltat hover nítid
-    map.setPaintProperty(LAYER_BASE_3D, 'fill-color', TERRA_SENSE_DADA);
+    map.setPaintProperty(LAYER_BASE_3D, 'fill-color', terraSenseDada);
     map.setPaintProperty(LAYER_BASE_3D, 'fill-opacity', 0.96);
     map.setPaintProperty(LAYER_OMBRA, 'fill-color', COLOR_OMBRA_3D);
     map.setPaintProperty(LAYER_OMBRA, 'fill-opacity', 0.54);
@@ -772,7 +782,7 @@ export function MapaCapa({
           ? formatValor(props.valor, curCamp)
           : TEXTOS_MAPA.senseValor;
       const node = document.createElement('div');
-      node.className = 'text-xs leading-snug text-[#1f1d1a]';
+      node.className = 'text-xs leading-snug text-[var(--text-primary)]';
       const nom = document.createElement('strong');
       nom.textContent = props.nom ?? props.codi ?? '';
       node.append(nom, document.createElement('br'), `${curCapa.etiqueta}: ${valor}`);
@@ -821,7 +831,7 @@ export function MapaCapa({
     aplicarEstatActual(map);
     // aplicarEstatActual llegeix sempre estatRef.current; els triggers explícits són aquestes props.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dades, dadesCentres, ambit, mode, escala, palette, territoris]);
+  }, [dades, dadesCentres, ambit, mode, escala, palette, esFosc, territoris]);
 
   // 3. Transició suau de càmera en alternar Normal / Relleu 3D / Calor conservant zoom i centre
   useEffect(() => {
@@ -865,7 +875,7 @@ export function MapaCapa({
   return (
     <div
       ref={contenidor}
-      style={{ height, backgroundColor: FONS_MAR_BLAU_MARI }}
+      style={{ height, backgroundColor: esFosc ? FONS_MAR_FOSC : FONS_MAR_BLAU_MARI }}
       className="w-full overflow-hidden rounded-xl border border-[var(--border-subtle)]"
       aria-label={capa.etiqueta}
     />

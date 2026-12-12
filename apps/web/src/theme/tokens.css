@@ -217,3 +217,37 @@ html[data-font-size='large'] {
 [data-theme='dark'] .vida-sql-code .hljs-literal {
   color: #fdba74;
 }
+/* Controls i popups de MapLibre adaptats al tema actiu */
+.maplibregl-popup-content {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2) !important;
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--bg-surface) !important;
+}
+[data-theme='dark'] .maplibregl-ctrl-group {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+[data-theme='dark'] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border-subtle);
+}
+[data-theme='dark'] .maplibregl-ctrl-group button:hover {
+  background-color: var(--bg-hover);
+}
+[data-theme='dark'] .maplibregl-ctrl-icon {
+  filter: invert(0.92);
+}

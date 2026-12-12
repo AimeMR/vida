@@ -29,6 +29,8 @@ export const useVida = create<VidaStore>()(
       name: 'vida-preferencies',
       partialize: (state) => ({
         midaFont: state.midaFont,
+        tema: state.tema,
+        mostrarBarretina: state.mostrarBarretina,
         respostaVeu: state.respostaVeu,
         preguntarNivells: state.preguntarNivells,
       }),
