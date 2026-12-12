@@ -24,6 +24,10 @@
   --accent-primary: #fde068;
   --accent-primary-hover: #f8d347;
   --accent-primary-foreground: #1f1d1a;
+  /* Modo comprobador (A29): veredicto. */
+  --veredicte-cert: #15803d;
+  --veredicte-aproximat: #b45309;
+  --veredicte-fals: #b91c1c;
 
   /* Estats i paleta categòrica (ECharts / MapLibre) */
   --mint-ring: #84dfba;
@@ -93,6 +97,9 @@
   --accent-primary: #fde068;
   --accent-primary-hover: #f8d347;
   --accent-primary-foreground: #1f1d1a;
+  --veredicte-cert: #4ade80;
+  --veredicte-aproximat: #fbbf24;
+  --veredicte-fals: #f87171;
   --error-soft: #e0574c;
 
   /* Fons i textos semàntics adaptats al tema fosc */

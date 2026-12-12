@@ -9,10 +9,12 @@ import {
   colorWithAlpha,
   computeStaggerTiming,
   dashedSplitLine,
+  type EChartsOption,
   formatTooltipValue,
   getPrimaryX,
   getPrimaryY,
   makeLinearGradient,
+  type ReferenciaGrafic,
   renderRichTooltipCard,
   sortRowsByOption,
   toNumber,
@@ -350,3 +352,46 @@ export const buildBarres: ChartBuilder = (spec, ctx) => {
     ],
   };
 };
+
+/**
+ * Añade al gráfico de barras la línea con el valor que afirma el usuario (A30, `docs/23` §7).
+ * No calcula nada: dibuja `referencia.valor` y abre el eje para que la línea quepa.
+ */
+export function ambReferencia(
+  option: EChartsOption,
+  referencia: ReferenciaGrafic,
+  horizontal: boolean,
+  color: string,
+): EChartsOption {
+  const series = Array.isArray(option.series) ? option.series : [option.series];
+  const [primera, ...resta] = series as Array<Record<string, unknown>>;
+  if (!primera) return option;
+  const eixValor = horizontal ? 'xAxis' : 'yAxis';
+  const eix = option[eixValor];
+  const ambMax = (e: unknown) => ({
+    ...(e as Record<string, unknown>),
+    max: (v: { max: number }) => Math.max(v.max, referencia.valor),
+  });
+  return {
+    ...option,
+    [eixValor]: Array.isArray(eix) ? eix.map(ambMax) : ambMax(eix),
+    series: [
+      {
+        ...primera,
+        markLine: {
+          silent: true,
+          symbol: 'none',
+          lineStyle: { type: 'dashed', width: 2, color },
+          label: {
+            formatter: referencia.etiqueta,
+            position: 'insideEndTop',
+            color,
+            fontWeight: 'bold',
+          },
+          data: [horizontal ? { xAxis: referencia.valor } : { yAxis: referencia.valor }],
+        },
+      },
+      ...resta,
+    ],
+  };
+}

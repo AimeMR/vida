@@ -44,3 +44,6 @@ export type NouInforme = components['schemas']['NouInforme'];
 export type InformeCreat = components['schemas']['InformeCreat'];
 export type EstatInforme = components['schemas']['EstatInforme'];
 export type ApiError = components['schemas']['Error'];
+export type ModeConsulta = components['schemas']['ModeConsulta'];
+export type Comprovacio = components['schemas']['Comprovacio'];
+export type Veredicte = Comprovacio['veredicte'];

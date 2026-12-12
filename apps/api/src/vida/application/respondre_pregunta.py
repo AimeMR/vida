@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 
 from vida.application.canal_events import CanalEvents
 from vida.application.generar_informe import GenerarInforme
+from vida.application.passos import comprovacio as passos_comprovacio
 from vida.application.passos import nivells as passos_nivells
 from vida.application.passos import veu as passos_veu
 from vida.application.passos.agent import executar_agent_escalonat
@@ -35,10 +36,21 @@ from vida.application.ports import (
     TranscripcioPort,
     VeuPort,
 )
+from vida.domain.comprovacio import (
+    ETIQUETES_VEREDICTE,
+    NivellPregunta,
+    amb_alternativa,
+    comprovar,
+    es_afirmacio,
+    instruccio_sintesi,
+    pregunta_de,
+)
 from vida.domain.errors import ErrorVida, NoTrobat, TempsEsgotat
 from vida.domain.fets import calcular_fets
 from vida.domain.models import (
     Aclariment,
+    Afirmacio,
+    Comprovacio,
     ConsultaCreada,
     ConsultaExplicada,
     DimensioNivells,
@@ -49,8 +61,10 @@ from vida.domain.models import (
     EventFi,
     EventTranscripcio,
     FaseConsulta,
+    Fet,
     Font,
     MissatgeAgent,
+    ModeConsulta,
     NovaConsulta,
     PropostaVisualitzacio,
     Resposta,
@@ -180,6 +194,13 @@ class _Peticio:
     nivells: dict[str, list[str]] | None = None  # D62: selección de niveles del usuario
     consulta_origen_id: str | None = None  # D62: responde al aclariment de esa consulta
     preguntar_nivells: bool = True
+    mode: ModeConsulta = "preguntar"
+    # Modo comprobador (A28): la frase del usuario y lo que afirma. `pregunta` pasa a ser la
+    # pregunta para el agente; la `Resposta` guarda la frase original.
+    pregunta_usuari: str | None = None
+    afirmacio: Afirmacio | None = None
+    afirmacio_espanya: bool = False
+    afirmacio_nivell: NivellPregunta | None = None
 
 
 @dataclass
@@ -221,6 +242,7 @@ class RespondrePregunta:
                 nivells=peticio.nivells,
                 consulta_origen_id=peticio.consulta_origen_id,
                 preguntar_nivells=peticio.preguntar_nivells,
+                mode=peticio.mode,
             )
         )
 
@@ -432,6 +454,7 @@ class RespondrePregunta:
         resultat: Resultat | None = None
         sql_usada: str | None = None
         reutilitzat = False
+        reutilitzat_directe = False
 
         # Respuesta a un aclariment de niveles (D62): se reutilizan la SQL y el resultado de
         # la consulta origen, sin repetir 2A, 2B ni el agente.
@@ -445,7 +468,57 @@ class RespondrePregunta:
             cobertura = self.cataleg.cobertura()
             triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
 
-            if triatge.intencio == "cobertura" and triatge.confianca >= LLINDAR_COBERTURA:
+            # ---------------------------------------------------- Modo comprobador (A28)
+            if (
+                p.mode == "comprovar"
+                or es_afirmacio(p.pregunta)
+                or (triatge.intencio == "afirmacio" and triatge.decidit)
+            ):
+                afirmacio = await passos_comprovacio.extreure(p.pregunta, self.llm, p.consulta_id)
+                if afirmacio is not None:
+                    pregunta_falta = passos_comprovacio.falta(afirmacio)
+                    if pregunta_falta is not None:
+                        temps.llm = _ms(t_inici)
+                        if p.resposta_veu:
+                            await self._fase(p, "parlant")
+                        return (
+                            self._resposta(
+                                p,
+                                temps,
+                                estat="aclariment",
+                                text=pregunta_falta,
+                                aclariment=Aclariment(pregunta=pregunta_falta, opcions=[]),
+                            ),
+                            [pregunta_falta],
+                            None,
+                        )
+                    espanya = await passos_comprovacio.es_de_espanya(
+                        afirmacio,
+                        guarda=self.guarda,
+                        consulta=self.consulta,
+                        consulta_id=p.consulta_id,
+                    )
+                    p.afirmacio = afirmacio
+                    p.pregunta_usuari = p.pregunta
+                    nivell_pregunta = await passos_comprovacio.nivell_de(
+                        afirmacio,
+                        p.pregunta,
+                        espanya,
+                        guarda=self.guarda,
+                        consulta=self.consulta,
+                        consulta_id=p.consulta_id,
+                    )
+                    p.pregunta = pregunta_de(afirmacio, espanya=espanya, nivell=nivell_pregunta)
+                    p.afirmacio_espanya = espanya
+                    p.afirmacio_nivell = nivell_pregunta
+                    p.preguntar_nivells = False
+                    log.info("[%s] mode comprovador: %s", p.consulta_id, p.pregunta)
+
+            if (
+                p.afirmacio is None
+                and triatge.intencio == "cobertura"
+                and triatge.confianca >= LLINDAR_COBERTURA
+            ):
                 temps.llm = _ms(t_inici)
                 frases_cob = _frases_cobertura()
                 if p.resposta_veu:
@@ -462,7 +535,11 @@ class RespondrePregunta:
                     None,
                 )
 
-            if triatge.intencio == "fora_abast" and triatge.confianca >= LLINDAR_FORA_ABAST:
+            if (
+                p.afirmacio is None
+                and triatge.intencio == "fora_abast"
+                and triatge.confianca >= LLINDAR_FORA_ABAST
+            ):
                 temps.llm = _ms(t_inici)
                 if p.resposta_veu:
                     await self._fase(p, "parlant")
@@ -473,7 +550,8 @@ class RespondrePregunta:
                 )
 
             cal_aclarir = (
-                triatge.intencio in ("ambigua", "no_ho_diu")
+                p.afirmacio is None
+                and triatge.intencio in ("ambigua", "no_ho_diu")
                 and triatge.confianca >= LLINDAR_ACLARIMENT
                 and ctx.torn_previ is None
             )
@@ -497,9 +575,13 @@ class RespondrePregunta:
             # Atajo follow-up (decided=True estricto en nomes_explicacio_previa, D56)
 
             if (
-                (triatge.nomes_explicacio_previa and triatge.decidit_explicacio)
-                or es_reformulacio(p.pregunta)
-            ) and ctx.ultim_torn is not None:
+                p.afirmacio is None
+                and (
+                    (triatge.nomes_explicacio_previa and triatge.decidit_explicacio)
+                    or es_reformulacio(p.pregunta)
+                )
+                and ctx.ultim_torn is not None
+            ):
                 resultat = await self._carregar_resultat_previ(ctx.ultim_torn)
                 if resultat is not None:
                     reutilitzat = True
@@ -509,8 +591,44 @@ class RespondrePregunta:
                         ctx.ultim_torn.consulta_id,
                     )
 
+            motiu_fora = (
+                passos_comprovacio.fora_de_dades(p.afirmacio, p.afirmacio_espanya)
+                if p.afirmacio is not None
+                else None
+            )
+            if p.afirmacio is not None and motiu_fora is not None:
+                c_fora = comprovar(p.afirmacio, None).model_copy(update={"motiu": motiu_fora})
+                text_fora = f"**{ETIQUETES_VEREDICTE['no_comprovable']}.** {motiu_fora}"
+                if p.resposta_veu:
+                    await self._fase(p, "parlant")
+                return (
+                    self._resposta(
+                        p, temps, estat="sense_dades", text=text_fora, comprovacio=c_fora
+                    ),
+                    [text_fora.replace("**", "")],
+                    None,
+                )
+
+            # Modo comprobador: la población con SQL determinista (el agente falla con los
+            # totales y mezcla ciudad y provincia).
+            if not reutilitzat and p.afirmacio is not None:
+                directe = await passos_comprovacio.resultat_directe(
+                    p.afirmacio,
+                    espanya=p.afirmacio_espanya,
+                    nivell=p.afirmacio_nivell,
+                    guarda=self.guarda,
+                    consulta=self.consulta,
+                    consulta_id=p.consulta_id,
+                )
+                if directe is not None:
+                    await self._fase(p, "consultant")
+                    resultat = directe
+                    sql_usada = directe.sql
+                    temps.sql = directe.temps_ms
+                    reutilitzat_directe = True
+
             # ---------------------------------------------------- Fases 2B + 3: Complejidad + SQL
-            if not reutilitzat:
+            if not reutilitzat and not reutilitzat_directe:
                 nivell = await self.decisio.puntuar_complexitat(
                     p.pregunta, self.cataleg.resum(), ctx.historial_sql
                 )
@@ -532,6 +650,12 @@ class RespondrePregunta:
 
                 if agent.estat != "ok" or resultat is None or resultat.files_totals == 0:
                     text_sd = agent.motiu or TEXT_SENSE_DADES
+                    if p.afirmacio is not None:
+                        # El motivo del agente puede contradecir el catálogo («només Catalunya»).
+                        text_sd = (
+                            f"**{ETIQUETES_VEREDICTE['no_comprovable']}.** "
+                            "No tinc aquesta dada a la base de dades."
+                        )
                     temps.llm = max(0, _ms(t_inici) - (temps.sql or 0))
                     if p.resposta_veu:
                         await self._fase(p, "parlant")
@@ -552,8 +676,11 @@ class RespondrePregunta:
                             text=text_sd,
                             consulta=consulta_exp,
                             fonts=self._fonts(sql_usada) if sql_usada else [],
+                            comprovacio=(
+                                comprovar(p.afirmacio, None) if p.afirmacio is not None else None
+                            ),
                         ),
-                        [text_sd],
+                        [text_sd.replace("**", "")],
                         resultat,
                     )
 
@@ -562,7 +689,7 @@ class RespondrePregunta:
         # -------------------------------------------------------- Fase 3b: Niveles (D62)
         vistes: list[tuple[str, Resultat]] = []
         dims: list[DimensioNivells] = []
-        if not reutilitzat:
+        if not reutilitzat and p.afirmacio is None:
             dims = await passos_nivells.nivells_oferibles(
                 p.pregunta,
                 resultat,
@@ -629,8 +756,12 @@ class RespondrePregunta:
             passos_nivells.fets_per_sintesi(vistes) if len(vistes) >= 2 else calcular_fets(resultat)
         )
         mostra = _seleccionar_mostra(resultat)
+        comprovacio: Comprovacio | None = None
+        if p.afirmacio is not None:
+            comprovacio = await self._comprovar(p, p.afirmacio, resultat, sql_usada)
+            fets = [*fets, *_fets_comprovacio(comprovacio)]
         sintesi = await self.llm.sintetitzar_resposta(
-            pregunta=p.pregunta,
+            pregunta=instruccio_sintesi(comprovacio) if comprovacio else p.pregunta,
             sql=None if reutilitzat else sql_usada,
             esquema_resultat=resultat.columnes,
             fets=fets,
@@ -670,11 +801,18 @@ class RespondrePregunta:
             else self._fonts(sql_final)
         )
 
+        text_final = sintesi.text_resposta
+        if comprovacio is not None:
+            # El veredicto va delante y lo pone el backend, no el LLM.
+            if comprovacio.veredicte == "no_comprovable":
+                # Sin veredicto el LLM no debe juzgar la afirmación: texto fijo con el motivo.
+                text_final = comprovacio.motiu or TEXT_SENSE_DADES
+            text_final = f"**{ETIQUETES_VEREDICTE[comprovacio.veredicte]}.** {text_final}"
         resposta = self._resposta(
             p,
             temps,
             estat="ok",
-            text=sintesi.text_resposta,
+            text=text_final,
             consulta=ConsultaExplicada(
                 sql=sql_final,
                 explicacio=sintesi.explicacio or _explicacio_plantilla(resultat),
@@ -689,8 +827,13 @@ class RespondrePregunta:
             ),
             fonts=fonts_finals,
             nivells_disponibles=dims,
+            comprovacio=comprovacio,
         )
         frases = sintesi.frases_veu
+        if comprovacio is not None and comprovacio.veredicte == "no_comprovable":
+            frases = [text_final.replace("**", "")]
+        elif comprovacio is not None:
+            frases = passos_veu.amb_veredicte(frases, comprovacio.veredicte)
         if p.audio is not None and dims and not vistes:
             # Por voz no se pregunta por los niveles: se responde y se mencionan (D62, F6 de G13).
             frases = passos_veu.afegir_frase_nivells(frases, dims)
@@ -745,7 +888,7 @@ class RespondrePregunta:
                 "consulta_id": p.consulta_id,
                 "conversa_id": p.conversa_id,
                 "estat": estat,
-                "pregunta": p.pregunta,
+                "pregunta": p.pregunta_usuari or p.pregunta,
                 "text_resposta": text,
                 "fonts": extra.pop("fonts", []),
                 "temps_ms": temps,
@@ -754,10 +897,61 @@ class RespondrePregunta:
             }
         )
 
+    async def _comprovar(
+        self, p: _Peticio, a: Afirmacio, resultat: Resultat, sql: str | None
+    ) -> Comprovacio:
+        """Veredicto de la afirmación con el resultado (y la provincia si es ambiguo)."""
+        fonts = self._fonts(sql or resultat.sql)
+        c = comprovar(a, resultat, fonts[0].id if fonts else None)
+        provincia = await passos_comprovacio.valor_provincia(
+            a,
+            resultat,
+            c.any,
+            guarda=self.guarda,
+            consulta=self.consulta,
+            consulta_id=p.consulta_id,
+        )
+        if provincia is not None and a.territoris and c.veredicte != "no_comprovable":
+            c = amb_alternativa(c, a.territoris[0], "provincia", provincia)
+        log.info("[%s] comprovació: %s", p.consulta_id, c.veredicte)
+        return c
+
     def _fonts(self, sql: str) -> list[Font]:
         """Las fuentes de las tablas que aparecen en la SQL."""
         sql_min = sql.lower()
         return [f for f in self.cataleg.fonts() if any(t.lower() in sql_min for t in f.taules)]
+
+
+def _fets_comprovacio(c: Comprovacio) -> list[Fet]:
+    """Las cifras de la comprobación como `fets`: la síntesis puede citarlas sin que la
+    verificación de cifras las rechace (A28, `docs/23` §3)."""
+    fets: list[Fet] = []
+    if c.valor_afirmat is not None:
+        fets.append(
+            Fet(
+                clau="afirmat",
+                descripcio="Xifra que afirma l'usuari",
+                valor=c.valor_afirmat,
+                unitat=c.unitat,
+            )
+        )
+    if c.valor_real is not None:
+        fets.append(Fet(clau="real", descripcio="Xifra real", valor=c.valor_real, unitat=c.unitat))
+    for v in c.valors:
+        if v.valor is not None:
+            fets.append(
+                Fet(
+                    clau=f"valor:{v.nivell or 'territori'}",
+                    descripcio=f"Valor real de {v.territori}",
+                    valor=v.valor,
+                    etiqueta=v.territori,
+                )
+            )
+    if c.diferencia_pct is not None:
+        fets.append(
+            Fet(clau="diferencia", descripcio="Diferència en %", valor=abs(c.diferencia_pct))
+        )
+    return fets
 
 
 def _explicacio_plantilla(resultat: Resultat) -> str:

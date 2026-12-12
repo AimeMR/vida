@@ -1,6 +1,6 @@
 import { FileText, Table2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -21,6 +21,8 @@ import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_INFORME } from '@/theme/textos/informe';
 
 import { Aclariment } from './Aclariment';
+import { ComprovacioBadge } from './ComprovacioBadge';
+import { referenciaDe, textSenseEtiqueta } from './comprovacio';
 
 const ALLOWED_MARKDOWN_ELEMENTS = ['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'code'];
 
@@ -32,6 +34,7 @@ export interface RespostaCardProps {
 export function RespostaCard({ resposta, highlighted = false }: RespostaCardProps) {
   const vizRef = useRef<VizExportHandle>(null);
   const [vistaTaula, setVistaTaula] = useState(false);
+  const referencia = useMemo(() => referenciaDe(resposta.comprovacio), [resposta.comprovacio]);
 
   const specActivaId = useVida((s) => s.artefactes[resposta.consulta_id]?.specActivaId);
   const nivellActiu = useVida((s) => s.artefactes[resposta.consulta_id]?.nivellActiu ?? null);
@@ -40,7 +43,8 @@ export function RespostaCard({ resposta, highlighted = false }: RespostaCardProp
   const { perNivell, activeVista, effectiveVisualitzacio, activeSpec, effectiveTaula } =
     resolveVistaActiva(resposta, nivellActiu, specActivaId);
   const esEstatEspecial = resposta.estat !== 'ok';
-  const nomesText = esRespostaNomesText(resposta);
+  // En mode comprovador la xifra única es mostra igualment: hi va la línia «Dit» (A30).
+  const nomesText = esRespostaNomesText(resposta) && !referencia;
   const teGrafic = Boolean(effectiveVisualitzacio && activeSpec);
   const nomesTaula = !teGrafic || activeSpec?.tipus === 'taula';
   const mostraTaula = Boolean(effectiveTaula) && (vistaTaula || nomesTaula);
@@ -64,6 +68,9 @@ export function RespostaCard({ resposta, highlighted = false }: RespostaCardProp
         }`}
       >
         <div className="flex flex-col gap-4">
+          {/* 0. Veredicte del mode comprovador (A29) */}
+          {resposta.comprovacio ? <ComprovacioBadge comprovacio={resposta.comprovacio} /> : null}
+
           {/* 1. Encapçalament de text en Markdown limitat (D35: sense HTML ni taules) */}
           <div className="select-text space-y-2 text-sm leading-relaxed text-[var(--text-primary)] [&_a]:underline [&_a]:decoration-[var(--orb-shadow)] [&_code]:rounded-md [&_code]:bg-[var(--bg-sidebar)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_li]:ml-5 [&_li]:list-disc [&_ol_li]:list-decimal [&_strong]:font-bold">
             <ReactMarkdown
@@ -78,7 +85,9 @@ export function RespostaCard({ resposta, highlighted = false }: RespostaCardProp
                 ),
               }}
             >
-              {resposta.text_resposta}
+              {resposta.comprovacio
+                ? textSenseEtiqueta(resposta.text_resposta, resposta.comprovacio)
+                : resposta.text_resposta}
             </ReactMarkdown>
           </div>
 
@@ -138,6 +147,7 @@ export function RespostaCard({ resposta, highlighted = false }: RespostaCardProp
                   consultaId={resposta.consulta_id}
                   spec={activeSpec}
                   height={320}
+                  referencia={referencia}
                 />
               ) : null}
 

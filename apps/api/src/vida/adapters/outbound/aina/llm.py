@@ -21,6 +21,7 @@ from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolPara
 from vida.domain.errors import ModelNoDisponible
 from vida.domain.models import (
     Aclariment,
+    Afirmacio,
     Camp,
     CridaEina,
     Fet,
@@ -418,7 +419,9 @@ def _extreure_valors_i_etiquetes(
             continue
         v = float(f.valor)
         tots.add(v)
-        if f.clau.startswith(("mitjana:", "total:", "variacio", "files")):
+        # `afirmat`: la cifra del usuario en el modo comprobador (A28) se cita junto al
+        # territorio («Sevilla, no 14.000 €») sin ser de esa fila.
+        if f.clau.startswith(("mitjana:", "total:", "variacio", "files", "afirmat", "diferencia")):
             agregats.add(v)
         if f.etiqueta:
             for part in f.etiqueta.split("·"):
@@ -809,6 +812,33 @@ class AinaLLM:
                 }
             )
         return fallback
+
+    async def extreure_afirmacio(self, frase: str) -> Afirmacio:
+        missatges = cast(
+            list[ChatCompletionMessageParam],
+            [
+                {"role": "system", "content": _carregar_prompt("extreure_afirmacio.md")},
+                {"role": "user", "content": frase},
+            ],
+        )
+        try:
+            cru = await self._cridar_alia_rapid(
+                missatges, max_tokens=300, timeout_s=TIMEOUT_AUXILIAR_S
+            )
+        except APIConnectionError as e:
+            raise ModelNoDisponible() from e
+        dades = json.loads(_netejar_bloc_json(cru))
+        if not isinstance(dades, dict):
+            raise ValueError("extreure_afirmacio: la resposta no és un objecte JSON")
+        dades.setdefault("text", frase)
+        # El modelo a veces devuelve `null` en listas o comparadores fuera del enum.
+        if not isinstance(dades.get("territoris"), list):
+            dades["territoris"] = []
+        if dades.get("comparador") not in ("igual", "aprox", "mes_de", "menys_de"):
+            dades["comparador"] = "igual"
+        if dades.get("tipus") not in ("valor", "comparacio", "ranquing", "tendencia"):
+            dades["tipus"] = "valor"
+        return Afirmacio.model_validate(dades)
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
         prompt = (

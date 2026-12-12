@@ -1,6 +1,6 @@
 # 23 · Modo comprobador: verificar un dato que afirma el usuario
 
-Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **propuesta**, sin tareas asignadas. Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
+Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **implementado (versión 1)** (D65). Todo lo hace Aimé en la rama `p17-comprovador/implementacio` (tareas A25–A31 de `docs/12`). Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
 
 ## 1. Qué hace
 
@@ -43,7 +43,7 @@ Fase 2A catdecide-1 ── intencio = "afirmacio" ──┐
             Fase 4: el LLM redacta con fets + Comprovacio; gráfico con el valor dicho marcado
 ```
 
-- **Detección.** Una intención nueva, `afirmacio`, en el triaje de Fase 2A. También se puede forzar con un botón «Comprova-ho» en el composer (campo opcional `mode: "comprovar"` en `POST /consultes`). Por voz basta con la frase: «És cert que…?», «He llegit que…».
+- **Detección.** Una regla en Python, `comprovacio.es_afirmacio()`: no es pregunta ni orden, nombra una medida, tiene verbo y trae una cifra o una comparación. Acierta 18 de 18 frases de prueba. A eso se suma la intención `afirmacio` de Fase 2A: basta con que lo diga una de las dos. `catdecide-1` solo acertó 5 de 11 en la prueba real (A27), con confianza baja y sin `decided`, así que no basta sola. También se puede forzar con el botón «Comprova-ho» (`mode: "comprovar"`). Por voz basta con la frase: «És cert que…?», «He llegit que…».
 - **Extracción.** Una llamada `A(nr)` con un prompt nuevo, `extreure_afirmacio.md`, que devuelve:
 
   ```json
@@ -51,10 +51,11 @@ Fase 2A catdecide-1 ── intencio = "afirmacio" ──┐
    "valor":2000000,"unitat":"habitants","comparador":"igual"}
   ```
 
-  `valor` sale ya normalizado por el modelo, pero Python lo vuelve a leer de la frase («2 milions», «el 20 %», «uns 17.000 euros») para no fiarse solo del modelo. Si falta el territorio o la medida, se pide con un `aclariment` de tipo `text`, como ahora.
+  `valor` sale ya normalizado por el modelo, pero Python lo vuelve a leer de la frase («2 milions», «el 20 %», «uns 17.000 euros») para no fiarse solo del modelo. Con Aina real (A27) la extracción sale bien en 9 de 9 frases, en unos 2 s. Tiene dos fallos que A28 corrige en Python: el comparador («uns» llega como `igual`) y «la de Madrid» en una frase de provincias (llega como «Comunidad de Madrid»). Si falta el territorio o la medida, se pide con un `aclariment` de tipo `text`, como ahora.
 - **Consulta.** Se reformula la afirmación como pregunta y se pasa al agente de Fase 3 tal cual. Así se aprovecha todo lo que ya funciona: catálogo, guarda SQL, niveles y Catalunya/España.
+  Excepción (A28): la **población** (municipio, provincia, Catalunya, España) y la **renta de España** (comunidad o provincia) van con SQL determinista (`passos/comprovacio.resultat_directe`), del último año. Con Aina real el agente fallaba justo en estos casos: agrupaba por año, devolvía solo `MAX(periode)` o mezclaba ciudad y provincia. Si falta algún territorio, la pregunta vuelve al agente. Si la frase no dice el nivel, España usa municipio para población y comunidad o provincia para la renta (`nivell_de`).
 - **Veredicto.** Lo decide Python, nunca el LLM (§4).
-- **Redacción.** El LLM recibe los `fets` y la `Comprovacio`. La verificación numérica de Fase 4 tiene que aceptar también el valor afirmado, porque el texto lo cita.
+- **Redacción.** El LLM recibe los `fets` y la `Comprovacio`. La verificación numérica de Fase 4 acepta el valor afirmado y la diferencia aunque se citen junto al territorio (`fets` `afirmat` y `diferencia`). La etiqueta del veredicto («**No és correcte.**») la pone el backend delante del texto. Con `no_comprovable` no se usa el texto del LLM: se da el motivo, para que no juzgue la afirmación sin datos.
 
 ## 4. Veredicto (`domain/comprovacio.py`, puro)
 
@@ -67,7 +68,7 @@ Fase 2A catdecide-1 ── intencio = "afirmacio" ──┐
 
 Además:
 
-- **Redondeos que se aceptan.** «8 milions» para 8.124.126 es `aproximat`, no `fals`. Si el usuario dice «uns», «gairebé» o «més de», se aplica el comparador (`mes_de`, `menys_de`, `aprox`) antes que la tabla.
+- **Redondeos que se aceptan.** «8 milions» para 8.124.126 es `cert` (1,5 %), y «47 milions» para 49.114.494, `aproximat` (4,3 %). Con «uns», «gairebé»… (`aprox`), `cert` llega hasta la tolerancia de `aproximat`. Con «més de» o «menys de», `cert` si se cumple y `aproximat` si falla por poco.
 - **Año.** Sin año, se usa el último disponible y se dice. Si el año pedido no existe, se usa el más cercano y se avisa («no tinc el 2026; el 2025 era…»).
 - **Fuente.** Si hay dos fuentes con cifras distintas, se usa la del ámbito y se cita: Idescat para Catalunya, INE para España. Ejemplo real: Barcelona 2025 tiene 1.713.247 habitantes según el Idescat y 1.731.649 según el INE.
 - **Ciudad o provincia.** Si el territorio es ambiguo (Barcelona ciudad o provincia), se comprueban los dos niveles. El veredicto es el del que más se acerca, y se menciona el otro: muchos errores vienen de ahí.
@@ -79,8 +80,8 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 
 | Afirmación típica | Dato real | Veredicto esperado |
 | --- | --- | --- |
-| «Barcelona té 2 milions d'habitants» | 1.713.247 (2025, Idescat); la provincia, 5.983.325 | `fals` (−14 %), con la provincia mencionada |
-| «Catalunya té 8 milions d'habitants» | 8.124.126 (2025) | `aproximat` |
+| «Barcelona té 2 milions d'habitants» | 1.713.247 (2025, Idescat); la provincia, 5.959.941 | `fals` (dice un 16,7 % más), con la provincia mencionada |
+| «Catalunya té 8 milions d'habitants» | 8.124.126 (2025) | `cert` (1,5 %) |
 | «Espanya té 47 milions d'habitants» | 49.114.494 (2025) | `aproximat` (cifra antigua, −4 %) |
 | «Madrid té el doble d'habitants que Barcelona» | 3.506.730 frente a 1.731.649 (INE 2025): 2,02 veces | `cert` |
 | «La província de Barcelona és més poblada que la de Madrid» | 5.983.325 frente a 7.137.031 | `fals` |
@@ -89,44 +90,40 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 | «València és la tercera ciutat d'Espanya» | 840.792, tercera después de Madrid y Barcelona | `cert` (`ranquing`, fase 2) |
 | «L'atur d'Espanya és del 20 %» | No hay paro de España | `no comprovable` |
 
-## 6. Contrato (solo campos opcionales, rama `contract/…`, Aimé)
+## 6. Contrato (solo campos opcionales; commit propio en `p17-comprovador/implementacio`, D65)
 
-- `POST /consultes`: `mode?: "preguntar" | "comprovar"` (por defecto `preguntar`).
-- `Resposta.comprovacio?`:
+- `POST /consultes`: `mode?: ModeConsulta` (`preguntar` | `comprovar`, por defecto `preguntar`).
+- `Resposta.comprovacio?: Comprovacio | null` (✅ A25):
 
   ```yaml
   Comprovacio:
-    afirmacio: string            # la frase tal como se entendió
+    afirmacio: string             # la frase tal como se entendió
     tipus: [valor, comparacio, ranquing, tendencia]
     veredicte: [cert, aproximat, fals, no_comprovable]
     valor_afirmat: number|null
     valor_real: number|null
-    unitat: string|null
-    diferencia_pct: number|null  # (afirmat − real) / real
-    any: integer|null            # año usado
-    motiu: string|null           # p. ej. «no tinc el 2026; s'ha fet servir el 2025»
+    unitat: string|null           # habitants, €, %, vegades
+    diferencia_pct: number|null   # (afirmat − real) / real × 100
+    diferencia_punts: number|null # solo en porcentajes
+    any: integer|null             # año usado
+    font: string|null             # id de Font
+    valors: ValorComprovat[]      # {territori, nivell?, valor}: los dos de una comparación, o ciudad y provincia
+    motiu: string|null            # p. ej. «no tinc el 2026; s'ha fet servir el 2025»
   ```
 
 - Sin estados nuevos: la respuesta sigue siendo `ok`, `aclariment` o `sense_dades`. El veredicto va solo en `comprovacio`. Un cliente viejo ve una respuesta normal.
-- Fixture nuevo: `resposta_comprovacio.json` (el caso de Barcelona).
+- Fixtures: `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble que Barcelona, `cert`).
 
 ## 7. Interfaz y voz
 
-- **Card.** Encima de la frase, una etiqueta con el veredicto (color e icono: verde ✓, ámbar ≈, rojo ✗, gris ?), y debajo «Dit: 2 milions · Real: 1.713.247 (2025) · −14 %». El texto de las etiquetas va en `theme/textos/`.
+- **Card.** Encima de la frase, una etiqueta con el veredicto (color e icono: verde ✓, ámbar ≈, rojo ✗, gris ?), y debajo «Dit: 2 milions · Real: 1.713.247 (2025) · +16,7 %». El texto de las etiquetas va en `theme/textos/`.
 - **Gráfico.** Barras o KPI con una línea de referencia en el valor afirmado (`markLine` de ECharts). En `comparacio`, dos barras con la diferencia marcada.
 - **Composer.** Interruptor o botón «Comprova-ho» que envía `mode: "comprovar"`.
 - **Voz.** Primero el veredicto y después el dato: «No ben bé: Barcelona té un milió set-cents mil habitants».
 
-## 8. Reparto propuesto
+## 8. Reparto (D65)
 
-| Parte | Quién | Ficheros |
-| --- | --- | --- |
-| Contrato, fixture, `domain/comprovacio.py`, tabla de errores típicos (§5) en el catálogo o en `docs/22` | Aimé | `openapi.yaml`, `fixtures/`, `domain/comprovacio.py`, `domain/models.py` |
-| Intención `afirmacio`, prompt `extreure_afirmacio.md`, rama de comprobación en el caso de uso, verificación numérica que acepte el valor afirmado | Gerard | `aina/`, `prompts/`, `passos/agent.py`, `respondre_pregunta.py` (lo que toque) |
-| Etiqueta de veredicto en la card y botón «Comprova-ho» | Jose | `answer/`, `composer/`, `theme/textos/` |
-| Línea de referencia en el gráfico y frase de voz con el veredicto primero | Enric | `answer/chartFactory/`, `passos/veu.py` |
-
-**Orden:** contrato y fixture → `comprovacio.py` y la UI con mocks a la vez → intención y extracción → batería de §5 con Aina real.
+Todas las tareas del modo comprobador son de **Aimé**, que para ellas puede modificar **cualquier fichero** del repo (backend, frontend, contrato, prompts y gráficos), aunque su dueño en `docs/12` §1 sea otro. Va todo en una sola rama, `p17-comprovador/implementacio`, que sale de `fase/i4-visual` y vuelve por PR. El cambio de contrato va en su propio commit, como siempre. Si cambia un fichero de otro dueño, se le avisa en el PR.
 
 ## 9. Riesgos
 
@@ -137,33 +134,31 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 
 ## 10. Plan de implementación
 
-Primera versión: tipos `valor` y `comparacio`, por texto y voz. `ranquing` y `tendencia` quedan para después (§10.5). Los IDs son una propuesta; pasan a `docs/12` cuando el equipo los acepte.
+Primera versión: tipos `valor` y `comparacio`, por texto y voz. `ranquing` y `tendencia` quedan para después (§10.5). Todas las tareas son de Aimé (D65), en la rama `p17-comprovador/implementacio`, una tarea por commit (`A26: …`).
 
 ### 10.1 Tareas
 
-| ID | Quién | Rama | Qué | Ficheros | Depende de | Hecho cuando |
-| --- | --- | --- | --- | --- | --- | --- |
-| **A25** | Aimé | `contract/comprovacio` | Contrato (§6): `NovaConsulta.mode`, `Resposta.comprovacio`, `Comprovacio`. Fixture `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble, `cert`). `make contract && make types`. Modelos pydantic `Comprovacio` y `Afirmacio` | `openapi.yaml`, `fixtures/`, `schema.d.ts`, `domain/models.py` | — | `make contract` en verde; los dos fixtures validan |
-| **A26** | Aimé | `p05-orquestacio/comprovacio` | `domain/comprovacio.py` puro: `llegir_quantitat()` («2 milions», «8,1 M», «el 20 %», «uns 17.000 €»), `veredicte()` con la tabla de §4, `pregunta_de(afirmacio)` (afirmación → pregunta para el agente) y `comprovar(afirmacio, resultat, fets)` → `Comprovacio`. Elige la fila por territorio y la columna por medida; con dos fuentes, la del ámbito | `domain/comprovacio.py` | A25 | Los 9 casos de §5 dan el veredicto esperado con resultados de DuckDB, comprobados con un script en `apps/api/scratch/` |
-| **G15** | Gerard | `p04-ia/afirmacio` | Intención `afirmacio` en el triaje de Fase 2A (`_CRITERIS_INTENCIO`); de paso, que `dades` mencione España. Prompt `extreure_afirmacio.md` y método `extreure_afirmacio(frase) → Afirmacio` en `AgentLLMPort`, con su fake que lee el fixture. La verificación de cifras de Fase 4 acepta `valor_afirmat` | `aina/decide.py`, `aina/llm.py`, `prompts/`, `ports.py`, `fakes/llm.py` | A25 | Con Aina real, las 9 frases de §5 se detectan como `afirmacio` y se extraen bien; «Barcelona té 2 milions?» sigue siendo `dades` |
-| **A27** | Aimé | `p05-orquestacio/comprovacio` | Rama de comprobación en `RespondrePregunta`: si `mode == "comprovar"` o la intención es `afirmacio` → extraer, `pregunta_de`, agente de Fase 3, `comprovar`. Si falta territorio o medida, `aclariment` de tipo `text`. Si no hay datos, `no_comprovable` con el motivo. La `Comprovacio` va a la síntesis y a la `Resposta` | `respondre_pregunta.py` | A26, G15 | Con `make fakes` sale la respuesta del fixture; con Aina real, los 9 casos de punta a punta |
-| **J16** | Jose | `p02-web/comprovacio` | Etiqueta del veredicto encima de la frase (`ComprovacioBadge.tsx`: ✓ verde, ≈ ámbar, ✗ rojo, ? gris) con «Dit · Real · diferència · any · font». Botón «Comprova-ho» en el composer que envía `mode: "comprovar"`. Textos en `theme/textos/` («És correcte», «Aproximat», «No és correcte», «No es pot comprovar») | `chat/`, `composer/`, `theme/textos/`, `api/mocks/` | A25 | Con `make mocks`, los dos fixtures se ven bien en claro y en oscuro |
-| **E15** | Enric | `p07-viz/referencia` | Línea de referencia (`markLine`) con el valor afirmado en barras y KPI cuando la respuesta trae `comprovacio`. Por voz, el veredicto delante de la primera frase («No ben bé: …») | `answer/chartFactory/barres.ts`, `KpiView.tsx` (con Jose), `passos/veu.py` | A25 | Con `make mocks`, la línea aparece con su etiqueta «Dit: 2 milions» |
-| **G16** | Gerard | `p15-demo/proves-comprovacio` | Batería de §5 con Aina real, dos pasadas, por texto y voz; resultados en una sección nueva de `docs/19` | `docs/19` | A27, J16, E15 | 9/9 veredictos correctos las dos veces y menos de 30 s |
+| ID | Qué | Ficheros | Depende de | Hecho cuando |
+| --- | --- | --- | --- | --- |
+| **A25** | Contrato (§6): `NovaConsulta.mode`, `Resposta.comprovacio`, `Comprovacio`. Fixtures `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble, `cert`). `make contract && make types`. Modelos pydantic `Comprovacio` y `Afirmacio`. Commit propio | `openapi.yaml`, `fixtures/`, `schema.d.ts`, `domain/models.py` | — | `make contract` en verde; los dos fixtures validan |
+| **A26** | `domain/comprovacio.py` puro: `llegir_quantitat()` («2 milions», «8,1 M», «el 20 %», «uns 17.000 €»), `veredicte()` con la tabla de §4, `pregunta_de(afirmacio)` y `comprovar(afirmacio, resultat, fets)` → `Comprovacio` | `domain/comprovacio.py` | A25 | Los 9 casos de §5 dan el veredicto esperado con resultados de DuckDB (script en `apps/api/scratch/`) |
+| **A27** | Intención `afirmacio` en el triaje de Fase 2A (y que `dades` mencione España). Prompt `extreure_afirmacio.md` y `extreure_afirmacio(frase) → Afirmacio` en `AgentLLMPort`, con su fake. La verificación de cifras de Fase 4 acepta `valor_afirmat` | `aina/decide.py`, `aina/llm.py`, `prompts/`, `ports.py`, `fakes/llm.py` | A25 | Las 9 frases de §5 se detectan y se extraen bien con Aina real; «Barcelona té 2 milions?» sigue siendo `dades` |
+| **A28** | Rama de comprobación en `RespondrePregunta`: `mode == "comprovar"` o intención `afirmacio` → extraer, `pregunta_de`, agente de Fase 3, `comprovar`. Si falta territorio o medida, `aclariment` de tipo `text`. Sin datos, `no_comprovable`. La `Comprovacio` va a la síntesis y a la `Resposta` | `respondre_pregunta.py` | A26, A27 | Con `make fakes` sale el fixture; con Aina real, los 9 casos de punta a punta ✅ (9/9, A28) |
+| **A29** | Etiqueta del veredicto encima de la frase (`ComprovacioBadge.tsx`: ✓ verde, ≈ ámbar, ✗ rojo, ? gris, con «Dit · Real · diferència · any · font»). Botón «Comprova-ho» en el composer con `mode: "comprovar"`. Textos en `theme/textos/` | `chat/`, `composer/`, `theme/textos/`, `api/mocks/`, `state/` si hace falta | A25 | Con `make mocks`, los dos fixtures se ven bien en claro y en oscuro |
+| **A30** | Línea de referencia (`markLine`) con el valor afirmado en barras y KPI. Por voz, el veredicto delante de la primera frase («No ben bé: …») | `answer/chartFactory/barres.ts`, `answer/KpiView.tsx`, `passos/veu.py` | A25 | Con `make mocks`, la línea aparece con la etiqueta «Dit: 2 milions» |
+| **A31** | Batería de §5 con Aina real, dos pasadas, por texto y voz; resultados en §11 de este documento | `docs/23` | A28–A30 | 9/9 veredictos correctos las dos veces y menos de 30 s |
 
-### 10.2 Orden y paralelismo
+### 10.2 Orden
 
 ```
-A25 contrato ─┬─► A26 comprovacio.py ─┐
-              ├─► G15 intención + extracción ─┼─► A27 caso de uso ─► G16 batería real
-              ├─► J16 etiqueta + botón (mocks) ┘
-              └─► E15 línea de referencia + voz (mocks)
+A25 contrato ─► A26 comprovacio.py ─► A27 intención + extracción ─► A28 caso de uso
+            └─► A29 etiqueta + botón (mocks) ─► A30 línea + voz ──────────────┴─► A31 batería real
 ```
 
-1. **A25** primero: el contrato desbloquea a todos.
-2. **A26, G15, J16 y E15** en paralelo: el frontend trabaja con los fixtures y el backend con fakes.
-3. **A27** cuando A26 y G15 estén en la fase.
-4. **G16** al final, con todo junto.
+1. **A25** primero: el contrato desbloquea el resto.
+2. **A26 → A27 → A28**: el backend, probando con fakes y después con Aina real.
+3. **A29 y A30**: el frontend con mocks; se pueden intercalar mientras Aina responde.
+4. **A31** al final, con todo junto. Después, PR a `fase/i4-visual`.
 
 ### 10.3 Detalles que conviene fijar antes de empezar
 
@@ -179,16 +174,48 @@ A25 contrato ─┬─► A26 comprovacio.py ─┐
 | --- | --- |
 | A25 | 1 |
 | A26 | 3 |
-| G15 | 3 |
-| A27 | 2 |
-| J16 | 2–3 |
-| E15 | 1–2 |
-| G16 | 2 |
+| A27 | 3 |
+| A28 | 2 |
+| A29 | 2–3 |
+| A30 | 1–2 |
+| A31 | 2 |
 
-Con el paralelismo de §10.2, unas **7–8 horas de calendario**.
+Una sola persona: unas **14–16 horas**. A29 y A30 se pueden hacer mientras se espera a Aina en A27, A28 y A31.
 
 ### 10.5 Después (fuera de la versión 1)
 
 - `ranquing` (posición en el ranking) y `tendencia` (signo de la evolución).
 - Comprobar una afirmación dentro de un texto pegado (varias cifras a la vez).
 - Explicar por qué el dato habitual está mal («la cifra de 2 milions és de l'àrea metropolitana»), con una tabla curada de §5 en el catálogo.
+
+## 11. Resultados con Aina real (A31)
+
+Batería de §5 contra la API local con Aina real, 12 dic 2026. Dos pasadas, cada una por texto (sin `mode`: la afirmación se detecta sola) y por voz (`mode: "comprovar"` + `resposta_veu: true`; el texto entra escrito, así que no prueba el STT).
+
+| # | Frase | Esperado | Real | Texto 1 / 2 (s) | Voz 1 / 2 (s) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Barcelona té 2 milions d'habitants | fals | 1.713.247 (2025), +16,7 % | 13,3 / 12,9 | 15,4 / 13,3 |
+| 1 | Catalunya té 8 milions d'habitants | cert | 8.124.126 (2025), −1,5 % | 15,3 / 12,2 | 13,5 / 13,3 |
+| 2 | Espanya té 47 milions d'habitants | aproximat | 49.571.175 (INE 2026), −5,2 % | 13,2 / 14,1 | 13,6 / 13,8 |
+| 3 | Madrid té el doble d'habitants que Barcelona | cert | 2,02 vegades (INE 2026) | 13,1 / 13,5 | 13,6 / 18,1 |
+| 4 | La província de Barcelona és més poblada que la de Madrid | fals | 6.029.711 < 7.168.732 | 24,4 / 25,0 | 22,1 / 25,3 |
+| 5 | És cert que a Catalunya es cobra més que a Madrid? | fals | 17.282 € < 19.277 € (2024) | 15,3 / 12,9 | 17,8 / 15,4 |
+| 6 | He llegit que la renda neta per persona a Sevilla és d'uns 14.000 euros | cert | 13.827 € (2024) | 13,1 / 13,7 | 14,1 / 13,3 |
+| 7 | L'atur d'Espanya és del 20 % | no_comprovable | sin datos de paro de España | 15,5 / 4,6 | 30,3 / 5,3 |
+| 8 | Girona té uns 100.000 habitants | cert | 108.352 (2025), −7,7 % | 12,5 / 13,9 | 14,1 / 14,6 |
+
+**9/9 en las cuatro tandas.** En la segunda pasada el máximo es 25,3 s y la media unos 14 s. Las primeras frases de voz empiezan por el veredicto («No ben bé: …», «Sí, és correcte: …», «Més o menys: …»).
+
+Qué se cambió por el camino (A28 y A31):
+
+- La población (municipio, provincia, Catalunya y España) y la renta de España (comunidad o provincia) van con SQL determinista. Con el agente, 6 de 9: agrupaba por año, devolvía solo `MAX(periode)` o tomaba Madrid como provincia.
+- Si la afirmación es de España y no es de población ni de renta, el resultado es `no_comprovable` sin llamar al agente. La frase 7 bajó de 30 s a 5 s.
+- Con `no_comprovable`, el texto es el motivo fijo y el LLM no lo redacta. Antes la síntesis llegó a juzgar la afirmación sin tener datos.
+- La instrucción de síntesis da el sentido de la diferencia («un 16,7 % superior a la real») y, con `cert` o `aproximat`, prohíbe contradecir el veredicto.
+
+Revisión con `make mocks` (Chrome headless, claro y oscuro): la etiqueta, la línea «Dit · Real · diferència · any · font», el motivo y el botón «Comprova-ho» activo se ven bien con los dos fixtures. Las respuestas de una sola cifra se pintaban solo como texto y el KPI con «Dit: 2 milions» no salía. Ahora, en modo comprobador, el KPI se muestra.
+
+Pendiente:
+- La línea de barras (`markLine`) solo sale en `valor` con barras, y ningún fixture tiene esa combinación, así que no se ha visto.
+- El botón «Comprova-ho» se desactiva al pasar de la pantalla de inicio al chat, porque el composer se vuelve a montar.
+- Una prueba de voz con micrófono (STT).

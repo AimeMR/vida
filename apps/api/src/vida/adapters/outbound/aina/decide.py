@@ -35,7 +35,7 @@ TIMEOUT_FASE_2B_S = 6.0
 TIMEOUT_COMANDA_S = 10.0
 
 _INTENCIONS_VALIDES: frozenset[str] = frozenset(
-    {"dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu"}
+    {"dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu", "afirmacio"}
 )
 _ACCIONS_VALIDES: frozenset[str] = frozenset(
     {"seguent", "anterior", "ressaltar", "canviar_grafic", "repetir", "desconeguda"}
@@ -50,9 +50,16 @@ _CRITERIS_INTENCIO: dict[str, str] = {
     "dades": (
         "Consulta concreta de xifres, rànquings, mapes, comparatives o evolucions sobre els temes "
         "i territoris de dades_disponibles (població, piràmide d'edats, taxa d'atur, renda o "
-        "divisió territorial de municipis, comarques i províncies de Catalunya, encara que no "
-        "indiqui l'any), o bé una repregunta que continua, filtra o demana explicar "
-        "la resposta_anterior."
+        "divisió territorial de municipis, comarques i províncies de Catalunya, o població i "
+        "renda d'Espanya, encara que no indiqui l'any), o bé una repregunta que continua, "
+        "filtra o demana explicar la resposta_anterior. També una pregunta amb una xifra "
+        "('Barcelona té 2 milions?')."
+    ),
+    "afirmacio": (
+        "Una afirmació (no una pregunta) amb una dada concreta sobre població, renda o atur que "
+        "es pot comprovar: 'Barcelona té 2 milions d'habitants', 'Madrid té el doble "
+        "d'habitants que Barcelona', 'he llegit que l'atur a Girona és del 8 %', 'és cert que a "
+        "Catalunya es cobra més que a Madrid?'."
     ),
     "cobertura": (
         "Pregunta general sobre quines dades, taules, datasets, fonts, temes o anys té "

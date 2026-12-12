@@ -7,7 +7,7 @@ descripcio: >-
 cobertura:
   ambit: "Espanya sencera: tots els 8.132 municipis, 52 províncies i 19 comunitats i ciutats autònomes"
   periode: "1996–2026 (sense 1997, que l'INE no publica)"
-  restriccions: "Sense edat ni comarques. Per a Catalunya per comarques o municipis, poblacio_municipis (mateixes xifres)."
+  restriccions: "Sense edat ni comarques. Per a Catalunya per comarques o municipis, poblacio_municipis (xifres properes, no idèntiques)."
 font:
   id: ine_padro
   nom: "INE · Xifres oficials del padró per municipi"

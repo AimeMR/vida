@@ -1,0 +1,135 @@
+{
+  "consulta_id": "cq_0101",
+  "conversa_id": "cv_05",
+  "estat": "ok",
+  "pregunta": "Barcelona té 2 milions d'habitants",
+  "text_resposta": "**No és correcte.** Barcelona tenia **1.713.247** habitants el 2025, segons el padró. Els 2 milions s'hi acosten més si es compta tota la província (5.959.941).",
+  "audio_url": null,
+  "consulta": {
+    "sql": "SELECT municipi, poblacio\nFROM poblacio_municipis\nWHERE municipi = 'Barcelona' AND periode = 2025",
+    "explicacio": "He buscat la població de Barcelona al padró del 2025 i l'he comparada amb la xifra que has dit.",
+    "origen_explicacio": "plantilla"
+  },
+  "visualitzacio": {
+    "principal": {
+      "id": "c1",
+      "tipus": "kpi",
+      "titol": "Població de Barcelona",
+      "subtitol": "Padró municipal · 2025",
+      "puntuacio": 0.95,
+      "motiu": "Un sol valor per comprovar l'afirmació",
+      "codificacio": {
+        "x": null,
+        "y": [
+          {
+            "camp": "poblacio",
+            "etiqueta": "Població",
+            "tipus": "enter",
+            "unitat": "habitants"
+          }
+        ],
+        "serie": null,
+        "mida": null,
+        "jerarquia": []
+      },
+      "opcions": {
+        "orientacio": "vertical",
+        "apilat": false,
+        "ordre": null,
+        "mode_mapa": null
+      },
+      "dades": {
+        "columnes": [
+          {
+            "camp": "municipi",
+            "etiqueta": "Municipi",
+            "tipus": "text",
+            "unitat": null
+          },
+          {
+            "camp": "poblacio",
+            "etiqueta": "Població",
+            "tipus": "enter",
+            "unitat": "habitants"
+          }
+        ],
+        "files": [
+          {
+            "municipi": "Barcelona",
+            "poblacio": 1713247
+          }
+        ]
+      }
+    },
+    "alternatives": []
+  },
+  "taula": {
+    "columnes": [
+      {
+        "camp": "municipi",
+        "etiqueta": "Municipi",
+        "tipus": "text",
+        "unitat": null
+      },
+      {
+        "camp": "poblacio",
+        "etiqueta": "Població",
+        "tipus": "enter",
+        "unitat": "habitants"
+      }
+    ],
+    "files": [
+      {
+        "municipi": "Barcelona",
+        "poblacio": 1713247
+      }
+    ],
+    "files_totals": 1,
+    "truncada": false
+  },
+  "fonts": [
+    {
+      "id": "padro_municipal",
+      "nom": "Dades Obertes de Catalunya · Padró municipal d'habitants per municipi, any i sexe",
+      "url": "https://analisi.transparenciacatalunya.cat/d/t8qj-f8j4",
+      "data_actualitzacio": "2025-01-01",
+      "taules": [
+        "poblacio_municipis"
+      ]
+    }
+  ],
+  "aclariment": null,
+  "guio": null,
+  "informe_id": null,
+  "temps_ms": {
+    "llm": 9800,
+    "sql": 40,
+    "grafic": 2
+  },
+  "creada": "2026-12-12T10:00:00Z",
+  "comprovacio": {
+    "afirmacio": "Barcelona té 2 milions d'habitants",
+    "tipus": "valor",
+    "veredicte": "fals",
+    "valor_afirmat": 2000000,
+    "valor_real": 1713247,
+    "unitat": "habitants",
+    "diferencia_pct": 16.7,
+    "diferencia_punts": null,
+    "any": 2025,
+    "font": "padro_municipal",
+    "valors": [
+      {
+        "territori": "Barcelona",
+        "nivell": "municipi",
+        "valor": 1713247
+      },
+      {
+        "territori": "Barcelona",
+        "nivell": "provincia",
+        "valor": 5959941
+      }
+    ],
+    "motiu": "Barcelona pot ser la ciutat o la província; s'ha comprovat la ciutat."
+  }
+}

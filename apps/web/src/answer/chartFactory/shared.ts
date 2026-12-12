@@ -12,6 +12,7 @@ import {
   DataZoomComponent,
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   TitleComponent,
   TooltipComponent,
   VisualMapComponent,
@@ -34,6 +35,7 @@ echarts.use([
   GridComponent,
   TooltipComponent,
   LegendComponent,
+  MarkLineComponent,
   TitleComponent,
   DataZoomComponent,
   VisualMapComponent,
@@ -47,6 +49,12 @@ export type EChartsOption = echarts.EChartsCoreOption;
 export interface ChartFactoryContext {
   palette: PaletteTokens;
   fontScale: number;
+}
+
+/** Línea de referencia del modo comprobador (A30): el valor que afirma el usuario. */
+export interface ReferenciaGrafic {
+  valor: number;
+  etiqueta: string;
 }
 
 export type ChartBuilder = (spec: ChartSpec, ctx: ChartFactoryContext) => EChartsOption;
