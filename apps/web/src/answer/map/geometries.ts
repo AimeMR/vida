@@ -9,7 +9,8 @@ import type { CapaGeo, Geo } from '@/api/types';
 //   cartogràfica), Ceuta i Melilla.
 // Totes les capes es carreguen sota demanda i queden en memòria per sessió.
 
-export type Nivell = 'comarca' | 'municipi';
+// `provincia` i `ccaa` (A19): mapes d'Espanya amb `geo.ambit = 'espanya'`.
+export type Nivell = 'comarca' | 'municipi' | 'provincia' | 'ccaa';
 export type AmbitMapa = 'catalunya' | 'espanya';
 export type AgregatEspanya = 'ccaa' | 'provincies' | 'comarques';
 export type CapaGeografica =
@@ -208,6 +209,10 @@ export function resoldreCapaGeografica(
   nivell: Nivell,
   agregatEspanya: AgregatEspanya = 'provincies',
 ): CapaGeografica {
+  // Nivells que només existeixen a la capa d'Espanya (A19). Amb àmbit Catalunya també: les 4
+  // províncies catalanes hi tenen valor i la resta queda sense dada.
+  if (nivell === 'provincia') return 'espanya_provincies';
+  if (nivell === 'ccaa') return 'espanya_ccaa';
   if (ambit === 'catalunya') {
     return nivell === 'municipi' ? 'catalunya_municipis' : 'catalunya_comarques';
   }
@@ -231,6 +236,19 @@ export function resoldreCapaGeografica(
 export function detectarTerritori(geo: Geo | null | undefined): DeteccioTerritori {
   if (!geo) {
     return { ambit: 'catalunya', agregatEspanya: 'provincies', esComarcaCatalanaExplicita: false };
+  }
+
+  // A19: si el backend diu l'àmbit (`geo.ambit`), mana; la detecció per codis queda per als
+  // mapes que no el porten. (`in`: el camp és opcional i nou al contracte.)
+  const ambitGeo = 'ambit' in geo ? geo.ambit : undefined;
+  if (ambitGeo === 'espanya' || ambitGeo === 'catalunya') {
+    const nivellGeo: string = geo.nivell;
+    return {
+      ambit: ambitGeo,
+      agregatEspanya:
+        nivellGeo === 'ccaa' ? 'ccaa' : nivellGeo === 'comarca' ? 'comarques' : 'provincies',
+      esComarcaCatalanaExplicita: ambitGeo === 'catalunya' && nivellGeo === 'comarca',
+    };
   }
 
   const camp = normalitzarText(geo.camp_codi ?? '');
@@ -375,10 +393,7 @@ export function crearIndexValors(
     } else if (capaGeografica === 'catalunya_comarques') {
       if (/^\d{1,2}$/.test(neta)) {
         registrarClau(clauOriginal, neta.padStart(2, '0'));
-      } else if (
-        /^\d{4}$/.test(neta) &&
-        PREFIXOS_PROVINCIA_CATALUNYA.has(neta.slice(0, 2))
-      ) {
+      } else if (/^\d{4}$/.test(neta) && PREFIXOS_PROVINCIA_CATALUNYA.has(neta.slice(0, 2))) {
         // Equivalent català (01..43) d'una comarca catalana dins el codi estatal de 4 dígits
         const com2 = neta.slice(2);
         const num = Number.parseInt(com2, 10);
