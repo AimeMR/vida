@@ -1,7 +1,16 @@
 import type { ChartSpec } from '@/api/types';
 import { formatValor } from '@/theme/format';
 
-export function KpiView({ spec }: { spec: ChartSpec }) {
+import type { ReferenciaGrafic } from './chartFactory/shared';
+
+export function KpiView({
+  spec,
+  referencia = null,
+}: {
+  spec: ChartSpec;
+  /** Modo comprobador (A30): el valor que afirma el usuario, debajo de la cifra real. */
+  referencia?: ReferenciaGrafic | null;
+}) {
   const firstRow = spec.dades.files[0] ?? {};
   const measures =
     spec.codificacio.y && spec.codificacio.y.length > 0
@@ -30,6 +39,11 @@ export function KpiView({ spec }: { spec: ChartSpec }) {
             <div className="tabular-nums mt-2 text-2xl font-bold text-[var(--text-primary)]">
               {formatValor(value, camp)}
             </div>
+            {referencia && idx === 0 ? (
+              <div className="mt-2 w-fit border-t-2 border-dashed border-[var(--text-primary)] pt-1 text-xs font-bold text-[var(--text-secondary)]">
+                {referencia.etiqueta}
+              </div>
+            ) : null}
           </div>
         );
       })}

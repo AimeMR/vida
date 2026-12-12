@@ -2,8 +2,6 @@ import { Compass, Layers, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CapaGeo, ChartSpec, Geo, ModeMapa } from '@/api/types';
-import { Badge } from '@/components/ui/badge';
-import { Tabs } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useVida } from '@/state/store';
 import { formatValor, readPaletteTokens } from '@/theme/format';
@@ -11,11 +9,10 @@ import { TEXTOS_MAPA } from '@/theme/textos/mapa';
 
 import {
   crearEscala,
+  FONS_MAPA,
   PALETA_MAPA_NORMAL,
-  RAMPA_MAPA_CALOR,
   RAMPA_RELLEU_3D,
   rangsLlegenda,
-  TERRA_CALOR,
   TERRA_SENSE_DADA,
 } from './escala';
 import {
@@ -60,11 +57,14 @@ const ENQUADRAMENTS_ORDRE: readonly EnquadramentEspanya[] = [
   'ceuta_melilla',
 ];
 
-const NIVELLS_ORDRE: readonly Nivell[] = ['comarca', 'municipi'];
+const NIVELLS_ORDRE: readonly Nivell[] = ['ccaa', 'provincia', 'comarca', 'municipi'];
 
 type GeoNivell = NonNullable<Geo['alternatiu']>;
 
-const GRADIENT_CALOR_CSS = `linear-gradient(to right, ${RAMPA_MAPA_CALOR.join(', ')})`;
+// Panell de vidre fosc per a tot el que sura sobre el mapa.
+const VIDRE =
+  'rounded-xl border border-white/10 bg-[#0b0f17]/60 text-[#f5f1e8] shadow-[0_6px_20px_rgba(0,0,0,0.35)] backdrop-blur-md';
+
 const GRADIENT_RELLEU_CSS = `linear-gradient(to right, ${RAMPA_RELLEU_3D.join(', ')})`;
 
 function valorsNumerics(capa: CapaGeo): number[] {
@@ -229,7 +229,7 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   }, [ambitActiu, capaGeografica, emetreCamera, geometria.capaCarregada, geometria.territoris]);
 
   const activeMode: ModeMapa =
-    modeMapa === 'comparativa' && !teComparativa ? 'coropleta' : modeMapa;
+    (modeMapa === 'comparativa' && !teComparativa) || modeMapa === 'calor' ? 'coropleta' : modeMapa; // sense calor (E14)
   const comparativa = activeMode === 'comparativa';
   const capesVisibles = comparativa ? capes.slice(0, 2) : capes.slice(0, 1);
 
@@ -258,7 +258,6 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const modeOptions: Array<{ value: ModeMapa; label: string }> = [
     { value: 'coropleta', label: TEXTOS_MAPA.modes.coropleta },
     { value: 'extrusio', label: TEXTOS_MAPA.modes.extrusio },
-    { value: 'calor', label: TEXTOS_MAPA.modes.calor },
     ...(teComparativa
       ? [{ value: 'comparativa' as const, label: TEXTOS_MAPA.modes.comparativa }]
       : []),
@@ -284,7 +283,7 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
 
   const primeraCapa = capesVisibles[0];
   const campLlegenda = primeraCapa ? campDe(primeraCapa) : null;
-  const alcadaMapa = height ? Math.max(comparativa ? 280 : 320, height) : comparativa ? 320 : 390;
+  const alcadaMapa = height ? Math.max(comparativa ? 360 : 460, height) : comparativa ? 420 : 540;
   const valorMitja =
     escala && escala.talls.length > 0
       ? escala.talls[Math.floor(escala.talls.length / 2)]
@@ -294,114 +293,43 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const mostrarNivells = nivellsDisponibles.length > 1;
   const mostrarEnquadraments = ambitActiu === 'espanya';
 
+  const llegendaGradient = false; // relleu topogràfic: altiplans per classes, com el Normal
+  const titolMapa = primeraCapa
+    ? `${primeraCapa.etiqueta}${primeraCapa.unitat ? ` (${primeraCapa.unitat})` : ''}`
+    : '';
+
+  // Escena «nit» (E14): el mapa ocupa tota la targeta i els controls i la llegenda hi suren
+  // a sobre, en panells de vidre fosc.
   return (
-    <div className="flex flex-col gap-3 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <MapPin className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-          <span className="text-xs font-semibold text-[var(--text-secondary)]">
-            {TEXTOS_MAPA.capes[capaGeografica]}
-          </span>
-          <Badge variant="amber">{TEXTOS_MAPA.modes[activeMode]}</Badge>
-        </div>
-
-        <Tabs
-          value={activeMode}
-          onChange={(mode) => setModeMapa(consultaId, mode)}
-          options={modeOptions}
-        />
-      </div>
-
-      {/* Nivell territorial (només els que porten dades) i accessos ràpids d'Espanya */}
-      {mostrarNivells || mostrarEnquadraments ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {mostrarNivells ? (
-            <div
-              role="group"
-              aria-label={TEXTOS_MAPA.controls.nivellAria}
-              className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-0.5"
-            >
-              <Layers className="ml-2 mr-1 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-              {nivellsDisponibles.map((opcioNivell) => {
-                const actiu = opcioNivell === nivell;
-                return (
-                  <button
-                    key={opcioNivell}
-                    type="button"
-                    onClick={() => seleccionarNivell(opcioNivell)}
-                    className={cn(
-                      'rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                      actiu
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                    )}
-                  >
-                    {TEXTOS_MAPA.nivellsCurts[capaDeNivell(opcioNivell)]}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <span />
-          )}
-
-          {mostrarEnquadraments ? (
-            <div
-              role="group"
-              aria-label={TEXTOS_MAPA.controls.enquadramentAria}
-              className="flex flex-wrap items-center gap-1"
-            >
-              <Compass className="mr-0.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-              {ENQUADRAMENTS_ORDRE.map((preset) => {
-                const actiu = preset === enquadrament;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => seleccionarEnquadrament(preset)}
-                    className={cn(
-                      'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                      actiu
-                        ? 'border-[var(--sky-series)]/40 bg-[var(--sky-bg)] text-[var(--sky-text)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
-                    )}
-                  >
-                    {TEXTOS_MAPA.enquadraments[preset]}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
+    <div className="flex flex-col gap-2">
       {evitarEncreuamentComarca ? (
         <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
           {TEXTOS_MAPA.senseDadesAmbit}
         </p>
       ) : null}
 
-      {!geometria.territoris && geometria.carregant ? (
-        <div
-          style={{ height: alcadaMapa }}
-          className="flex items-center justify-center rounded-xl border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]"
-        >
-          {TEXTOS_MAPA.carregant}
-        </div>
-      ) : null}
-
-      {geometria.territoris && !geometria.error && escala ? (
-        <div className="relative">
+      <div
+        className="relative overflow-hidden rounded-[20px] border border-white/10 shadow-[0_18px_48px_rgba(0,0,0,0.35)]"
+        style={{ backgroundColor: FONS_MAPA, minHeight: alcadaMapa }}
+      >
+        {!geometria.territoris && geometria.carregant ? (
           <div
-            className={`grid gap-3 ${comparativa ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}
+            style={{ height: alcadaMapa }}
+            className="flex items-center justify-center text-xs text-white/60"
+          >
+            {TEXTOS_MAPA.carregant}
+          </div>
+        ) : null}
+
+        {geometria.territoris && !geometria.error && escala ? (
+          <div
+            className={cn(
+              'grid',
+              comparativa ? 'grid-cols-1 gap-px md:grid-cols-2' : 'grid-cols-1',
+            )}
           >
             {capesVisibles.map((capa) => (
-              <div key={capa.camp_valor} className="flex flex-col gap-1.5">
-                {comparativa ? (
-                  <span className="text-xs font-bold text-[var(--text-primary)]">
-                    {capa.etiqueta}
-                  </span>
-                ) : null}
+              <div key={capa.camp_valor} className="relative">
                 <MapaCapa
                   territoris={geometria.territoris!}
                   capaGeografica={capaEfectiva}
@@ -418,80 +346,212 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
                   cameraCommand={cameraCommand}
                   onReenquadra={enReenquadrar}
                 />
+                {comparativa ? (
+                  <span
+                    className={cn(
+                      VIDRE,
+                      'pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 text-xs font-bold',
+                    )}
+                  >
+                    {capa.etiqueta}
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>
+        ) : null}
 
-          {geometria.carregant ? (
-            <div className="pointer-events-none absolute top-3 left-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3 py-1 text-[11px] font-semibold text-[var(--text-secondary)] shadow-xs">
-              {TEXTOS_MAPA.carregant}
+        {geometria.error ? (
+          <div className="flex flex-col gap-1 p-4 text-white/80">
+            <p className="text-[11px] text-white/60">{TEXTOS_MAPA.errorGeometria}</p>
+            {primeraCapa
+              ? Object.entries(primeraCapa.valors).map(([codi, valor]) => (
+                  <div key={codi} className="flex justify-between text-xs">
+                    <span>{etiquetes[codi] ?? codi}</span>
+                    <span className="tabular-nums">{formatValor(valor, campLlegenda)}</span>
+                  </div>
+                ))
+              : null}
+          </div>
+        ) : null}
+
+        {/* Títol (dalt a l'esquerra) */}
+        {!comparativa && titolMapa ? (
+          <div
+            className={cn(
+              VIDRE,
+              'pointer-events-none absolute top-3 left-3 max-w-[45%] px-3.5 py-2',
+            )}
+          >
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55">
+              <MapPin className="h-3 w-3" />
+              {TEXTOS_MAPA.capes[capaGeografica]}
+            </div>
+            <div className="mt-0.5 text-sm font-bold leading-tight">{titolMapa}</div>
+          </div>
+        ) : null}
+
+        {/* Controls (dalt a la dreta): mode, nivell i enquadraments d'Espanya */}
+        <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+          <div role="tablist" className={cn(VIDRE, 'inline-flex gap-0.5 p-1')}>
+            {modeOptions.map((opcio) => {
+              const actiu = opcio.value === activeMode;
+              return (
+                <button
+                  key={opcio.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={actiu}
+                  onClick={() => setModeMapa(consultaId, opcio.value)}
+                  className={cn(
+                    'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                    actiu
+                      ? 'bg-[#fbd970] text-[#1a1306] shadow-[0_0_14px_rgba(251,217,112,0.35)]'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white',
+                  )}
+                >
+                  {opcio.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {mostrarNivells ? (
+            <div
+              role="group"
+              aria-label={TEXTOS_MAPA.controls.nivellAria}
+              className={cn(VIDRE, 'inline-flex items-center gap-0.5 p-1')}
+            >
+              <Layers className="mx-1.5 h-3.5 w-3.5 text-white/55" />
+              {nivellsDisponibles.map((opcioNivell) => {
+                const actiu = opcioNivell === nivell;
+                return (
+                  <button
+                    key={opcioNivell}
+                    type="button"
+                    onClick={() => seleccionarNivell(opcioNivell)}
+                    className={cn(
+                      'cursor-pointer rounded-lg px-2.5 py-0.5 text-[11px] font-semibold transition-colors',
+                      actiu ? 'bg-white/15 text-white' : 'text-white/65 hover:text-white',
+                    )}
+                  >
+                    {TEXTOS_MAPA.nivellsCurts[capaDeNivell(opcioNivell)]}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {mostrarEnquadraments ? (
+            <div
+              role="group"
+              aria-label={TEXTOS_MAPA.controls.enquadramentAria}
+              className={cn(VIDRE, 'inline-flex flex-wrap items-center gap-0.5 p-1')}
+            >
+              <Compass className="mx-1.5 h-3.5 w-3.5 text-white/55" />
+              {ENQUADRAMENTS_ORDRE.map((preset) => {
+                const actiu = preset === enquadrament;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => seleccionarEnquadrament(preset)}
+                    className={cn(
+                      'cursor-pointer rounded-lg px-2.5 py-0.5 text-[11px] font-semibold transition-colors',
+                      actiu ? 'bg-white/15 text-white' : 'text-white/65 hover:text-white',
+                    )}
+                  >
+                    {TEXTOS_MAPA.enquadraments[preset]}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>
-      ) : null}
 
-      {geometria.error ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] text-[var(--text-secondary)]">{TEXTOS_MAPA.errorGeometria}</p>
-          {primeraCapa
-            ? Object.entries(primeraCapa.valors).map(([codi, valor]) => (
-                <div key={codi} className="flex justify-between text-xs">
-                  <span>{etiquetes[codi] ?? codi}</span>
-                  <span className="tabular-nums">{formatValor(valor, campLlegenda)}</span>
-                </div>
-              ))
-            : null}
-        </div>
-      ) : null}
-
-      {geometria.territoris && !geometria.error && escala ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[var(--text-secondary)]">
-          {activeMode === 'calor' || activeMode === 'extrusio' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[var(--text-primary)]">
-                {activeMode === 'calor' ? TEXTOS_MAPA.llegendaCalor : TEXTOS_MAPA.llegendaRelleu}:
-              </span>
-              <span className="tabular-nums">{formatValor(escala.min, campLlegenda)}</span>
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-40 rounded-full border border-[var(--border-subtle)]"
-                style={{
-                  background: activeMode === 'calor' ? GRADIENT_CALOR_CSS : GRADIENT_RELLEU_CSS,
-                }}
-              />
-              {valorMitja !== null && escala.max > escala.min ? (
-                <span className="sr-only">{formatValor(valorMitja, campLlegenda)}</span>
-              ) : null}
-              <span className="tabular-nums">{formatValor(escala.max, campLlegenda)}</span>
-            </div>
-          ) : (
-            rangsLlegenda(escala).map((r) => (
-              <span key={r.color} className="flex items-center gap-1">
+        {/* Llegenda (baix a l'esquerra) */}
+        {geometria.territoris && !geometria.error && escala && !comparativa ? (
+          <div
+            className={cn(
+              VIDRE,
+              'absolute bottom-3 left-3 flex flex-col gap-1.5 px-3.5 py-2.5 text-[11px]',
+            )}
+          >
+            {llegendaGradient ? (
+              <>
+                <span className="font-semibold text-white/85">{TEXTOS_MAPA.llegendaRelleu}</span>
                 <span
-                  className="inline-block h-2.5 w-4 rounded-sm border border-[var(--border-subtle)]"
+                  aria-hidden="true"
+                  className="block h-2 w-48 rounded-full"
+                  style={{
+                    background: GRADIENT_RELLEU_CSS,
+                  }}
+                />
+                <span className="flex w-48 justify-between tabular-nums text-white/70">
+                  <span>{formatValor(escala.min, campLlegenda)}</span>
+                  {valorMitja !== null && escala.max > escala.min ? (
+                    <span className="sr-only">{formatValor(valorMitja, campLlegenda)}</span>
+                  ) : null}
+                  <span>{formatValor(escala.max, campLlegenda)}</span>
+                </span>
+              </>
+            ) : (
+              rangsLlegenda(escala).map((r) => (
+                <span key={r.color} className="flex items-center gap-2 tabular-nums text-white/80">
+                  <span
+                    className="inline-block h-2.5 w-5 rounded-sm"
+                    style={{ backgroundColor: r.color }}
+                  />
+                  {formatValor(r.des, campLlegenda)} – {formatValor(r.fins, campLlegenda)}
+                </span>
+              ))
+            )}
+            <span className="flex items-center gap-2 text-white/60">
+              <span
+                className="inline-block h-2.5 w-5 rounded-sm border border-white/15"
+                style={{ backgroundColor: TERRA_SENSE_DADA }}
+              />
+              {TEXTOS_MAPA.senseValor}
+            </span>
+          </div>
+        ) : null}
+
+        {geometria.carregant && geometria.territoris ? (
+          <div
+            className={cn(
+              VIDRE,
+              'pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 text-[11px] font-semibold',
+            )}
+          >
+            {TEXTOS_MAPA.carregant}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Font i notes, fora del mapa i discretes */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-[11px] text-[var(--text-secondary)]">
+        {comparativa && escala ? (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {rangsLlegenda(escala).map((r) => (
+              <span key={r.color} className="flex items-center gap-1 tabular-nums">
+                <span
+                  className="inline-block h-2.5 w-4 rounded-sm"
                   style={{ backgroundColor: r.color }}
                 />
                 {formatValor(r.des, campLlegenda)} – {formatValor(r.fins, campLlegenda)}
               </span>
-            ))
-          )}
-          <span className="flex items-center gap-1">
-            <span
-              className="inline-block h-2.5 w-4 rounded-sm border border-[var(--border-subtle)]"
-              style={{
-                backgroundColor: activeMode === 'calor' ? TERRA_CALOR : TERRA_SENSE_DADA,
-              }}
-            />
-            {TEXTOS_MAPA.senseValor}
+            ))}
           </span>
-          <span className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            {ambitActiu === 'espanya' ? (
-              <span className="italic opacity-90">{TEXTOS_MAPA.notaCanaries}</span>
-            ) : null}
-            <span>{TEXTOS_MAPA.fonts[ambitActiu]}</span>
-          </span>
-        </div>
-      ) : null}
+        ) : (
+          <span />
+        )}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {ambitActiu === 'espanya' ? (
+            <span className="italic opacity-90">{TEXTOS_MAPA.notaCanaries}</span>
+          ) : null}
+          <span>{TEXTOS_MAPA.fonts[ambitActiu]}</span>
+        </span>
+      </div>
     </div>
   );
 }

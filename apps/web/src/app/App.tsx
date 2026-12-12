@@ -1,6 +1,6 @@
-import { PanelLeftOpen, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Moon, PanelLeftOpen, Plus, Sun, Volume2, VolumeX } from 'lucide-react';
 import { LayoutGroup } from 'motion/react';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 import { ArtifactOverlay } from '@/answer/ArtifactOverlay';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { InformeDialog } from '@/export/InformeDialog';
 import { HistoryDrawer } from '@/history/HistoryDrawer';
 import { MiniOrb } from '@/orb/OrbScene';
+import { useDreceraVeu } from '@/orb/useDreceraVeu';
 import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_HISTORIAL } from '@/theme/textos/historial';
@@ -27,12 +28,19 @@ export function App() {
   const toggleSidebar = useVida((s) => s.toggleSidebar);
   const novaConversa = useVida((s) => s.novaConversa);
   const midaFont = useVida((s) => s.midaFont);
+  const tema = useVida((s) => s.tema);
+  const toggleTema = useVida((s) => s.toggleTema);
   const respostaVeu = useVida((s) => s.respostaVeu);
   const setRespostaVeu = useVida((s) => s.setRespostaVeu);
+  useDreceraVeu(); // Espai per parlar, Esc per acabar (Enric)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute('data-font-size', midaFont);
   }, [midaFont]);
+
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-theme', tema);
+  }, [tema]);
 
   return (
     <LayoutGroup>
@@ -80,6 +88,35 @@ export function App() {
                 side="bottom"
                 align="end"
                 content={
+                  tema === 'dark'
+                    ? TEXTOS_COMU.temaToggle.canviarAClar
+                    : TEXTOS_COMU.temaToggle.canviarAFosc
+                }
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={toggleTema}
+                  aria-label={
+                    tema === 'dark'
+                      ? TEXTOS_COMU.temaToggle.canviarAClar
+                      : TEXTOS_COMU.temaToggle.canviarAFosc
+                  }
+                  className="h-9 w-9 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {tema === 'dark' ? (
+                    <Sun className="h-4 w-4 text-[var(--accent-primary)]" />
+                  ) : (
+                    <Moon className="h-4 w-4" />
+                  )}
+                </Button>
+              </Tooltip>
+
+              <Tooltip
+                side="bottom"
+                align="end"
+                content={
                   respostaVeu
                     ? TEXTOS_COMU.veuToggle.tooltipActiva
                     : TEXTOS_COMU.veuToggle.tooltipSilenciada
@@ -108,7 +145,7 @@ export function App() {
                 </Button>
               </Tooltip>
 
-              <Button variant="outline" size="sm" onClick={novaConversa} className="h-9 px-4">
+              <Button variant="default" size="sm" onClick={novaConversa} className="h-9 px-4">
                 <Plus className="h-4 w-4" />
                 {TEXTOS_COMU.novaConversa}
               </Button>

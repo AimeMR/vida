@@ -28,6 +28,7 @@ exemples:
   - "Quanta gent de més de 65 anys viu a Lleida?"
 pistes:
   - "Per a una piràmide per grups de 5 anys, millor v_piramide_edats. Aquesta taula és per edat simple (0 a 100)."
+  - "Un tram d'edat («més de 65 anys», «menors de 18») es filtra per edat, mai per grup_edat: SELECT SUM(poblacio) AS poblacio FROM piramide_edats WHERE edat >= 65 AND municipi = '…'."
 
 # Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
 nivells:

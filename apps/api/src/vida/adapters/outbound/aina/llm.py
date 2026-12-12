@@ -15,11 +15,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
-from openai import AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolParam
 
+from vida.domain.errors import ModelNoDisponible
 from vida.domain.models import (
     Aclariment,
+    Afirmacio,
     Camp,
     CridaEina,
     Fet,
@@ -39,13 +41,14 @@ log = logging.getLogger(__name__)
 MODEL_ALIA = "alia-40b"
 MODEL_PRELUDE = "prelude-9b"
 
-TIMEOUT_SQL_DIRECTA_S = 15.0
-TIMEOUT_AGENT_SQL_S = 18.0
-TIMEOUT_SINTESI_S = 20.0
+TIMEOUT_SQL_DIRECTA_S = 18.0
+TIMEOUT_AGENT_SQL_S = 22.0
+TIMEOUT_AGENT_SQL_COMPLEXA_S = 24.0
+TIMEOUT_SINTESI_S = 22.0
 TIMEOUT_AUXILIAR_S = 15.0
 MAX_CONTEXT_TOKENS = 32768
-MAX_TOKENS_RAONAMENT = 4096
-MAX_MOSTRA_FILES = 20
+MAX_TOKENS_RAONAMENT = 2048
+MAX_MOSTRA_FILES = 12
 
 _CARPETA_PROMPTS = Path(__file__).resolve().parent / "prompts"
 _NOMS_EINES_VALIDS: frozenset[str] = frozenset(
@@ -131,6 +134,19 @@ def _netejar_bloc_json(text: str) -> str:
     if inici != -1 and fi != -1 and fi >= inici:
         return net[inici : fi + 1]
     return net
+
+
+_RE_SQL_SOLTA = re.compile(r"\b(?:WITH|SELECT)\b.*", re.IGNORECASE | re.DOTALL)
+
+
+def _sql_solta(text: str) -> str | None:
+    """La SQL d'una resposta que no és JSON: sense blocs ``` ni text abans del `SELECT`/`WITH`."""
+    net = re.sub(r"```[a-zA-Z]*", "", text).strip()
+    m = _RE_SQL_SOLTA.search(net)
+    if m is None:
+        return None
+    sql = m.group(0).strip().rstrip(";").strip()
+    return sql or None
 
 
 def _missatge_a_openai(m: MissatgeAgent) -> dict[str, Any]:
@@ -324,13 +340,20 @@ def _normalitzar_sintesi_crua(cru: str, titol_defecte: str) -> SintesiResposta:
 _RE_RANG_ANYS_O_EDAT = re.compile(
     r"\b(?:19\d{2}|20\d{2})\s*[-–—]\s*(?:19\d{2}|20\d{2})\b|"
     r"\b\d{1,2}\s*[-–—]\s*\d{1,2}\s*(?:anys|a\.)?\b|"
+    r"\b\d{1,3}\s+(?:i|o)\s+m[eé]s(?:\s+anys)?\b|"
+    r"\b(?:m[eé]s|menys)\s+de\s+(?:\d{1,3}(?:\.\d{3})+|\d+)\s+"
+    r"(?:anys|habitants?|municipis?|comarques)\b|"
     r"\b\d{1,3}\s+anys\b",
     re.IGNORECASE,
 )
 _RE_NOMBRE_TEXT = re.compile(
     r"(?<![\w,])(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)(?!\w)"
-    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers))?",
+    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers|milions?|milió|mil(?!\w)))?",
     re.IGNORECASE,
+)
+_RE_SQL_PLANA = re.compile(r"^(?:SELECT|WITH)\b", re.IGNORECASE)
+_RE_SQL_UTILITZADA = re.compile(
+    r"SQL\s+utilitzada\s*:\s*((?:SELECT|WITH)\b[\s\S]+)$", re.IGNORECASE
 )
 _PARAULES_AGREGAT = ("mitjana", "total", "catalunya", "conjunt", "diferència", "augment", "baixada")
 _ETIQUETES_GENERIQUES = frozenset({"homes", "dones", "home", "dona", "total", "catalunya"})
@@ -358,6 +381,23 @@ def _coincideix_valor(valor: float, conjunt: set[float]) -> bool:
     return False
 
 
+_MAX_VALORS_PARELLES = 300
+
+
+def _es_suma_o_diferencia(valor: float, conjunt: set[float]) -> bool:
+    """Si `valor` es la suma o la diferencia de dos valores reales («homes + dones», «2 punts»).
+
+    Solo se usa en frases de agregado o con «punts» (F9 de G13): fuera de ahí, una cifra que
+    cuadra por casualidad con una suma sería una alucinación que se escapa.
+    """
+    valors = sorted(conjunt)[:_MAX_VALORS_PARELLES]
+    for i, a in enumerate(valors):
+        for b in valors[i + 1 :]:
+            if _coincideix_valor(valor, {a + b, b - a}):
+                return True
+    return False
+
+
 def _extreure_valors_i_etiquetes(
     fets: list[Fet], mostra: list[Fila]
 ) -> tuple[set[float], set[float], dict[str, tuple[str, set[float]]]]:
@@ -379,7 +419,9 @@ def _extreure_valors_i_etiquetes(
             continue
         v = float(f.valor)
         tots.add(v)
-        if f.clau.startswith(("mitjana:", "total:", "variacio", "files")):
+        # `afirmat`: la cifra del usuario en el modo comprobador (A28) se cita junto al
+        # territorio («Sevilla, no 14.000 €») sin ser de esa fila.
+        if f.clau.startswith(("mitjana:", "total:", "variacio", "files", "afirmat", "diferencia")):
             agregats.add(v)
         if f.etiqueta:
             for part in f.etiqueta.split("·"):
@@ -393,6 +435,18 @@ def _extreure_valors_i_etiquetes(
                 continue
             if not isinstance(val, bool) and isinstance(val, int | float):
                 nums_fila.add(float(val))
+        # Aceptar sumas y diferencias exactas entre 2 medidas de una misma fila (p. ej. homes+dones
+        # en E08 o taxa_2024 - taxa_2023 en comparativas) sin disparar falsos positivos (F9).
+        if 2 <= len(nums_fila) <= 4:
+            llista_nums = sorted(nums_fila)
+            for i in range(len(llista_nums)):
+                for j in range(i + 1, len(llista_nums)):
+                    s_val = llista_nums[i] + llista_nums[j]
+                    d_val = abs(llista_nums[j] - llista_nums[i])
+                    nums_fila.add(s_val)
+                    nums_fila.add(d_val)
+                    agregats.add(s_val)
+                    agregats.add(d_val)
         tots.update(nums_fila)
         if "grup_edat" in fila and "sexe" in fila:
             grup = str(fila.get("grup_edat") or "").strip()
@@ -438,13 +492,31 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
             val = _parsejar_nombre_ca(raw)
             if val is None:
                 continue
+            # «2,37 milions» vale si alguna cifra real, redondeada a esas decimales, da 2,37
+            # (2.369.316 → 2,37 milions). Demo, A12.
+            escala = (
+                1_000_000.0
+                if unitat.lower().startswith("mili")
+                else 1_000.0
+                if unitat.lower() == "mil"
+                else 0.0
+            )
+            if escala:
+                decimals = len(raw.split(",")[1]) if "," in raw else 0
+                arrodonida = next(
+                    (v for v in tots if round(abs(v) / escala, decimals) == abs(val)), None
+                )
+                val = arrodonida if arrodonida is not None else val * escala
             # Ignorar años (1900–2099) y conteos pequeños sin unidad (p. ej. "5 municipis").
             if val.is_integer() and 1900 <= val <= 2099 and not unitat:
                 continue
             if val.is_integer() and 0 <= val <= 50 and not unitat:
                 continue
 
-            if not _coincideix_valor(val, tots):
+            if not _coincideix_valor(val, tots) and not (
+                (es_frase_agregat or unitat.lower().startswith("punt"))
+                and _es_suma_o_diferencia(val, tots)
+            ):
                 return f"La xifra {raw} no apareix ni a `fets` ni a `mostra`."
 
             # En pirámides, si cita una cifra de un solo sexo sin mencionar homes/dones, avisar.
@@ -500,20 +572,52 @@ class AinaLLM:
             'sense text ni blocs de codi fora del JSON: {"estat":"sql","sql":"SELECT ..."} '
             'o {"estat":"fora_cobertura","motiu":"..."}.'
         )
-        missatges = _construir_missatges(prompt, historial, pregunta, nomes_conversa=True)
-        resposta = await asyncio.wait_for(
-            self.client.chat.completions.create(
-                model=MODEL_ALIA,
-                messages=missatges,
-                temperature=0.1,
-                max_tokens=1024,
-                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+        # Formatear el historial del assistant como JSON SQL para que A(nr) no imite prosa.
+        historial_json: list[MissatgeAgent] = []
+        for m in historial:
+            if m.rol == "assistant" and not m.crides:
+                match_sql = _RE_SQL_UTILITZADA.search(m.contingut)
+                if match_sql:
+                    sql_prev = match_sql.group(1).strip().rstrip(";")
+                    historial_json.append(
+                        MissatgeAgent(
+                            rol="assistant",
+                            contingut=json.dumps(
+                                {"estat": "sql", "sql": sql_prev}, ensure_ascii=False
+                            ),
+                        )
+                    )
+                    continue
+            historial_json.append(m)
+        missatges = _construir_missatges(prompt, historial_json, pregunta, nomes_conversa=True)
+        try:
+            resposta = await asyncio.wait_for(
+                self.client.chat.completions.create(
+                    model=MODEL_ALIA,
+                    messages=missatges,
+                    temperature=0.1,
+                    max_tokens=1024,
+                    extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+                    timeout=TIMEOUT_SQL_DIRECTA_S,
+                ),
                 timeout=TIMEOUT_SQL_DIRECTA_S,
-            ),
-            timeout=TIMEOUT_SQL_DIRECTA_S,
-        )
+            )
+        except APIConnectionError as e:
+            raise ModelNoDisponible() from e
         contingut = resposta.choices[0].message.content if resposta.choices else ""
         net = _netejar_bloc_json(contingut or "")
+        # F1: si alia-40b devuelve SQL plana sin envoltorio JSON, aceptarla sin ValidationError.
+        if not net.startswith("{"):
+            match_inline = _RE_SQL_UTILITZADA.search(net)
+            if match_inline:
+                return RespostaSqlDirecta(
+                    estat="sql", sql=match_inline.group(1).strip().rstrip(";")
+                )
+            sql_solta = _sql_solta(contingut or "")
+            if sql_solta is not None:
+                return RespostaSqlDirecta(estat="sql", sql=sql_solta)
+            if _RE_SQL_PLANA.match(net):
+                return RespostaSqlDirecta(estat="sql", sql=net.rstrip(";").strip())
         directa = RespostaSqlDirecta.model_validate_json(net)
         if directa.estat == "sql" and not (directa.sql and directa.sql.strip()):
             raise ValueError("alia-40b (nr) ha retornat estat='sql' però sense consulta SQL")
@@ -530,6 +634,7 @@ class AinaLLM:
         missatges = _construir_missatges(prompt, historial, pregunta)
         max_tokens = _max_tokens_segur(missatges, MAX_TOKENS_RAONAMENT)
 
+        timeout_s = TIMEOUT_AGENT_SQL_COMPLEXA_S if nivell == "complexa" else TIMEOUT_AGENT_SQL_S
         if nivell == "complexa":
             model = MODEL_ALIA
             params: dict[str, Any] = {
@@ -550,7 +655,7 @@ class AinaLLM:
                 tools=_EINES_SQL,
                 max_tokens=max_tokens,
                 stream=True,
-                timeout=TIMEOUT_AGENT_SQL_S,
+                timeout=timeout_s,
                 **params,
             )
             content_parts: list[str] = []
@@ -610,7 +715,14 @@ class AinaLLM:
                 motiu_fi=finish_reason,
             )
 
-        return await asyncio.wait_for(_consumir_stream(), timeout=TIMEOUT_AGENT_SQL_S)
+        try:
+            return await asyncio.wait_for(_consumir_stream(), timeout=timeout_s)
+        except APIConnectionError as e:
+            raise ModelNoDisponible() from e
+        except APIStatusError as e:
+            if e.status_code >= 500:
+                raise ModelNoDisponible() from e
+            raise
 
     async def _cridar_alia_rapid(
         self,
@@ -643,9 +755,8 @@ class AinaLLM:
     ) -> SintesiResposta:
         prompt = (
             f"{_carregar_prompt('sintesi_visualitzacio.md')}\n\n"
-            "RECORDATORI FINAL: Respon ÚNICAMENT amb un objecte JSON vàlid que compleixi "
-            "l'esquema (`text_resposta`, `explicacio`, `frases_veu`, `visualitzacions`), "
-            "sense text ni blocs fora del JSON."
+            "RECORDATORI FINAL: Respon ÚNICAMENT amb un objecte JSON compacte vàlid "
+            "(`text_resposta`, `explicacio`, `visualitzacions`), sense text ni blocs fora del JSON."
         )
         payload = {
             "pregunta": pregunta,
@@ -666,9 +777,10 @@ class AinaLLM:
         ultim_error: Exception | None = None
         ultima_sintesi: SintesiResposta | None = None
         for intent in range(2):
+            cru = ""
             try:
                 cru = await self._cridar_alia_rapid(
-                    missatges, max_tokens=1024, timeout_s=TIMEOUT_SINTESI_S
+                    missatges, max_tokens=600, timeout_s=TIMEOUT_SINTESI_S
                 )
                 sintesi = _normalitzar_sintesi_crua(cru, pregunta)
                 if not sintesi.text_resposta:
@@ -686,20 +798,23 @@ class AinaLLM:
                 ultim_error = exc
                 log.warning("Fase 4 validació/xifres fallida (intent %d/2): %s", intent + 1, exc)
                 if intent == 0:
+                    extra_msgs: list[dict[str, Any]] = []
+                    if cru.strip():
+                        extra_msgs.append({"role": "assistant", "content": cru.strip()})
+                    extra_msgs.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Error a la resposta anterior: {exc}. "
+                                "Corregeix-la citant exclusivament xifres i etiquetes exactes "
+                                "de la mateixa fila de `fets`/`mostra` (en piràmides, indica "
+                                "explícitament homes/dones) i retorna NOMÉS el JSON vàlid."
+                            ),
+                        }
+                    )
                     missatges = cast(
                         list[ChatCompletionMessageParam],
-                        [
-                            *missatges,
-                            {
-                                "role": "user",
-                                "content": (
-                                    f"La resposta anterior té un error: {exc}. "
-                                    "Corregeix-la utilitzant exclusivament xifres i etiquetes "
-                                    "exactes de la mateixa fila de `fets`/`mostra`, i retorna "
-                                    "NOMÉS l'objecte JSON vàlid."
-                                ),
-                            },
-                        ],
+                        [*missatges, *extra_msgs],
                     )
 
         log.warning("Fase 4 fallback determinista des de fets: %s", ultim_error)
@@ -712,6 +827,33 @@ class AinaLLM:
                 }
             )
         return fallback
+
+    async def extreure_afirmacio(self, frase: str) -> Afirmacio:
+        missatges = cast(
+            list[ChatCompletionMessageParam],
+            [
+                {"role": "system", "content": _carregar_prompt("extreure_afirmacio.md")},
+                {"role": "user", "content": frase},
+            ],
+        )
+        try:
+            cru = await self._cridar_alia_rapid(
+                missatges, max_tokens=300, timeout_s=TIMEOUT_AUXILIAR_S
+            )
+        except APIConnectionError as e:
+            raise ModelNoDisponible() from e
+        dades = json.loads(_netejar_bloc_json(cru))
+        if not isinstance(dades, dict):
+            raise ValueError("extreure_afirmacio: la resposta no és un objecte JSON")
+        dades.setdefault("text", frase)
+        # El modelo a veces devuelve `null` en listas o comparadores fuera del enum.
+        if not isinstance(dades.get("territoris"), list):
+            dades["territoris"] = []
+        if dades.get("comparador") not in ("igual", "aprox", "mes_de", "menys_de"):
+            dades["comparador"] = "igual"
+        if dades.get("tipus") not in ("valor", "comparacio", "ranquing", "tendencia"):
+            dades["tipus"] = "valor"
+        return Afirmacio.model_validate(dades)
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
         prompt = (

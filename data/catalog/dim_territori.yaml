@@ -16,7 +16,7 @@ columnes:
   - { camp: municipi, etiqueta: Municipi, tipus: text }
   - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
   - { camp: comarca, etiqueta: Comarca, tipus: text }
-  - { camp: codi_provincia, etiqueta: Codi província, tipus: text }
+  - { camp: codi_provincia, etiqueta: Codi província, tipus: codi_geo, nivell: provincia }
   - { camp: provincia, etiqueta: Província, tipus: text }
   - { camp: latitud, etiqueta: Latitud, tipus: decimal }
   - { camp: longitud, etiqueta: Longitud, tipus: decimal }
@@ -26,3 +26,4 @@ exemples:
 pistes:
   - "Per agregar per província, uneix les taules de dades amb aquesta per codi_municipi i agrupa per provincia."
   - "Per saber si un municipi existeix o a quina comarca és: municipi = '…' (nom exacte). No busquis municipis a la columna comarca."
+  - "Els noms porten l'article davant, amb majúscula, a totes les taules: municipi = 'L''Hospitalet de Llobregat', 'La Garriga', 'El Prat de Llobregat'."

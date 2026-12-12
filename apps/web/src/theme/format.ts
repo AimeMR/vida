@@ -79,23 +79,31 @@ export function formatValor(valor: Valor, camp?: Camp | null): string {
 }
 
 export interface PaletteTokens {
+  isDark: boolean;
   surface: string;
   canvas: string;
   textPrimary: string;
   textSecondary: string;
   borderSubtle: string;
   borderGrid: string;
+  accentPrimary: string;
+  amberSeries: string;
+  errorSoft: string;
   series: readonly string[];
   choropleth: readonly string[];
 }
 
 const FALLBACK_PALETTE: PaletteTokens = {
+  isDark: false,
   surface: '#ffffff',
   canvas: '#fffdf7',
   textPrimary: '#1f1d1a',
-  textSecondary: '#8c857a',
+  textSecondary: '#7d776c',
   borderSubtle: '#ece5d5',
-  borderGrid: '#f2ece0',
+  borderGrid: '#ece5d5',
+  accentPrimary: '#fde068',
+  amberSeries: '#eab308',
+  errorSoft: '#e0574c',
   series: ['#5ac496', '#6eaeeb', '#f29b72', '#eab308', '#84dfba', '#ffc87a'],
   choropleth: ['#fffde6', '#ffe89e', '#fde068', '#f29b72', '#5ac496'],
 };
@@ -104,14 +112,19 @@ export function readPaletteTokens(): PaletteTokens {
   if (typeof window === 'undefined') return FALLBACK_PALETTE;
   const styles = getComputedStyle(document.documentElement);
   const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 
   return {
+    isDark,
     surface: read('--bg-surface', FALLBACK_PALETTE.surface),
     canvas: read('--bg-canvas', FALLBACK_PALETTE.canvas),
     textPrimary: read('--text-primary', FALLBACK_PALETTE.textPrimary),
     textSecondary: read('--text-secondary', FALLBACK_PALETTE.textSecondary),
     borderSubtle: read('--border-subtle', FALLBACK_PALETTE.borderSubtle),
     borderGrid: read('--border-grid', FALLBACK_PALETTE.borderGrid),
+    accentPrimary: read('--accent-primary', FALLBACK_PALETTE.accentPrimary),
+    amberSeries: read('--amber-series', FALLBACK_PALETTE.amberSeries),
+    errorSoft: read('--error-soft', FALLBACK_PALETTE.errorSoft),
     series: [
       read('--mint-series', '#5ac496'),
       read('--sky-series', '#6eaeeb'),

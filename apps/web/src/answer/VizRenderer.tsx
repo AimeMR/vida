@@ -6,7 +6,8 @@ import { readPaletteTokens } from '@/theme/format';
 
 import { buildEChartsOption, RENDERER_BY_TIPUS } from './chartFactory';
 import { buildAreaAnimationPlan } from './chartFactory/area';
-import { echarts } from './chartFactory/shared';
+import { ambReferencia } from './chartFactory/barres';
+import { echarts, type ReferenciaGrafic } from './chartFactory/shared';
 import { DataTable } from './DataTable';
 import { KpiView } from './KpiView';
 import { MapaCatalunya } from './map/MapaCatalunya';
@@ -20,13 +21,16 @@ export interface VizRendererProps {
   consultaId: string;
   spec: ChartSpec;
   height?: number;
+  /** Modo comprobador (A30): el valor afirmado como línea en barras y KPI. */
+  referencia?: ReferenciaGrafic | null;
 }
 
 export const VizRenderer = forwardRef<VizExportHandle, VizRendererProps>(function VizRenderer(
-  { consultaId, spec, height = 320 },
+  { consultaId, spec, height = 320, referencia = null },
   ref,
 ) {
   const midaFont = useVida((s) => s.midaFont);
+  const tema = useVida((s) => s.tema);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartInstanceRef = useRef<echarts.ECharts | null>(null);
 
@@ -182,7 +186,16 @@ export const VizRenderer = forwardRef<VizExportHandle, VizRendererProps>(functio
 
         runStep(0);
       } else {
-        const option = buildEChartsOption(spec, ctx);
+        const base = buildEChartsOption(spec, ctx);
+        const option =
+          base && referencia && spec.tipus === 'barres'
+            ? ambReferencia(
+                base,
+                referencia,
+                spec.opcions?.orientacio === 'horitzontal',
+                palette.textPrimary,
+              )
+            : base;
         if (option) {
           instance.on('finished', finishEntryAnimation);
           instance.setOption(option, true);
@@ -263,10 +276,10 @@ export const VizRenderer = forwardRef<VizExportHandle, VizRendererProps>(functio
       chart = null;
       chartInstanceRef.current = null;
     };
-  }, [midaFont, rendererKind, spec]);
+  }, [midaFont, referencia, rendererKind, spec, tema]);
 
   if (rendererKind === 'kpi') {
-    return <KpiView spec={spec} />;
+    return <KpiView spec={spec} referencia={referencia} />;
   }
 
   if (rendererKind === 'mapa') {

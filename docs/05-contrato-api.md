@@ -117,9 +117,26 @@ Todo son campos opcionales añadidos sobre la v1.1.
 | `VistaNivell` | `dimensio`, `nivell`, `etiqueta`, `principal`, `alternatives` | El gráfico de un nivel con su selector de tipo |
 | `Resposta` | `nivells_disponibles` | Niveles con datos de la pregunta, para ofrecer los no elegidos |
 
-Fixtures: `resposta_aclariment_nivells.json` (pregunta de niveles) y `resposta_per_nivell.json` (Comarques con mapa y barres, Províncies con barres y taula). `Geo.nivell` sigue siendo `comarca | municipi`: la vista de provincias no lleva mapa.
+Fixtures: `resposta_aclariment_nivells.json` (pregunta de niveles) y `resposta_per_nivell.json` (Comarques con mapa y barres, Províncies con barres y taula). `Geo.nivell` sigue siendo `comarca | municipi` en Catalunya: la vista de provincias catalanas no lleva mapa.
+
+### Mapas de España (A19, `docs/21`)
+
+Campos opcionales añadidos sobre la v1.1, en `Geo` y `GeoNivell`:
+
+| Campo | Qué es |
+| --- | --- |
+| `ambit` | `catalunya` o `espanya`. Si no viene, `catalunya` |
+| `nivell` | Añade `provincia` y `ccaa` a `comarca` y `municipi` |
+
+Con `ambit: espanya` los códigos son del INE: municipio de 5 dígitos (`"08019"`), provincia y CCAA de 2. El backend solo escribe `ambit` en los mapas de España. Fixture: `resposta_mapa_espanya.json` (provincias con `alternatiu` por CCAA).
 
 `ChartSpec`, `Geo` y las reglas de cada tipo: [06-visualizacion](06-visualizacion.md).
+
+### Modo comprobador (D65, `docs/23`)
+
+- `NovaConsulta.mode?`: `preguntar` (por defecto) o `comprovar` (botón «Comprova-ho»).
+- `Resposta.comprovacio?`: veredicto (`cert`, `aproximat`, `fals`, `no_comprovable`), valor afirmado y real, diferencia, año, fuente y `valors` por territorio. Lo decide el backend; el `estat` no cambia.
+- Fixtures: `resposta_comprovacio.json` y `resposta_comprovacio_cert.json`.
 
 ## Errores
 

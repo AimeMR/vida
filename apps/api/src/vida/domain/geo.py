@@ -9,9 +9,13 @@ Lo usa `visualitzacio.py` (Gerard, D58/D60) cuando el agente propone un mapa:
 
 Reglas (docs/06-visualizacion.md, «Mapas»):
 
-- Territorial: columna `codi_geo`, o llamada `codi_comarca`/`codi_municipi`. El nivel sale del
-  perfil, del nombre o de la longitud de los códigos (2 → comarca, 5–6 → municipio).
-- Códigos como texto Idescat: comarca con 2 dígitos (`"13"`), municipio con 6 (`"080193"`).
+- Territorial: columna `codi_geo`, o llamada `codi_comarca`/`codi_municipi`/`codi_provincia`/
+  `codi_ccaa`. El nivel sale del perfil, del nombre o de la longitud de los códigos
+  (2 → comarca, 5–6 → municipio).
+- Ámbito (`geo.ambit`, A19): Catalunya usa códigos Idescat (comarca con 2 dígitos, `"13"`;
+  municipio con 6, `"080193"`). España usa códigos INE: municipio con 5 dígitos (`"08019"`),
+  provincia y comunidad autónoma con 2. Provincia y CCAA son siempre `espanya`; un municipio es
+  `espanya` si sus códigos llegan como texto de 5 dígitos.
 - Capas: 1–2 medidas. Con una sola medida y una columna temporal de 2 periodos, una capa por
   periodo (comparativa). Con más periodos, solo el último.
 - Cada código aparece una vez por capa; si no, no es un mapa (devuelve None).
@@ -36,13 +40,22 @@ from vida.domain.models import (
 )
 from vida.domain.perfil import Perfil
 
-Nivell = Literal["comarca", "municipi"]
+Nivell = Literal["comarca", "municipi", "provincia", "ccaa"]
+Ambit = Literal["catalunya", "espanya"]
 ModeMapa = Literal["coropleta", "extrusio", "calor", "comparativa"]
 
 _MESURES = ("enter", "decimal", "percentatge")
+
+
+def _es_valor(c: Camp) -> bool:
+    """Una medida que se pinta; una edad en años (`edat_inici_grup`) no lo es."""
+    return c.tipus in _MESURES and c.unitat != "anys"
+
+
 _TEMPS = ("any", "data")
 _NOMS_TEMPS = ("any", "data", "mes", "periode")
-_DIGITS: dict[Nivell, int] = {"comarca": 2, "municipi": 6}
+_DIGITS: dict[Nivell, int] = {"comarca": 2, "municipi": 6, "provincia": 2, "ccaa": 2}
+_DIGITS_INE_MUNICIPI = 5
 MIN_TERRITORIS = 3
 MIN_CALOR = 300
 MAX_FILES = 2000
@@ -51,8 +64,8 @@ MAX_FILES = 2000
 # ---------------------------------------------------------------- códigos
 
 
-def normalitzar_codi(valor: Valor, nivell: Nivell) -> str | None:
-    """Código Idescat como texto con los dígitos del nivel; None si no lo parece."""
+def normalitzar_codi(valor: Valor, nivell: Nivell, ambit: Ambit = "catalunya") -> str | None:
+    """Código como texto con los dígitos del nivel y el ámbito; None si no lo parece."""
     if valor is None or isinstance(valor, bool):
         return None
     if isinstance(valor, float):
@@ -63,6 +76,8 @@ def normalitzar_codi(valor: Valor, nivell: Nivell) -> str | None:
     if not text.isdigit():
         return None
     digits = _DIGITS[nivell]
+    if ambit == "espanya" and nivell == "municipi":
+        digits = _DIGITS_INE_MUNICIPI
     if len(text) > digits:
         return None
     return text.zfill(digits)
@@ -70,6 +85,10 @@ def normalitzar_codi(valor: Valor, nivell: Nivell) -> str | None:
 
 def _nivell_per_nom(camp: str) -> Nivell | None:
     nom = camp.lower()
+    if "ccaa" in nom:
+        return "ccaa"
+    if "provincia" in nom:
+        return "provincia"
     if "comarca" in nom:
         return "comarca"
     if "municipi" in nom:
@@ -84,6 +103,17 @@ def _nivell_per_valors(valors: list[Valor]) -> Nivell | None:
     if llargades and llargades <= {5, 6}:
         return "municipi"
     return None
+
+
+def ambit_de(nivell: Nivell, valors: list[Valor]) -> Ambit:
+    """`espanya` para provincia y CCAA, y para municipios con códigos INE (texto de 5 dígitos)."""
+    if nivell in ("provincia", "ccaa"):
+        return "espanya"
+    if nivell == "municipi":
+        textos = [v.strip() for v in valors if isinstance(v, str) and v.strip()]
+        if textos and all(len(t) == _DIGITS_INE_MUNICIPI for t in textos):
+            return "espanya"
+    return "catalunya"
 
 
 def _columnes_geo(perfil: Perfil, resultat: Resultat) -> list[tuple[Camp, Nivell]]:
@@ -111,8 +141,9 @@ def _triar_geo(perfil: Perfil, resultat: Resultat) -> tuple[Camp, Nivell, dict[i
     candidates.sort(key=lambda cn: 0 if cn[1] == "municipi" else 1)
     for camp, nivell in candidates:
         codis: dict[int, str] = {}
+        ambit = ambit_de(nivell, [f.get(camp.camp) for f in resultat.files])
         for i, f in enumerate(resultat.files):
-            codi = normalitzar_codi(f.get(camp.camp), nivell)
+            codi = normalitzar_codi(f.get(camp.camp), nivell, ambit)
             if codi is not None:
                 codis[i] = codi
         if codis and len(codis) == len(resultat.files):
@@ -230,7 +261,12 @@ _MOTIUS: dict[ModeMapa, str] = {
     "extrusio": "Codis territorials i una mesura absoluta: mapa en relleu",
     "coropleta": "Codis territorials i una mesura: mapa de colors",
 }
-_TERRITORIS: dict[Nivell, str] = {"comarca": "comarques", "municipi": "municipis"}
+_TERRITORIS: dict[Nivell, str] = {
+    "comarca": "comarques",
+    "municipi": "municipis",
+    "provincia": "províncies",
+    "ccaa": "comunitats autònomes",
+}
 
 
 # ---------------------------------------------------------------- montaje
@@ -239,6 +275,7 @@ _TERRITORIS: dict[Nivell, str] = {"comarca": "comarques", "municipi": "municipis
 @dataclass
 class _Mapa:
     nivell: Nivell
+    ambit: Ambit
     camp_geo: Camp
     nom: Camp | None
     capes: list[_Capa]
@@ -250,6 +287,8 @@ class _Mapa:
     def geo(self) -> Geo:
         return Geo(
             nivell=self.nivell,
+            # Sin `ambit` es Catalunya (contrato v1.1): solo se escribe para España.
+            ambit="espanya" if self.ambit == "espanya" else None,
             camp_codi=self.camp_geo.camp,
             capes=[c.a_model() for c in self.capes],
             etiquetes=self.etiquetes,
@@ -284,6 +323,7 @@ def _muntar(
     resultat: Resultat,
     camp_codi: Camp,
     nivell: Nivell,
+    ambit: Ambit,
     files: list[tuple[str, Fila]],
     geos: set[str],
     mesures: list[Camp],
@@ -321,6 +361,7 @@ def _muntar(
     camp_geo = Camp(camp=camp_codi.camp, etiqueta=camp_codi.etiqueta, tipus="codi_geo", unitat=None)
     return _Mapa(
         nivell=nivell,
+        ambit=ambit,
         camp_geo=camp_geo,
         nom=nom,
         capes=capes,
@@ -350,10 +391,11 @@ def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -
     )
     if nivell is None:
         return None
+    ambit = ambit_de(nivell, [f.get(codi.camp) for f in resultat.files])
 
     files: list[tuple[str, Fila]] = []
     for f in resultat.files:
-        normalitzat = normalitzar_codi(f.get(codi.camp), nivell)
+        normalitzat = normalitzar_codi(f.get(codi.camp), nivell, ambit)
         if normalitzat is not None:
             files.append((normalitzat, f))
     # Se toleran filas sin código (totales), pero no un resultado mayoritariamente no territorial.
@@ -364,9 +406,9 @@ def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -
     mesures = [
         columnes[n]
         for n in dict.fromkeys(camps_valor)
-        if n in columnes and n not in geos and columnes[n].tipus in _MESURES
+        if n in columnes and n not in geos and _es_valor(columnes[n])
     ][:2]
-    return _muntar(resultat, codi, nivell, files, geos, mesures)
+    return _muntar(resultat, codi, nivell, ambit, files, geos, mesures)
 
 
 # ---------------------------------------------------------------- API pública
@@ -375,7 +417,7 @@ def _mapa_proposat(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -
 def construir_geo(resultat: Resultat, camp_codi: str, camps_valor: list[str]) -> Geo | None:
     """Bloque `geo` validado para 1–2 capas; None si el resultado no se puede pintar como mapa.
 
-    - `camp_codi`: columna con códigos Idescat (comarca o municipio; se normalizan con ceros).
+    - `camp_codi`: columna con códigos Idescat (Catalunya) o INE (España); se normalizan con ceros.
     - `camps_valor`: medidas numéricas propuestas (se usan las 2 primeras válidas). Con una
       sola medida y 2 periodos en el resultado sale una capa por periodo (comparativa).
     """
@@ -406,9 +448,10 @@ def puntuar_mapa(perfil: Perfil, resultat: Resultat, titol: str = "") -> ChartSp
     camp_codi, nivell, codis = geo
 
     geos = {c.camp for c, _ in _columnes_geo(perfil, resultat)}
-    mesures = [c for c in resultat.columnes if c.tipus in _MESURES and c.camp not in geos]
+    mesures = [c for c in resultat.columnes if _es_valor(c) and c.camp not in geos]
     files = [(codis[i], f) for i, f in enumerate(resultat.files)]
-    mapa = _muntar(resultat, camp_codi, nivell, files, geos, mesures)
+    ambit = ambit_de(nivell, [f.get(camp_codi.camp) for f in resultat.files])
+    mapa = _muntar(resultat, camp_codi, nivell, ambit, files, geos, mesures)
     if mapa is None:
         return None
 

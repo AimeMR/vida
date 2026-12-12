@@ -19,6 +19,7 @@ import type {
   Resposta,
   Salut,
 } from '../types';
+import { FIXTURE_RESPOSTA_PASTIS, FIXTURE_RESPOSTA_TREEMAP } from './chartFixtures';
 import {
   FIXTURE_BLOQUEJADES,
   FIXTURE_CONVERSES,
@@ -26,7 +27,9 @@ import {
   FIXTURE_FONTS,
   FIXTURE_FRASES_PONT,
   FIXTURE_RESPOSTA_BARRES,
+  FIXTURE_RESPOSTA_LINIA,
   FIXTURE_RESPOSTA_MAPA,
+  FIXTURE_RESPOSTA_XIFRA_UNICA,
   FIXTURE_SALUT,
   type MockFixtureVariant,
   seleccionarFixtureMock,
@@ -39,13 +42,100 @@ interface ParsedSseEvent {
   data: unknown;
 }
 
+function clonarRespostaMock(
+  resposta: Resposta,
+  conversaId: string,
+  consultaId: string,
+  creada: string,
+): Resposta {
+  return {
+    ...resposta,
+    conversa_id: conversaId,
+    consulta_id: consultaId,
+    creada,
+  };
+}
+
 const mockConverses = new Map<string, Conversa>([
+  [
+    'cv_03',
+    {
+      conversa_id: 'cv_03',
+      titol: 'Població puntual de Barcelona',
+      consultes: [
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_XIFRA_UNICA,
+          'cv_03',
+          'cq_mock_cv03_xifra',
+          '2026-12-11T09:30:00Z',
+        ),
+      ],
+    },
+  ],
   [
     'cv_01',
     {
       conversa_id: 'cv_01',
       titol: FIXTURE_CONVERSES[0]?.titol ?? 'Població del Vallès Occidental',
-      consultes: [FIXTURE_RESPOSTA_BARRES, FIXTURE_RESPOSTA_MAPA],
+      consultes: [
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_BARRES,
+          'cv_01',
+          'cq_mock_cv01_barres',
+          '2026-12-11T10:14:00Z',
+        ),
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_XIFRA_UNICA,
+          'cv_01',
+          'cq_mock_cv01_xifra',
+          '2026-12-11T10:15:00Z',
+        ),
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_MAPA,
+          'cv_01',
+          'cq_mock_cv01_mapa',
+          '2026-12-11T10:16:00Z',
+        ),
+      ],
+    },
+  ],
+  [
+    'cv_02',
+    {
+      conversa_id: 'cv_02',
+      titol: 'Anàlisi socioeconòmica de Catalunya',
+      consultes: [
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_BARRES,
+          'cv_02',
+          'cq_mock_cv02_barres',
+          '2026-12-11T11:05:00Z',
+        ),
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_LINIA,
+          'cv_02',
+          'cq_mock_cv02_linia',
+          '2026-12-11T11:07:00Z',
+        ),
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_PASTIS,
+          'cv_02',
+          'cq_mock_cv02_pastis',
+          '2026-12-11T11:09:00Z',
+        ),
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_TREEMAP,
+          'cv_02',
+          'cq_mock_cv02_treemap',
+          '2026-12-11T11:11:00Z',
+        ),
+        clonarRespostaMock(
+          FIXTURE_RESPOSTA_MAPA,
+          'cv_02',
+          'cq_mock_cv02_mapa',
+          '2026-12-11T11:13:00Z',
+        ),
+      ],
     },
   ],
 ]);
@@ -106,6 +196,7 @@ export async function mockCrearConsulta(payload: NovaConsulta): Promise<Consulta
       nivells: payload.nivells,
       consultaOrigenId: payload.consulta_origen_id,
       preguntarNivells: payload.preguntar_nivells,
+      mode: payload.mode,
     }),
     conversa_id: conversaId,
   };

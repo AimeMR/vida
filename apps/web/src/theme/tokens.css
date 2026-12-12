@@ -1,18 +1,18 @@
 @import 'tailwindcss';
 
 :root {
-  /* Superficies (tema pastel clar) */
+  /* Superficies (tema clar) */
   --bg-canvas: #fffdf7;
   --bg-sidebar: #faf6ec;
   --bg-surface: #ffffff;
   --bg-user-bubble: #f5efe0;
   --bg-hover: #f3ecd9;
   --border-subtle: #ece5d5;
-  --border-grid: #f2ece0;
+  --border-grid: #ece5d5;
 
   /* Tipografia */
   --text-primary: #1f1d1a;
-  --text-secondary: #8c857a;
+  --text-secondary: #7d776c;
 
   /* Orbe groc */
   --orb-highlight: #fffde6;
@@ -24,6 +24,10 @@
   --accent-primary: #fde068;
   --accent-primary-hover: #f8d347;
   --accent-primary-foreground: #1f1d1a;
+  /* Modo comprobador (A29): veredicto. */
+  --veredicte-cert: #15803d;
+  --veredicte-aproximat: #b45309;
+  --veredicte-fals: #b91c1c;
 
   /* Estats i paleta categòrica (ECharts / MapLibre) */
   --mint-ring: #84dfba;
@@ -43,8 +47,9 @@
   --amber-bg: #ffe89e;
   --amber-text: #3d2e05;
 
-  --error-soft: #f28b82;
+  --error-soft: #e0574c;
   --error-bg: #fadbd8;
+  --error-text: #7a231d;
 
   /* Escala de mida de font */
   --font-scale: 1;
@@ -72,17 +77,51 @@
   --radius: 1.25rem;
 }
 
-/* Tokens foscos reservats (D39: preparats, no actius a v1) */
+/* Tokens foscos (D63 · paleta oficial clara/fosca VIDA) */
 [data-theme='dark'] {
-  --bg-canvas: #181714;
-  --bg-sidebar: #1f1d19;
-  --bg-surface: #262420;
-  --bg-user-bubble: #302c24;
-  --bg-hover: #383329;
-  --border-subtle: #3d382e;
-  --border-grid: #312d25;
-  --text-primary: #f7f4ec;
-  --text-secondary: #a9a194;
+  color-scheme: dark;
+
+  --bg-canvas: #15130f;
+  --bg-sidebar: #1c1914;
+  --bg-surface: #211e18;
+  --bg-user-bubble: #2c281f;
+  --bg-hover: #2a261e;
+  --border-subtle: #332e26;
+  --border-grid: #332e26;
+  --text-primary: #f3efe6;
+  --text-secondary: #a59d8f;
+
+  --orb-glow: rgba(255, 212, 112, 0.24);
+
+  /* Groc de marca i error (idèntics en tots dos temes) */
+  --accent-primary: #fde068;
+  --accent-primary-hover: #f8d347;
+  --accent-primary-foreground: #1f1d1a;
+  --veredicte-cert: #4ade80;
+  --veredicte-aproximat: #fbbf24;
+  --veredicte-fals: #f87171;
+  --error-soft: #e0574c;
+
+  /* Fons i textos semàntics adaptats al tema fosc */
+  --mint-ring: #68d8aa;
+  --mint-bg: #1b3a2d;
+  --mint-series: #5fd19f;
+  --mint-text: #a7f3d0;
+
+  --peach-series: #f5a27a;
+  --peach-bg: #41271c;
+  --peach-text: #fed7c3;
+
+  --sky-series: #7ab8f5;
+  --sky-bg: #1a3047;
+  --sky-text: #bae6fd;
+
+  --amber-series: #f4c430;
+  --amber-bg: #3f3112;
+  --amber-text: #fde68a;
+
+  --error-bg: #3d1d1c;
+  --error-text: #fca5a5;
 }
 
 html[data-font-size='small'] {
@@ -172,4 +211,50 @@ html[data-font-size='large'] {
 .vida-sql-code .hljs-comment {
   color: var(--text-secondary);
   font-style: italic;
+}
+
+/* Ressaltat SQL en mode fosc */
+[data-theme='dark'] .vida-sql-code .hljs-keyword {
+  color: #8cc8ff;
+}
+[data-theme='dark'] .vida-sql-code .hljs-string {
+  color: #86efac;
+}
+[data-theme='dark'] .vida-sql-code .hljs-number,
+[data-theme='dark'] .vida-sql-code .hljs-literal {
+  color: #fdba74;
+}
+/* Controls i popups de MapLibre adaptats al tema actiu */
+.maplibregl-popup-content {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2) !important;
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--bg-surface) !important;
+}
+[data-theme='dark'] .maplibregl-ctrl-group {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+[data-theme='dark'] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border-subtle);
+}
+[data-theme='dark'] .maplibregl-ctrl-group button:hover {
+  background-color: var(--bg-hover);
+}
+[data-theme='dark'] .maplibregl-ctrl-icon {
+  filter: invert(0.92);
 }

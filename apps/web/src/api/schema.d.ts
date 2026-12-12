@@ -404,6 +404,7 @@ export interface components {
             consulta_origen_id?: string | null;
             /** @description Ausente = true. false = no preguntar por niveles; responder al nivel demanat o a `nivells` */
             preguntar_nivells?: boolean;
+            mode?: components["schemas"]["ModeConsulta"];
         };
         ConsultaCreada: {
             consulta_id: string;
@@ -452,6 +453,61 @@ export interface components {
             creada?: string;
             /** @description Niveles con datos para esta pregunta (D62), incluidos los ya mostrados. El cliente ofrece los no elegidos como chips «Afegeix nivells». */
             nivells_disponibles?: components["schemas"]["DimensioNivells"][];
+            /** @description Veredicto del modo comprobador (docs/23, D65). Solo cuando la pregunta era una afirmación con un dato o `mode: comprovar`. El `estat` sigue siendo `ok`, `aclariment` o `sense_dades`; un cliente que no lo conozca ve una respuesta normal. */
+            comprovacio?: components["schemas"]["Comprovacio"] | null;
+        };
+        /**
+         * @description `comprovar` = tratar la frase como una afirmación y comprobarla con datos (botón «Comprova-ho», docs/23). Ausente = `preguntar`; el backend también detecta afirmaciones.
+         * @default preguntar
+         * @enum {string}
+         */
+        ModeConsulta: "preguntar" | "comprovar";
+        Comprovacio: {
+            /**
+             * @description La afirmación tal como se ha entendido, en catalán
+             * @example Barcelona té 2 milions d'habitants
+             */
+            afirmacio: string;
+            /** @enum {string} */
+            tipus: "valor" | "comparacio" | "ranquing" | "tendencia";
+            /**
+             * @description Lo decide el backend con reglas fijas (docs/23 §4), nunca el LLM
+             * @enum {string}
+             */
+            veredicte: "cert" | "aproximat" | "fals" | "no_comprovable";
+            /** @description El número que dice el usuario, normalizado */
+            valor_afirmat?: number | null;
+            valor_real?: number | null;
+            /**
+             * @example habitants
+             * @example €
+             * @example %
+             */
+            unitat?: string | null;
+            /** @description (valor_afirmat − valor_real) / valor_real × 100. En porcentajes, la diferencia va en `diferencia_punts` */
+            diferencia_pct?: number | null;
+            /** @description Solo si la medida es un porcentaje */
+            diferencia_punts?: number | null;
+            /** @description Año de los datos usados */
+            any?: number | null;
+            /** @description id de `Font` de los datos usados */
+            font?: string | null;
+            /** @description Valor real de cada territorio en `comparacio` (o del territorio comprobado y del nivel alternativo: ciudad y provincia) */
+            valors?: components["schemas"]["ValorComprovat"][];
+            /**
+             * @description Aviso o motivo en catalán: año sustituido, territorio ambiguo o por qué es `no_comprovable`
+             * @example No tinc el 2026; he fet servir el 2025.
+             */
+            motiu?: string | null;
+        };
+        ValorComprovat: {
+            territori: string;
+            /**
+             * @example municipi
+             * @example provincia
+             */
+            nivell?: string | null;
+            valor: number | null;
         };
         ConsultaExplicada: {
             sql: string;
@@ -544,12 +600,20 @@ export interface components {
             mostreig?: components["schemas"]["Mostreig"] | null;
         };
         /**
-         * @description Solo cuando `tipus` es `mapa`. Claves: código Idescat de comarca (2 dígitos, "13")
-         *     o de municipio (6 dígitos con dígito de control, "080193"). Las mismas que lleva el TopoJSON.
+         * @description Solo cuando `tipus` es `mapa`. Las claves son las mismas que lleva el TopoJSON y dependen de `ambit`:
+         *     - `catalunya` (o sin `ambit`): código Idescat de comarca (2 dígitos, "13") o de municipio
+         *       (6 dígitos con dígito de control, "080193").
+         *     - `espanya`: código INE de municipio (5 dígitos, "08019"), provincia (2 dígitos, "08") o
+         *       comunidad autónoma (2 dígitos, "09").
          */
         Geo: {
             /** @enum {string} */
-            nivell: "comarca" | "municipi";
+            nivell: "comarca" | "municipi" | "provincia" | "ccaa";
+            /**
+             * @description Territorio de los códigos. Si no viene, `catalunya` (compatibilidad con la v1.1).
+             * @enum {string}
+             */
+            ambit?: "catalunya" | "espanya";
             camp_codi: string;
             /** @description 1 capa = coropleta/extrusión/calor; 2 capas = comparativa (split screen) */
             capes: components["schemas"]["CapaGeo"][];
@@ -557,7 +621,7 @@ export interface components {
                 [key: string]: string;
             };
             /**
-             * @description El mismo indicador al otro nivel territorial (comarca ↔ municipio), calculado por el
+             * @description El mismo indicador a otro nivel territorial (comarca ↔ municipio, provincia ↔ ccaa…), calculado por el
              *     backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
              *     y no ofrece el selector de nivel.
              */
@@ -566,7 +630,12 @@ export interface components {
         /** @description Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`. */
         GeoNivell: {
             /** @enum {string} */
-            nivell: "comarca" | "municipi";
+            nivell: "comarca" | "municipi" | "provincia" | "ccaa";
+            /**
+             * @description Como `Geo.ambit`. Si no viene, el de `Geo`.
+             * @enum {string}
+             */
+            ambit?: "catalunya" | "espanya";
             camp_codi: string;
             capes: components["schemas"]["CapaGeo"][];
             etiquetes?: {

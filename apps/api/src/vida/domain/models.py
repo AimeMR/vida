@@ -47,6 +47,9 @@ CodiError = Literal[
     "ERROR_INTERN",
 ]
 FormatExport = Literal["xlsx", "csv", "parquet"]
+ModeConsulta = Literal["preguntar", "comprovar"]
+TipusAfirmacio = Literal["valor", "comparacio", "ranquing", "tendencia"]
+Veredicte = Literal["cert", "aproximat", "fals", "no_comprovable"]
 Valor = str | int | float | bool | None
 Fila = dict[str, Valor]
 
@@ -67,6 +70,7 @@ class NovaConsulta(Model):
     nivells: dict[str, list[str]] | None = None
     consulta_origen_id: str | None = None
     preguntar_nivells: bool = True
+    mode: ModeConsulta = "preguntar"
 
 
 class ConsultaCreada(Model):
@@ -128,14 +132,16 @@ class CapaGeo(Model):
 
 
 class GeoNivell(Model):
-    nivell: Literal["comarca", "municipi"]
+    nivell: Literal["comarca", "municipi", "provincia", "ccaa"]
+    ambit: Literal["catalunya", "espanya"] | None = None
     camp_codi: str
     capes: list[CapaGeo] = Field(min_length=1, max_length=2)
     etiquetes: dict[str, str] = {}
 
 
 class Geo(Model):
-    nivell: Literal["comarca", "municipi"]
+    nivell: Literal["comarca", "municipi", "provincia", "ccaa"]
+    ambit: Literal["catalunya", "espanya"] | None = None
     camp_codi: str
     capes: list[CapaGeo] = Field(min_length=1, max_length=2)
     etiquetes: dict[str, str] = {}
@@ -244,6 +250,29 @@ class TempsMs(Model):
         return {k: v for k, v in handler(self).items() if v is not None}
 
 
+class ValorComprovat(Model):
+    territori: str
+    nivell: str | None = None
+    valor: float | None
+
+
+class Comprovacio(Model):
+    """Veredicto del modo comprobador (docs/23, D65). Lo decide `domain/comprovacio.py`."""
+
+    afirmacio: str
+    tipus: TipusAfirmacio
+    veredicte: Veredicte
+    valor_afirmat: float | None = None
+    valor_real: float | None = None
+    unitat: str | None = None
+    diferencia_pct: float | None = None
+    diferencia_punts: float | None = None
+    any: int | None = None
+    font: str | None = None
+    valors: list[ValorComprovat] = []
+    motiu: str | None = None
+
+
 class Resposta(Model):
     consulta_id: str
     conversa_id: str
@@ -261,6 +290,7 @@ class Resposta(Model):
     temps_ms: TempsMs
     creada: datetime | None = None
     nivells_disponibles: list[DimensioNivells] = []
+    comprovacio: Comprovacio | None = None
 
 
 class ErrorDetall(Model):
@@ -393,7 +423,7 @@ class Fet(Model):
     etiqueta: str | None = None  # a qué categoría se refiere ("Terrassa")
 
 
-Intencio = Literal["dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu"]
+Intencio = Literal["dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu", "afirmacio"]
 NivellSQL = Literal["trivial", "estandard", "complexa"]
 
 NomEina = Literal["descriu_taula", "executa_sql", "declarar_fora_cobertura"]
@@ -423,6 +453,22 @@ class RespostaSqlDirecta(Model):
     estat: Literal["sql", "fora_cobertura"]
     sql: str | None = None
     motiu: str | None = None
+
+
+class Afirmacio(Model):
+    """Lo que afirma el usuario, extraído por `A(nr)` (`extreure_afirmacio.md`, docs/23 §3).
+
+    `valor` lo normaliza el modelo, pero `domain/comprovacio.py` lo vuelve a leer del texto.
+    """
+
+    text: str
+    tipus: TipusAfirmacio = "valor"
+    territoris: list[str] = []
+    mesura: str | None = None
+    any: int | None = None
+    valor: float | None = None
+    unitat: str | None = None
+    comparador: Literal["igual", "aprox", "mes_de", "menys_de"] = "igual"
 
 
 class CridaEina(Model):
@@ -504,7 +550,7 @@ class ColumnaCataleg(Model):
     etiqueta: str
     tipus: TipusCamp
     unitat: str | None = None
-    nivell: Literal["comarca", "municipi"] | None = None
+    nivell: Literal["comarca", "municipi", "provincia", "ccaa"] | None = None
 
 
 class CoberturaCataleg(Model):

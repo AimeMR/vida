@@ -47,7 +47,14 @@ def _num(v: Valor) -> float | None:
 
 
 def _es_mesura(c: Camp) -> bool:
-    return c.tipus in _MESURES
+    """F3: una edad en años (`edat_inici_grup`, `edat`) es una categoría, no una medida."""
+    return c.tipus in _MESURES and c.unitat != "anys"
+
+
+def _es_valor(c: Camp) -> bool:
+    """Una medida que se pinta como valor. Una edad en años (`edat_inici_grup`) es una
+    categoría, no un valor: si no, la pirámide dibuja edades en vez de población (F3 de G13)."""
+    return _es_mesura(c) and c.unitat != "anys"
 
 
 def _es_geo(c: Camp) -> bool:
@@ -97,7 +104,7 @@ def _resol_codificacio(
     y: list[Camp] = []
     for nom in cp.y:
         camp = cols.get(nom)
-        if camp is None or not _es_mesura(camp):
+        if camp is None or not _es_valor(camp):
             return None
         y.append(camp)
 
@@ -154,7 +161,7 @@ def _muntar_mapa(
 
     camps_valor = [c.camp for c in cod.y]
     if not camps_valor:
-        camps_valor = [c.camp for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)][:2]
+        camps_valor = [c.camp for c in resultat.columnes if _es_valor(c) and not _es_geo(c)][:2]
     if not camps_valor:
         return None
 
@@ -205,7 +212,7 @@ def _muntar_piramide(
     camp_grup = cod.x or cols.get("grup_edat")
     camp_sexe = cod.serie or cols.get("sexe")
     mesura = cod.y[0] if cod.y else cols.get("poblacio")
-    if camp_grup is None or camp_sexe is None or mesura is None or not _es_mesura(mesura):
+    if camp_grup is None or camp_sexe is None or mesura is None or not _es_valor(mesura):
         return None
 
     agrupats: dict[str, list[float]] = {}  # grup -> [homes, dones]
@@ -643,14 +650,14 @@ def _reparar_proposta(
     """Repara pequeñas incoherencias de la propuesta del agente antes de descartarla (G10)."""
     tipus = proposta.tipus
     cp = proposta.codificacio
-    y_valids = [nom for nom in cp.y if nom in cols and _es_mesura(cols[nom])]
+    y_valids = [nom for nom in cp.y if nom in cols and _es_valor(cols[nom])]
     serie_valida = cp.serie if (cp.serie and cp.serie in cols) else None
     x_valid = cp.x if (cp.x and cp.x in cols) else None
 
     if tipus == "barres_agrupades" and len(y_valids) <= 1 and serie_valida is None:
         tipus = "barres"
 
-    mesures_disponibles = [c.camp for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)]
+    mesures_disponibles = [c.camp for c in resultat.columnes if _es_valor(c) and not _es_geo(c)]
     if not y_valids and mesures_disponibles:
         if tipus == "kpi":
             y_valids = mesures_disponibles[:3]
@@ -693,7 +700,7 @@ def _rescat_determinista(
     if not resultat.files:
         return []
 
-    mesures = [c for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)]
+    mesures = [c for c in resultat.columnes if _es_valor(c) and not _es_geo(c)]
     if not mesures:
         return []
 
@@ -755,12 +762,14 @@ def _rescat_determinista(
 
     # 4. Codis territorials amb ≥ 3 territoris → Mapa (+ barres com alternativa)
     if camp_geo is not None and len(territoris) >= geo.MIN_TERRITORIS:
+        opc_mapa = OpcionsGrafic(mode_mapa="comparativa") if len(mesures) >= 2 else OpcionsGrafic()
         prop_mapa = PropostaVisualitzacio(
             tipus="mapa",
             titol=titol,
             puntuacio=0.9,
             motiu="Distribució territorial per comarques o municipis",
             codificacio=CodificacioProposta(x=camp_geo.camp, y=[m.camp for m in mesures[:2]]),
+            opcions=opc_mapa,
         )
         spec_m = _muntar_proposta(resultat, prop_mapa, cols, spec_id="c_mapa")
         if spec_m is not None:
@@ -836,6 +845,9 @@ def _construir_tipus_explicit(
     return None
 
 
+_PROVINCIES_CATALUNYA = 4
+
+
 def _promoure_o_inserir(
     specs: list[ChartSpec],
     tipus: TipusGrafic,
@@ -909,19 +921,23 @@ def ensamblar_visualitzacio(
                 specs, tipus_explicit, resultat, cols, titol_defecte, posicio=0
             )
 
-        idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
-        if not respectat and idx_mapa is not None:
-            es_territorial = nivell_demanat(titol_defecte) in (
-                "comarca",
-                "municipi",
-            ) and not es_ranquing_top_n(titol_defecte)
-            if es_territorial:
-                if idx_mapa > 0:
-                    specs.insert(0, specs.pop(idx_mapa))
-            elif idx_mapa > 1:
+        nivell_pregunta = nivell_demanat(titol_defecte)
+        # Las 4 provincias de Catalunya se leen mejor en barras que en el mapa de España.
+        es_territorial = (
+            nivell_pregunta in ("comarca", "municipi", "ccaa")
+            or (nivell_pregunta == "provincia" and len(resultat.files) > _PROVINCIES_CATALUNYA)
+        ) and not es_ranquing_top_n(titol_defecte)
+        if not respectat and es_territorial:
+            # F11 / G11(3.2): promover o insertar `mapa` en consultas territoriales.
+            _promoure_o_inserir(specs, "mapa", resultat, cols, titol_defecte, posicio=0)
+        else:
+            idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
+            if (
+                idx_mapa is not None
+                and idx_mapa > 1
+                and (not respectat or tipus_explicit != "mapa")
+            ):
                 specs.insert(1, specs.pop(idx_mapa))
-        elif respectat and tipus_explicit != "mapa" and idx_mapa is not None and idx_mapa > 1:
-            specs.insert(1, specs.pop(idx_mapa))
 
         if (
             not respectat
@@ -952,6 +968,18 @@ def ensamblar_visualitzacio(
             if grafic_idx is not None:
                 grafic = specs.pop(grafic_idx)
                 specs.insert(0, grafic)
+
+    # L1: completar alternativas deterministas en < 1 ms (el LLM solo genera el gráfico principal).
+    if len(specs) < 1 + MAX_ALTERNATIVES:
+        tipus_presents = {s.tipus for s in specs}
+        for spec_r in _rescat_determinista(resultat, cols, titol_defecte):
+            if spec_r.tipus not in tipus_presents:
+                specs.append(spec_r)
+                tipus_presents.add(spec_r.tipus)
+            if len(specs) >= 1 + MAX_ALTERNATIVES:
+                break
+        if "taula" not in tipus_presents and len(specs) < 1 + MAX_ALTERNATIVES:
+            specs.append(spec_taula(resultat, titol_defecte))
 
     return Visualitzacio(principal=specs[0], alternatives=specs[1 : 1 + MAX_ALTERNATIVES])
 

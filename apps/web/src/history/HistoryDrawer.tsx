@@ -1,23 +1,33 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  ChartColumn,
   FileSpreadsheet,
+  Moon,
   PanelLeftClose,
   Search,
   Settings,
   ShieldAlert,
+  Sun,
   Trash2,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { ChartTypeIconsStrip } from '@/answer/ChartTypeIcon';
+import { extreureRespostesAmbGrafic, extreureTipusGrafics } from '@/answer/graficsConversa';
+import type { Conversa, Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Tabs } from '@/components/ui/tabs';
+import { Tooltip } from '@/components/ui/tooltip';
 import { MiniOrb } from '@/orb/OrbScene';
 import {
+  conversaDetallQueryKey,
   EXCEL_CONVERSA_DISPONIBLE,
   exportUrls,
   useConsultesBloquejades,
   useConverses,
+  useDetallsConverses,
   useEsborrarConversa,
   useEsborrarTotesConverses,
   useObrirConversa,
@@ -33,10 +43,18 @@ export function HistoryDrawer() {
   const sidebarOberta = useVida((s) => s.sidebarOberta);
   const toggleSidebar = useVida((s) => s.toggleSidebar);
   const conversaIdActiva = useVida((s) => s.conversaId);
+  const vistaConversa = useVida((s) => s.vistaConversa);
+  const setVistaConversa = useVida((s) => s.setVistaConversa);
+  const missatges = useVida((s) => s.missatges);
   const carregarConversa = useVida((s) => s.carregarConversa);
   const novaConversa = useVida((s) => s.novaConversa);
   const midaFont = useVida((s) => s.midaFont);
   const setMidaFont = useVida((s) => s.setMidaFont);
+  const tema = useVida((s) => s.tema);
+  const setTema = useVida((s) => s.setTema);
+  const mostrarBarretina = useVida((s) => s.mostrarBarretina);
+  const setMostrarBarretina = useVida((s) => s.setMostrarBarretina);
+  const queryClient = useQueryClient();
 
   const [cercaInput, setCercaInput] = useState('');
   const [cercaDebounced, setCercaDebounced] = useState('');
@@ -50,14 +68,48 @@ export function HistoryDrawer() {
   }, [cercaInput]);
 
   const { data: converses = [], isLoading } = useConverses(cercaDebounced);
+  const conversaIds = useMemo(() => converses.map((c) => c.conversa_id), [converses]);
+  const detallsConverses = useDetallsConverses(conversaIds);
   const obrirConversa = useObrirConversa();
   const esborrarConversa = useEsborrarConversa();
   const esborrarTotes = useEsborrarTotesConverses();
   const { data: bloquejades = [] } = useConsultesBloquejades(seguretatOberta);
 
+  const respostesActives = useMemo<Resposta[]>(() => {
+    const resultat: Resposta[] = [];
+    for (const msg of missatges) {
+      if (msg.rol === 'assistent') {
+        resultat.push(msg.resposta);
+      }
+    }
+    return resultat;
+  }, [missatges]);
+
+  useEffect(() => {
+    if (!conversaIdActiva || respostesActives.length === 0) return;
+    queryClient.setQueryData<Conversa>(conversaDetallQueryKey(conversaIdActiva), (anterior) => ({
+      conversa_id: conversaIdActiva,
+      titol: anterior?.titol ?? respostesActives[0]?.pregunta.slice(0, 60) ?? '',
+      consultes: respostesActives,
+    }));
+  }, [conversaIdActiva, queryClient, respostesActives]);
+
   const handleObrir = async (id: string) => {
+    if (id === conversaIdActiva) {
+      setVistaConversa('xat');
+      return;
+    }
     const conversa = await obrirConversa.mutateAsync(id);
-    carregarConversa(conversa);
+    carregarConversa(conversa, 'xat');
+  };
+
+  const handleObrirGrafics = async (id: string) => {
+    if (id === conversaIdActiva) {
+      setVistaConversa('grafics');
+      return;
+    }
+    const conversa = await obrirConversa.mutateAsync(id);
+    carregarConversa(conversa, 'grafics');
   };
 
   const handleEsborrarUna = async (id: string) => {
@@ -129,45 +181,82 @@ export function HistoryDrawer() {
                 <ul className="flex flex-col gap-1">
                   {converses.map((conv) => {
                     const active = conv.conversa_id === conversaIdActiva;
+                    const consultes: readonly Resposta[] = active
+                      ? respostesActives
+                      : (detallsConverses[conv.conversa_id]?.consultes ?? []);
+                    const tipusGrafics = extreureTipusGrafics(consultes);
+                    const nGrafics = extreureRespostesAmbGrafic(consultes).length;
+                    const graficsActius = active && vistaConversa === 'grafics';
+
                     return (
                       <li
                         key={conv.conversa_id}
-                        className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 transition-colors ${
+                        className={`group flex items-start justify-between gap-1.5 rounded-xl px-2.5 py-2 transition-colors ${
                           active ? 'bg-[var(--bg-user-bubble)]' : 'hover:bg-[var(--bg-hover)]'
                         }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => void handleObrir(conv.conversa_id)}
-                          className="min-w-0 flex-1 text-left cursor-pointer"
-                        >
-                          <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                            {conv.titol}
-                          </div>
-                          <div className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
-                            {formatDataHora(conv.actualitzada)} · {conv.n_consultes}
-                          </div>
-                        </button>
-
-                        <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100">
-                          {EXCEL_CONVERSA_DISPONIBLE ? (
-                            <a
-                              href={exportUrls.conversa(conv.conversa_id)}
-                              download
-                              title={TEXTOS_HISTORIAL.exportarExcel}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
-                            >
-                              <FileSpreadsheet className="h-3.5 w-3.5" />
-                            </a>
-                          ) : null}
+                        <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            onClick={() => void handleEsborrarUna(conv.conversa_id)}
-                            title={TEXTOS_HISTORIAL.esborrarConversa}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-bg)] hover:text-[#7a231d] cursor-pointer"
+                            onClick={() => void handleObrir(conv.conversa_id)}
+                            className="w-full text-left cursor-pointer"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                              {conv.titol}
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
+                              {formatDataHora(conv.actualitzada)} · {conv.n_consultes}
+                            </div>
                           </button>
+
+                          {tipusGrafics.length > 0 ? (
+                            <ChartTypeIconsStrip tipus={tipusGrafics} className="mt-1.5" />
+                          ) : null}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
+                          {nGrafics > 0 ? (
+                            <Tooltip
+                              portal
+                              side="top"
+                              align="end"
+                              content={TEXTOS_HISTORIAL.veureGrafics}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => void handleObrirGrafics(conv.conversa_id)}
+                                aria-label={TEXTOS_HISTORIAL.veureGrafics}
+                                className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                                  graficsActius
+                                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-xs'
+                                    : 'text-[var(--text-secondary)] opacity-75 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] group-hover:opacity-100'
+                                }`}
+                              >
+                                <ChartColumn className="h-3.5 w-3.5" />
+                              </button>
+                            </Tooltip>
+                          ) : null}
+
+                          <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+                            {EXCEL_CONVERSA_DISPONIBLE ? (
+                              <a
+                                href={exportUrls.conversa(conv.conversa_id)}
+                                download
+                                title={TEXTOS_HISTORIAL.exportarExcel}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                              >
+                                <FileSpreadsheet className="h-3.5 w-3.5" />
+                              </a>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => void handleEsborrarUna(conv.conversa_id)}
+                              title={TEXTOS_HISTORIAL.esborrarConversa}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-bg)] hover:text-[var(--error-text)] cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </li>
                     );
@@ -213,6 +302,57 @@ export function HistoryDrawer() {
             />
           </div>
 
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-semibold">{TEXTOS_HISTORIAL.tema}</span>
+            <Tabs
+              value={tema}
+              onChange={setTema}
+              options={[
+                {
+                  value: 'light',
+                  label: TEXTOS_HISTORIAL.temaClar,
+                  icon: <Sun className="h-3.5 w-3.5" />,
+                },
+                {
+                  value: 'dark',
+                  label: TEXTOS_HISTORIAL.temaFosc,
+                  icon: <Moon className="h-3.5 w-3.5" />,
+                },
+              ]}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                {TEXTOS_HISTORIAL.barretina}
+              </div>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {TEXTOS_HISTORIAL.barretinaDesc}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mostrarBarretina}
+              aria-label={TEXTOS_HISTORIAL.barretina}
+              onClick={() => setMostrarBarretina(!mostrarBarretina)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                mostrarBarretina
+                  ? 'border-[var(--orb-shadow)] bg-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-sidebar)]'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 rounded-full shadow-xs transition-transform ${
+                  mostrarBarretina
+                    ? 'translate-x-5 bg-[var(--accent-primary-foreground)]'
+                    : 'translate-x-1 bg-[var(--text-secondary)]'
+                }`}
+              />
+            </button>
+          </div>
+
           <div className="border-t border-[var(--border-subtle)] pt-4">
             {!confirmEsborrar ? (
               <Button variant="destructive" size="sm" onClick={() => setConfirmEsborrar(true)}>
@@ -221,7 +361,7 @@ export function HistoryDrawer() {
               </Button>
             ) : (
               <div className="flex flex-col gap-2.5 rounded-2xl bg-[var(--error-bg)]/60 p-3">
-                <p className="text-xs font-semibold text-[#7a231d]">
+                <p className="text-xs font-semibold text-[var(--error-text)]">
                   {TEXTOS_HISTORIAL.confirmarEsborrar}
                 </p>
                 <div className="flex gap-2">
@@ -276,7 +416,7 @@ export function HistoryDrawer() {
                   <span className="font-mono">{item.consulta_id}</span>
                   <span>{formatDataHora(item.data)}</span>
                 </div>
-                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-[var(--bg-surface)] p-2 font-mono text-xs text-[#7a231d]">
+                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-[var(--bg-surface)] p-2 font-mono text-xs text-[var(--error-text)]">
                   {item.sql}
                 </pre>
                 <p className="mt-1.5 text-xs text-[var(--text-primary)]">{item.motiu}</p>

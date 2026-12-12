@@ -3,6 +3,7 @@
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 from vida.domain.models import (
     Aclariment,
+    Afirmacio,
     Camp,
     ChartSpec,
     CodificacioProposta,
@@ -38,6 +39,16 @@ def _spec_a_proposta(spec: ChartSpec) -> PropostaVisualitzacio:
     )
 
 
+def _sql_fake() -> str:
+    """SQL del fixture con `periode` para superar la verificación multi-año del agente."""
+    r = resposta_fixture()
+    assert r.consulta is not None
+    sql = r.consulta.sql
+    if "periode" not in sql.lower() and "WHERE " in sql:
+        sql = sql.replace("WHERE ", "WHERE periode = 2025 AND ", 1)
+    return sql
+
+
 class FakeLLM:
     async def generar_sql_directa(
         self,
@@ -45,9 +56,7 @@ class FakeLLM:
         esquema: str,
         historial: list[MissatgeAgent],
     ) -> RespostaSqlDirecta:
-        r = resposta_fixture()
-        assert r.consulta is not None
-        return RespostaSqlDirecta(estat="sql", sql=r.consulta.sql)
+        return RespostaSqlDirecta(estat="sql", sql=_sql_fake())
 
     async def generar_sql(
         self,
@@ -56,11 +65,9 @@ class FakeLLM:
         historial: list[MissatgeAgent],
         nivell: NivellSQL = "estandard",
     ) -> PasAgent:
-        r = resposta_fixture()
-        assert r.consulta is not None
         if any(m.rol == "tool" for m in historial):
             return PasAgent(text="Fet.", model="fake")
-        crida = CridaEina(id="crida_1", nom="executa_sql", arguments={"sql": r.consulta.sql})
+        crida = CridaEina(id="crida_1", nom="executa_sql", arguments={"sql": _sql_fake()})
         return PasAgent(crides=[crida], model="fake")
 
     async def sintetitzar_resposta(
@@ -91,6 +98,19 @@ class FakeLLM:
         aclariment = resposta_fixture("resposta_aclariment.json").aclariment
         assert aclariment is not None
         return aclariment
+
+    async def extreure_afirmacio(self, frase: str) -> Afirmacio:
+        """La afirmación del fixture del modo comprobador (Barcelona, 2 milions)."""
+        c = resposta_fixture("resposta_comprovacio.json").comprovacio
+        assert c is not None
+        return Afirmacio(
+            text=c.afirmacio,
+            tipus=c.tipus,
+            territoris=[v.territori for v in c.valors[:1]],
+            mesura="poblacio",
+            valor=c.valor_afirmat,
+            unitat=c.unitat,
+        )
 
     async def resumir(self, fets: list[Fet]) -> str:
         return "Resum de mostra generat pel fake (Dades de mostra)."

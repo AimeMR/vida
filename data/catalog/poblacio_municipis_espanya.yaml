@@ -1,0 +1,46 @@
+# Catàleg (docs/07, docs/21). Textos en català: els llegeix l'agent.
+taula: poblacio_municipis_espanya
+descripcio: >-
+  Població empadronada de tots els municipis d'Espanya per any (1996–2026), total i per
+  sexe, amb província i comunitat autònoma. Dona la població de qualsevol municipi, província,
+  comunitat autònoma o del total d'Espanya, de qualsevol any entre 1996 i 2026.
+cobertura:
+  ambit: "Espanya sencera: tots els 8.132 municipis, 52 províncies i 19 comunitats i ciutats autònomes"
+  periode: "1996–2026 (sense 1997, que l'INE no publica)"
+  restriccions: "Sense edat ni comarques. Per a Catalunya per comarques o municipis, poblacio_municipis (xifres properes, no idèntiques)."
+font:
+  id: ine_padro
+  nom: "INE · Xifres oficials del padró per municipi"
+  url: https://www.ine.es/jaxiT3/Tabla.htm?t=29005
+  data_actualitzacio: 2026-12-12
+columnes:
+  - { camp: periode, etiqueta: Any, tipus: any }
+  - { camp: codi_municipi, etiqueta: Codi municipi (INE), tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_provincia, etiqueta: Codi província, tipus: codi_geo, nivell: provincia }
+  - { camp: provincia, etiqueta: Província, tipus: text }
+  - { camp: codi_ccaa, etiqueta: Codi comunitat autònoma, tipus: codi_geo, nivell: ccaa }
+  - { camp: ccaa, etiqueta: Comunitat autònoma, tipus: text }
+  - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: habitants }
+  - { camp: homes, etiqueta: Homes, tipus: enter, unitat: habitants }
+  - { camp: dones, etiqueta: Dones, tipus: enter, unitat: habitants }
+exemples:
+  - "Quina és la població de cada província d'Espanya?"
+  - "Quines comunitats autònomes tenen més habitants?"
+pistes:
+  - "Per províncies: SELECT codi_provincia, provincia, SUM(poblacio) AS poblacio FROM poblacio_municipis_espanya WHERE periode = 2025 GROUP BY ALL (amb codi_provincia es pinta el mapa). Per comunitats, igual amb codi_ccaa, ccaa. Total d'Espanya: SUM(poblacio) sense agrupar."
+  - "Un municipi: nom exacte (municipi = 'Madrid'); hi ha noms repetits, si cal filtra també per provincia."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+nivells:
+  territori:
+    base: municipi
+    disponibles: [municipi, provincia, ccaa, espanya]
+    unio: dim_territori_espanya
+  sexe:
+    base: per_sexe
+    disponibles: [per_sexe, total]
+mesures:
+  poblacio: { agregacio: suma }
+  homes: { agregacio: suma }
+  dones: { agregacio: suma }

@@ -7,7 +7,7 @@ type EstatModel = 'ok' | 'degradat' | 'caigut';
 function modelDotClass(estat: EstatModel): string {
   if (estat === 'ok') return 'bg-[#46c989]';
   if (estat === 'degradat') return 'bg-[#f4c430]';
-  return 'bg-[#f2645a]';
+  return 'bg-[var(--error-soft)]';
 }
 
 export function ConnexioBadge() {
@@ -26,8 +26,8 @@ export function ConnexioBadge() {
   if (isError || !data) {
     return (
       <Tooltip side="bottom" align="start" content={textos.senseConnexioTooltip}>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)]/60 px-2.5 py-1 text-xs font-semibold text-[#7a231d]">
-          <span className="h-2 w-2 rounded-full bg-[#d9483b] ring-2 ring-[var(--error-bg)]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)]/60 px-2.5 py-1 text-xs font-semibold text-[var(--error-text)]">
+          <span className="h-2 w-2 rounded-full bg-[var(--error-soft)] ring-2 ring-[var(--error-bg)]" />
           <span>{textos.senseConnexio}</span>
         </span>
       </Tooltip>
@@ -50,7 +50,7 @@ export function ConnexioBadge() {
 
   const tooltipContent = (
     <div className="flex flex-col gap-1.5 text-left">
-      <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-1 text-[11px] font-bold">
+      <div className="flex items-center justify-between gap-4 border-b border-current/15 pb-1 text-[11px] font-bold">
         <span>{textos.modelsTitol}</span>
         <span className="opacity-70">v{data.versio}</span>
       </div>
@@ -66,7 +66,7 @@ export function ConnexioBadge() {
         ))}
       </div>
       {teFakes ? (
-        <div className="border-t border-white/15 pt-1 text-[10px] opacity-85">
+        <div className="border-t border-current/15 pt-1 text-[10px] opacity-85">
           <span className="font-bold">{textos.fakesTitol}:</span> {fakes.join(', ')}
         </div>
       ) : null}

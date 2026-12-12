@@ -1,22 +1,32 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, BadgeCheck } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import type { TipusGrafic } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { CONVERSES_QUERY_KEY } from '@/state/queries/converses';
 import { useVida } from '@/state/store';
+import { TEXTOS_COMPROVACIO } from '@/theme/textos/comprovacio';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 
 import { FontInput } from './FontInput';
 import { NivellsSelector } from './NivellsSelector';
 import { VizSelector } from './VizSelector';
 
-export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 'bottom' }) {
+export function TextComposer({
+  dropdownSide = 'top',
+  ample = false,
+}: {
+  dropdownSide?: 'top' | 'bottom';
+  /** Al xat: tan ample com la conversa (si no, 840 px com a l'inici). */
+  ample?: boolean;
+}) {
   const [text, setText] = useState('');
   const [tipusPreferit, setTipusPreferit] = useState<TipusGrafic | null>(null);
   const [fontPreferida, setFontPreferida] = useState<string | null>(null);
 
+  const comprovar = useVida((s) => s.modeComprovar);
+  const setComprovar = useVida((s) => s.setModeComprovar);
   const enviarPregunta = useVida((s) => s.enviarPregunta);
   const consultaEnCurs = useVida((s) => s.consultaEnCurs);
   const queryClient = useQueryClient();
@@ -33,6 +43,7 @@ export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 
     void enviarPregunta(pregunta, {
       tipusPreferit,
       fontPreferida,
+      mode: comprovar ? 'comprovar' : 'preguntar',
       onConversesInvalidated: () => {
         void queryClient.invalidateQueries({ queryKey: CONVERSES_QUERY_KEY });
       },
@@ -40,14 +51,19 @@ export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto w-full max-w-[840px] px-4 pb-5 pt-2">
+    <form
+      onSubmit={handleSubmit}
+      className={`mx-auto w-full px-4 pb-5 pt-2 ${ample ? 'max-w-none' : 'max-w-[840px]'}`}
+    >
       <div className="flex flex-col gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 shadow-sm focus-within:border-[var(--orb-mid)]">
         <div className="flex items-center gap-2">
           <input
             type="text"
             value={text}
             onChange={(ev) => setText(ev.target.value)}
-            placeholder={TEXTOS_COMU.placeholderPregunta}
+            placeholder={
+              comprovar ? TEXTOS_COMPROVACIO.placeholder : TEXTOS_COMU.placeholderPregunta
+            }
             disabled={busy}
             className="h-10 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] outline-none disabled:opacity-60"
           />
@@ -62,6 +78,18 @@ export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 
           <VizSelector value={tipusPreferit} onChange={setTipusPreferit} side={dropdownSide} />
           <NivellsSelector side={dropdownSide} />
           <FontInput value={fontPreferida} onChange={setFontPreferida} side={dropdownSide} />
+          <Button
+            type="button"
+            variant={comprovar ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={comprovar}
+            title={TEXTOS_COMPROVACIO.botoTooltip}
+            onClick={() => setComprovar(!comprovar)}
+            className="h-8 gap-1.5 rounded-full text-xs"
+          >
+            <BadgeCheck className="h-3.5 w-3.5" />
+            {TEXTOS_COMPROVACIO.boto}
+          </Button>
         </div>
       </div>
     </form>

@@ -30,13 +30,15 @@ La demo de 24 h tiene que ser lo más bonita y funcional posible. **El MVP tiene
 | Informe | **PDF activado manualmente desde la card (requisito mínimo, D52, D59)** | — (fuera del router de voz/respuestas, D59) |
 | Historial | Guardar conversaciones | Listar, buscar, borrar |
 | Seguridad | Guarda SQL, solo lectura, rate limit | Página de consultas bloqueadas para el pitch |
+| Modo comprobador | — | **Hecho en i4** (`docs/23`, D65): comprueba con datos una afirmación del usuario («Barcelona té 2 milions d'habitants») y da un veredicto decidido en Python |
+| Ámbito | Catalunya (municipio, comarca, provincia) | **España en i4** (`docs/21`, `docs/22`): población por municipio y renta por provincia y comunidad, del INE |
 | Accesibilidad | Sin requisitos formales (D50) | — |
 
-**Fuera de la v1:** usuarios y login, subida de ficheros, tema oscuro, WebRTC.
+**Fuera de la v1:** usuarios y login, subida de ficheros, WebRTC. (El tema oscuro entra con el rediseño, D63.)
 
 ## Roadmap posterior
 
-Lo que se queda fuera de la v1, y por qué: autenticación (Auth.js o Keycloak) · PostgreSQL con pg_trgm + unaccent · Redis · S3/MinIO · Arrow IPC o DuckDB-Wasm · LiveKit/WebRTC para conversación continua · deck.gl para millones de puntos · tema oscuro (los tokens ya están preparados) · sandbox si algún día se ejecuta Python generado.
+Lo que se queda fuera de la v1, y por qué: autenticación (Auth.js o Keycloak) · PostgreSQL con pg_trgm + unaccent · Redis · S3/MinIO · Arrow IPC o DuckDB-Wasm · LiveKit/WebRTC para conversación continua · deck.gl para millones de puntos · sandbox si algún día se ejecuta Python generado.
 
 ## Restricciones
 
