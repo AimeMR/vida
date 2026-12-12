@@ -5,6 +5,7 @@ export const TEXTOS_HISTORIAL = {
   buit: 'Encara no hi ha converses guardades.',
   carregant: 'Carregant historial…',
   exportarExcel: 'Exporta conversa (.xlsx)',
+  veureGrafics: 'Veure només els gràfics d’aquesta conversa',
   esborrarConversa: 'Esborra la conversa',
   plegarBarra: 'Plega la barra lateral',
   obrirBarra: 'Obre la barra lateral',
