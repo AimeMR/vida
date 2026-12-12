@@ -7,7 +7,13 @@ from typing import Any
 import yaml
 
 from vida.domain.errors import NoTrobat
-from vida.domain.models import ColumnaCataleg, Font, TaulaCataleg
+from vida.domain.models import (
+    ColumnaCataleg,
+    Font,
+    MesuraCataleg,
+    NivellsCataleg,
+    TaulaCataleg,
+)
 
 _FORA = (
     "Qualsevol altre tema (habitatge, sanitat, educació, turisme, economia d'empreses…) "
@@ -94,6 +100,12 @@ class YamlCataleg:
         if taula not in self._taules:
             raise NoTrobat(f"No conec la taula «{taula}».")
         return self._taules[taula]
+
+    def nivells(self, taula: str) -> NivellsCataleg:
+        return self.descriu(taula).nivells
+
+    def mesures(self, taula: str) -> dict[str, MesuraCataleg]:
+        return self.descriu(taula).mesures
 
     def fonts(self) -> list[Font]:
         per_id: dict[str, Font] = {}

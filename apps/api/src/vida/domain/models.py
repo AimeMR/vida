@@ -515,6 +515,50 @@ class CoberturaCataleg(Model):
     restriccions: str | None = None
 
 
+class DimensioCataleg(Model):
+    """Niveles de una dimensión de una tabla (D62, `docs/16` §5.1)."""
+
+    base: str  # el nivel más fino de la tabla
+    disponibles: list[str]  # niveles con datos, del más fino al más grueso; incluye `base`
+    unio: str | None = None  # tabla para subir de nivel (dim_territori)
+    notes: dict[str, str] = {}  # nota de cobertura por nivel, en catalán
+
+
+class NivellsCataleg(Model):
+    """Bloque `nivells` de un YAML del catálogo: qué niveles hay por dimensión."""
+
+    territori: DimensioCataleg | None = None
+    sexe: DimensioCataleg | None = None
+    edat: DimensioCataleg | None = None
+    temps: DimensioCataleg | None = None
+    equivalents: list[str] = []  # misma medida a otro nivel base, en otra tabla
+
+    def dimensions(self) -> dict[str, DimensioCataleg]:
+        return {
+            nom: d
+            for nom, d in (
+                ("territori", self.territori),
+                ("sexe", self.sexe),
+                ("edat", self.edat),
+                ("temps", self.temps),
+            )
+            if d is not None
+        }
+
+
+AgregacioMesura = Literal["suma", "ponderada", "quocient", "no_agregable"]
+
+
+class MesuraCataleg(Model):
+    """Cómo se agrega una medida al subir de nivel (bloque `mesures`)."""
+
+    agregacio: AgregacioMesura
+    pes: str | None = None  # ponderada: columna del peso
+    numerador: str | None = None  # quocient: expresión SQL sobre la tabla
+    denominador: str | None = None  # quocient: columna del denominador
+    taula_pes: str | None = None  # tabla del peso o del denominador; None = la misma
+
+
 class TaulaCataleg(Model):
     """Una tabla o vista del catálogo YAML (`data/catalog/*.yaml`)."""
 
@@ -526,6 +570,8 @@ class TaulaCataleg(Model):
     exemples: list[str] = []
     pistes: list[str] = []
     """Cómo consultarla bien (agregar por comarca, columnas de año…): las lee el agente SQL."""
+    nivells: NivellsCataleg = NivellsCataleg()
+    mesures: dict[str, MesuraCataleg] = {}
 
     @classmethod
     def des_de_yaml(cls, cru: dict[str, Any]) -> "TaulaCataleg":
@@ -538,6 +584,8 @@ class TaulaCataleg(Model):
             columnes=cru["columnes"],
             exemples=cru.get("exemples", []),
             pistes=cru.get("pistes", []),
+            nivells=cru.get("nivells") or {},
+            mesures=cru.get("mesures") or {},
         )
 
 
