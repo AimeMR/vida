@@ -544,12 +544,20 @@ export interface components {
             mostreig?: components["schemas"]["Mostreig"] | null;
         };
         /**
-         * @description Solo cuando `tipus` es `mapa`. Claves: código Idescat de comarca (2 dígitos, "13")
-         *     o de municipio (6 dígitos con dígito de control, "080193"). Las mismas que lleva el TopoJSON.
+         * @description Solo cuando `tipus` es `mapa`. Las claves son las mismas que lleva el TopoJSON y dependen de `ambit`:
+         *     - `catalunya` (o sin `ambit`): código Idescat de comarca (2 dígitos, "13") o de municipio
+         *       (6 dígitos con dígito de control, "080193").
+         *     - `espanya`: código INE de municipio (5 dígitos, "08019"), provincia (2 dígitos, "08") o
+         *       comunidad autónoma (2 dígitos, "09").
          */
         Geo: {
             /** @enum {string} */
-            nivell: "comarca" | "municipi";
+            nivell: "comarca" | "municipi" | "provincia" | "ccaa";
+            /**
+             * @description Territorio de los códigos. Si no viene, `catalunya` (compatibilidad con la v1.1).
+             * @enum {string}
+             */
+            ambit?: "catalunya" | "espanya";
             camp_codi: string;
             /** @description 1 capa = coropleta/extrusión/calor; 2 capas = comparativa (split screen) */
             capes: components["schemas"]["CapaGeo"][];
@@ -557,7 +565,7 @@ export interface components {
                 [key: string]: string;
             };
             /**
-             * @description El mismo indicador al otro nivel territorial (comarca ↔ municipio), calculado por el
+             * @description El mismo indicador a otro nivel territorial (comarca ↔ municipio, provincia ↔ ccaa…), calculado por el
              *     backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
              *     y no ofrece el selector de nivel.
              */
@@ -566,7 +574,12 @@ export interface components {
         /** @description Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`. */
         GeoNivell: {
             /** @enum {string} */
-            nivell: "comarca" | "municipi";
+            nivell: "comarca" | "municipi" | "provincia" | "ccaa";
+            /**
+             * @description Como `Geo.ambit`. Si no viene, el de `Geo`.
+             * @enum {string}
+             */
+            ambit?: "catalunya" | "espanya";
             camp_codi: string;
             capes: components["schemas"]["CapaGeo"][];
             etiquetes?: {

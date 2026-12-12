@@ -128,14 +128,16 @@ class CapaGeo(Model):
 
 
 class GeoNivell(Model):
-    nivell: Literal["comarca", "municipi"]
+    nivell: Literal["comarca", "municipi", "provincia", "ccaa"]
+    ambit: Literal["catalunya", "espanya"] | None = None
     camp_codi: str
     capes: list[CapaGeo] = Field(min_length=1, max_length=2)
     etiquetes: dict[str, str] = {}
 
 
 class Geo(Model):
-    nivell: Literal["comarca", "municipi"]
+    nivell: Literal["comarca", "municipi", "provincia", "ccaa"]
+    ambit: Literal["catalunya", "espanya"] | None = None
     camp_codi: str
     capes: list[CapaGeo] = Field(min_length=1, max_length=2)
     etiquetes: dict[str, str] = {}
