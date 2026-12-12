@@ -15,7 +15,11 @@ Reglas:
 - Total solo si se puede sumar: no es porcentaje y no hay tiempo (sumar años no tiene sentido).
 - Con tiempo y una sola serie: variación absoluta y en % entre el primer y el último periodo,
   y el rango de periodos.
+
+`fets_resum()` deja solo máximo, mínimo y valor: para los niveles secundarios de D62.
 """
+
+from collections.abc import Sequence
 
 from vida.domain.models import Camp, Fet, Fila, Resultat, Valor
 
@@ -175,3 +179,11 @@ def _fets_mesura(
                     )
                 )
     return fets
+
+
+def fets_resum(fets: Sequence[Fet]) -> list[Fet]:
+    """Niveles secundarios (D62): solo máximo, mínimo y, con una fila, el valor.
+
+    La síntesis recibe los `fets` completos del nivel principal y este resumen del resto.
+    """
+    return [f for f in fets if f.clau.split(":", 1)[0] in ("maxim", "minim", "valor")]
