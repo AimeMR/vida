@@ -462,6 +462,25 @@ components:
         font_preferida:
           type: [string, "null"]
           description: id de `Font`
+        nivells:
+          type: [object, "null"]
+          description: >-
+            Selección de niveles del usuario por dimensión (D62). Responde a un `aclariment`
+            de `tipus: nivells`, viene de los chips «Afegeix nivells» o de una preferencia recordada.
+          additionalProperties:
+            type: array
+            items: { type: string }
+          examples: [{ territori: [comarca, provincia] }]
+        consulta_origen_id:
+          type: [string, "null"]
+          description: >-
+            Consulta cuyo `aclariment` de niveles se responde. El backend reutiliza su SQL base
+            y su resultado; no repite 2A, 2B ni el agente.
+        preguntar_nivells:
+          type: boolean
+          description: >-
+            Ausente = true. false = no preguntar por niveles; responder al nivel demanat o a
+            `nivells`
 
     ConsultaCreada:
       type: object
@@ -546,6 +565,12 @@ components:
         informe_id: { type: [string, "null"] }
         temps_ms: { $ref: "#/components/schemas/TempsMs" }
         creada: { type: string, format: date-time }
+        nivells_disponibles:
+          type: array
+          description: >-
+            Niveles con datos para esta pregunta (D62), incluidos los ya mostrados. El cliente
+            ofrece los no elegidos como chips «Afegeix nivells».
+          items: { $ref: "#/components/schemas/DimensioNivells" }
 
     ConsultaExplicada:
       type: object
@@ -564,6 +589,28 @@ components:
           type: array
           maxItems: 3
           description: 0–3 specs ordenadas por `puntuacio` desc
+          items: { $ref: "#/components/schemas/ChartSpec" }
+        per_nivell:
+          type: array
+          description: >-
+            Una vista por nivel elegido (D62). Vacío o ausente = un solo nivel; si viene, trae
+            2 o más vistas. El primero es el nivel
+            principal: `principal` y `alternatives` de arriba son las suyas, así que un cliente que
+            no conozca `per_nivell` funciona igual. Con `per_nivell`, el mapa toma los niveles de
+            aquí y no de `geo.alternatiu`.
+          items: { $ref: "#/components/schemas/VistaNivell" }
+
+    VistaNivell:
+      type: object
+      required: [dimensio, nivell, etiqueta, principal, alternatives]
+      properties:
+        dimensio: { type: string, examples: [territori] }
+        nivell: { type: string, examples: [comarca] }
+        etiqueta: { type: string, examples: ["Comarques"] }
+        principal: { $ref: "#/components/schemas/ChartSpec" }
+        alternatives:
+          type: array
+          maxItems: 3
           items: { $ref: "#/components/schemas/ChartSpec" }
 
     TipusGrafic:
@@ -765,6 +812,37 @@ components:
         opcions:
           type: array
           items: { type: string }
+        tipus:
+          type: string
+          enum: [text, nivells]
+          description: >-
+            Ausente = `text`. `text`: sugerencias de texto libre (D49). `nivells`: elegir niveles por dimensión
+            (D62); las opciones van en `dimensions` y `opcions` puede ir vacío.
+        dimensions:
+          type: array
+          description: "Solo con `tipus: nivells`"
+          items: { $ref: "#/components/schemas/DimensioNivells" }
+
+    DimensioNivells:
+      type: object
+      required: [id, etiqueta, multiple, nivells]
+      properties:
+        id: { type: string, examples: [territori, sexe, edat, temps] }
+        etiqueta: { type: string, examples: ["Nivell territorial"] }
+        multiple: { type: boolean, description: "true = se pueden elegir varios; false = radio" }
+        nivells:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/OpcioNivell" }
+
+    OpcioNivell:
+      type: object
+      required: [id, etiqueta, demanat]
+      properties:
+        id: { type: string, examples: [municipi, comarca, provincia, catalunya, total, per_sexe] }
+        etiqueta: { type: string, examples: ["Municipis"] }
+        demanat: { type: boolean, description: "Lo nombra la pregunta: va preseleccionado" }
+        nota: { type: [string, "null"], examples: ["947 municipis"] }
 
     Guio:
       type: object

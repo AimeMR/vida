@@ -388,6 +388,22 @@ export interface components {
             tipus_preferit?: components["schemas"]["TipusGrafic"];
             /** @description id de `Font` */
             font_preferida?: string | null;
+            /**
+             * @description Selección de niveles del usuario por dimensión (D62). Responde a un `aclariment` de `tipus: nivells`, viene de los chips «Afegeix nivells» o de una preferencia recordada.
+             * @example {
+             *       "territori": [
+             *         "comarca",
+             *         "provincia"
+             *       ]
+             *     }
+             */
+            nivells?: {
+                [key: string]: string[];
+            } | null;
+            /** @description Consulta cuyo `aclariment` de niveles se responde. El backend reutiliza su SQL base y su resultado; no repite 2A, 2B ni el agente. */
+            consulta_origen_id?: string | null;
+            /** @description Ausente = true. false = no preguntar por niveles; responder al nivel demanat o a `nivells` */
+            preguntar_nivells?: boolean;
         };
         ConsultaCreada: {
             consulta_id: string;
@@ -434,6 +450,8 @@ export interface components {
             temps_ms: components["schemas"]["TempsMs"];
             /** Format: date-time */
             creada?: string;
+            /** @description Niveles con datos para esta pregunta (D62), incluidos los ya mostrados. El cliente ofrece los no elegidos como chips «Afegeix nivells». */
+            nivells_disponibles?: components["schemas"]["DimensioNivells"][];
         };
         ConsultaExplicada: {
             sql: string;
@@ -445,6 +463,18 @@ export interface components {
         Visualitzacio: {
             principal: components["schemas"]["ChartSpec"];
             /** @description 0–3 specs ordenadas por `puntuacio` desc */
+            alternatives: components["schemas"]["ChartSpec"][];
+            /** @description Una vista por nivel elegido (D62). Vacío o ausente = un solo nivel; si viene, trae 2 o más vistas. El primero es el nivel principal: `principal` y `alternatives` de arriba son las suyas, así que un cliente que no conozca `per_nivell` funciona igual. Con `per_nivell`, el mapa toma los niveles de aquí y no de `geo.alternatiu`. */
+            per_nivell?: components["schemas"]["VistaNivell"][];
+        };
+        VistaNivell: {
+            /** @example territori */
+            dimensio: string;
+            /** @example comarca */
+            nivell: string;
+            /** @example Comarques */
+            etiqueta: string;
+            principal: components["schemas"]["ChartSpec"];
             alternatives: components["schemas"]["ChartSpec"][];
         };
         /** @enum {string|null} */
@@ -577,6 +607,44 @@ export interface components {
         Aclariment: {
             pregunta: string;
             opcions: string[];
+            /**
+             * @description Ausente = `text`. `text`: sugerencias de texto libre (D49). `nivells`: elegir niveles por dimensión (D62); las opciones van en `dimensions` y `opcions` puede ir vacío.
+             * @enum {string}
+             */
+            tipus?: "text" | "nivells";
+            /** @description Solo con `tipus: nivells` */
+            dimensions?: components["schemas"]["DimensioNivells"][];
+        };
+        DimensioNivells: {
+            /**
+             * @example territori
+             * @example sexe
+             * @example edat
+             * @example temps
+             */
+            id: string;
+            /** @example Nivell territorial */
+            etiqueta: string;
+            /** @description true = se pueden elegir varios; false = radio */
+            multiple: boolean;
+            nivells: components["schemas"]["OpcioNivell"][];
+        };
+        OpcioNivell: {
+            /**
+             * @example municipi
+             * @example comarca
+             * @example provincia
+             * @example catalunya
+             * @example total
+             * @example per_sexe
+             */
+            id: string;
+            /** @example Municipis */
+            etiqueta: string;
+            /** @description Lo nombra la pregunta: va preseleccionado */
+            demanat: boolean;
+            /** @example 947 municipis */
+            nota?: string | null;
         };
         Guio: {
             passos: {
