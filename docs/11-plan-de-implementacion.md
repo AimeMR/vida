@@ -67,3 +67,5 @@ Ramas por fase (D45, D54): `main` ← `fase/<integración>` ← `pNN-<parte>/<ta
 **Prioridad de los extras** (para que la demo sea lo más bonita posible): 1) orbe táctil, 2) frases puente, 3) tipos de gráfico restantes, 4) calor y comparativa, 5) historial, 6) Power BI, 7) página de bloqueadas.
 
 Si una parte no llega a su integración, entra en la siguiente fase y `main` sigue con su fake o su mock.
+
+**Cómo ha ido (h 16,5):** `i3` se integra a la h 16,5 con lo suyo y también con lo previsto para `i4` (orbe, gráficos ensamblados, mapas) y los niveles de D62. `i4` queda para los arreglos de la batería real; `i5` sigue siendo el corte del MVP a las 8:00.
