@@ -1,6 +1,6 @@
 # 23 · Modo comprobador: verificar un dato que afirma el usuario
 
-Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **en implementación** (D65). Todo lo hace Aimé en la rama `p17-comprovador/implementacio` (tareas A25–A31 de `docs/12`). Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
+Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **implementado (versión 1)**, pendiente de revisión visual (A29, A30) (D65). Todo lo hace Aimé en la rama `p17-comprovador/implementacio` (tareas A25–A31 de `docs/12`). Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
 
 ## 1. Qué hace
 
@@ -187,3 +187,30 @@ Una sola persona: unas **14–16 horas**. A29 y A30 se pueden hacer mientras se 
 - `ranquing` (posición en el ranking) y `tendencia` (signo de la evolución).
 - Comprobar una afirmación dentro de un texto pegado (varias cifras a la vez).
 - Explicar por qué el dato habitual está mal («la cifra de 2 milions és de l'àrea metropolitana»), con una tabla curada de §5 en el catálogo.
+
+## 11. Resultados con Aina real (A31)
+
+Batería de §5 contra la API local con Aina real, 12 dic 2026. Dos pasadas, cada una por texto (sin `mode`: la afirmación se detecta sola) y por voz (`mode: "comprovar"` + `resposta_veu: true`; el texto entra escrito, así que no prueba el STT).
+
+| # | Frase | Esperado | Real | Texto 1 / 2 (s) | Voz 1 / 2 (s) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Barcelona té 2 milions d'habitants | fals | 1.713.247 (2025), +16,7 % | 13,3 / 12,9 | 15,4 / 13,3 |
+| 1 | Catalunya té 8 milions d'habitants | cert | 8.124.126 (2025), −1,5 % | 15,3 / 12,2 | 13,5 / 13,3 |
+| 2 | Espanya té 47 milions d'habitants | aproximat | 49.571.175 (INE 2026), −5,2 % | 13,2 / 14,1 | 13,6 / 13,8 |
+| 3 | Madrid té el doble d'habitants que Barcelona | cert | 2,02 vegades (INE 2026) | 13,1 / 13,5 | 13,6 / 18,1 |
+| 4 | La província de Barcelona és més poblada que la de Madrid | fals | 6.029.711 < 7.168.732 | 24,4 / 25,0 | 22,1 / 25,3 |
+| 5 | És cert que a Catalunya es cobra més que a Madrid? | fals | 17.282 € < 19.277 € (2024) | 15,3 / 12,9 | 17,8 / 15,4 |
+| 6 | He llegit que la renda neta per persona a Sevilla és d'uns 14.000 euros | cert | 13.827 € (2024) | 13,1 / 13,7 | 14,1 / 13,3 |
+| 7 | L'atur d'Espanya és del 20 % | no_comprovable | sin datos de paro de España | 15,5 / 4,6 | 30,3 / 5,3 |
+| 8 | Girona té uns 100.000 habitants | cert | 108.352 (2025), −7,7 % | 12,5 / 13,9 | 14,1 / 14,6 |
+
+**9/9 en las cuatro tandas.** En la segunda pasada el máximo es 25,3 s y la media unos 14 s. Las primeras frases de voz empiezan por el veredicto («No ben bé: …», «Sí, és correcte: …», «Més o menys: …»).
+
+Qué se cambió por el camino (A28 y A31):
+
+- La población (municipio, provincia, Catalunya y España) y la renta de España (comunidad o provincia) van con SQL determinista. Con el agente, 6 de 9: agrupaba por año, devolvía solo `MAX(periode)` o tomaba Madrid como provincia.
+- Si la afirmación es de España y no es de población ni de renta, el resultado es `no_comprovable` sin llamar al agente. La frase 7 bajó de 30 s a 5 s.
+- Con `no_comprovable`, el texto es el motivo fijo y el LLM no lo redacta. Antes la síntesis llegó a juzgar la afirmación sin tener datos.
+- La instrucción de síntesis da el sentido de la diferencia («un 16,7 % superior a la real») y, con `cert` o `aproximat`, prohíbe contradecir el veredicto.
+
+Pendiente: revisar a la vista con `make mocks` la etiqueta y la línea de referencia en claro y oscuro (A29, A30), y una prueba de voz con micrófono (STT).

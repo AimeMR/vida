@@ -191,7 +191,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A28 ✅ | Extra (i4) | Rama de comprobación en `RespondrePregunta` (extraer → pregunta → agente → `comprovar`) (D65: puede tocar cualquier fichero) | `p17-comprovador/implementacio` | `respondre_pregunta.py` | A26, A27 | Los 9 casos de punta a punta con fakes y con Aina real |
 | A29 🟡 | Extra (i4) | Etiqueta de veredicto en la card y botón «Comprova-ho» en el composer (D65: puede tocar cualquier fichero) | `p17-comprovador/implementacio` | `chat/`, `composer/`, `theme/textos/`, `api/mocks/` | A25 | Con `make mocks`, en claro y en oscuro |
 | A30 🟡 | Extra (i4) | Línea de referencia con el valor afirmado (barras y KPI) y veredicto delante en la voz (D65: puede tocar cualquier fichero) | `p17-comprovador/implementacio` | `chartFactory/barres.ts`, `KpiView.tsx`, `passos/veu.py` | A25 | La línea aparece con «Dit: …» |
-| A31 ⬜ | Extra (i4) | Batería de `docs/23` §5 con Aina real, dos pasadas, texto y voz; resultados en `docs/23` §11 (D65: puede tocar cualquier fichero) | `p17-comprovador/implementacio` | `docs/23` | A28–A30 | 9/9 correctos las dos veces y < 30 s |
+| A31 ✅ | Extra (i4) | Batería de `docs/23` §5 con Aina real, dos pasadas, texto y voz; resultados en `docs/23` §11 (D65: puede tocar cualquier fichero) | `p17-comprovador/implementacio` | `docs/23` | A28–A30 | 9/9 correctos las dos veces y < 30 s |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 

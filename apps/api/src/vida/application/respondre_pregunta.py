@@ -591,6 +591,24 @@ class RespondrePregunta:
                         ctx.ultim_torn.consulta_id,
                     )
 
+            motiu_fora = (
+                passos_comprovacio.fora_de_dades(p.afirmacio, p.afirmacio_espanya)
+                if p.afirmacio is not None
+                else None
+            )
+            if p.afirmacio is not None and motiu_fora is not None:
+                c_fora = comprovar(p.afirmacio, None).model_copy(update={"motiu": motiu_fora})
+                text_fora = f"**{ETIQUETES_VEREDICTE['no_comprovable']}.** {motiu_fora}"
+                if p.resposta_veu:
+                    await self._fase(p, "parlant")
+                return (
+                    self._resposta(
+                        p, temps, estat="sense_dades", text=text_fora, comprovacio=c_fora
+                    ),
+                    [text_fora.replace("**", "")],
+                    None,
+                )
+
             # Modo comprobador: la población con SQL determinista (el agente falla con los
             # totales y mezcla ciudad y provincia).
             if not reutilitzat and p.afirmacio is not None:

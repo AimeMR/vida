@@ -197,6 +197,17 @@ async def resultat_directe(
     return r
 
 
+def fora_de_dades(a: Afirmacio, espanya: bool) -> str | None:
+    """El motivo si la afirmación es de España y no de población ni de renta, o `None`.
+
+    De España solo hay padrón y renta del INE (`docs/22`): sin esto el agente reintenta
+    hasta agotar el tiempo (A31: «L'atur d'Espanya és del 20 %» tardaba 30 s).
+    """
+    if not espanya or _es_poblacio(a) or _es_renda(a):
+        return None
+    return "D'Espanya només tinc la població i la renda (INE)."
+
+
 def falta(a: Afirmacio) -> str | None:
     """La pregunta de aclaración si falta el territorio o la cifra, o `None`."""
     if not a.territoris:
