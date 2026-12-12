@@ -222,4 +222,4 @@ La documentació tècnica és en castellà i comença a [`docs/00-indice.md`](do
 
 ## Llicència
 
-Apache-2.0.
+[Apache 2.0](LICENSE). Avisos i atribucions a [`NOTICE`](NOTICE).
