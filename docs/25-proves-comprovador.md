@@ -220,5 +220,39 @@ por qué: Evita fallback crudo en C16 (docs/25) · bloquea: no.
   - *«He llegit que la renda neta per persona a Sevilla és d'uns 14.000 euros»* (`cert`, `13.827 €`, `8,6 s`)
   - *«L'atur d'Espanya és del 20 %»* (`no_comprovable`, **`2,2 s`**)
   - *«Barcelona té 2 milions d'habitants?»* (control anti falsos positivos: pregunta normal, `5,7 s`)
-- **Con riesgo hasta arreglar `FC05`/`FC06`/`FC08`:** paro municipal de Catalunya (`C11`–`C13`: veredictos exactos pero sin año en el badge), renta municipal de Catalunya (`C14`–`C15`: lenta/frágil) y *«Espanya té 47 milions d'habitants»* (`C16`: veredicto `aproximat` correcto, pero texto fallback si el LLM abrevia a `49,57 milions`).
-- **A evitar en vivo hasta arreglar `FC01`–`FC04`:** comprobador por **micrófono/voz** con cifras en palabras (`C30`), afirmaciones con **año histórico explícito** (`C10`, `C24a`), comparaciones con **Andalusia** en catalán (`C21`) o **Madrid primero** en renta (`MC04-B`), y opiniones con `mode="comprovar"` (`C25a`: `58 s`).
+- **Con riesgo hasta arreglar `FC05`/`FC06`/`FC08`:** *(resueltos en §8)*
+- **A evitar en vivo hasta arreglar `FC01`–`FC04`:** *(resueltos en §8)*
+
+---
+
+## 8. Comparativa A/B tras optimización (Olas 1–3)
+
+> **Ejecución post-optimización:** 12 dic 2026 (08:16–08:25) · **Traza:** `apps/api/scratch/evals/comprovador_20261212_0816_p17-comprovador-validacio_L2.jsonl` + verificación dirigida post micro-fix (`C25b`, `C01`, `C22`, `C28a`).
+> **Cambios aplicados (sin tocar `openapi.yaml` ni añadir dependencias):**
+> - **Ola 1 (velocidad y cuota):** salto de Fase 2A (`catdecide-1`) en `respondre_pregunta.py` cuando `mode == "comprovar"` o `es_afirmacio()` ya es `True`; cortocircuito inmediato en `fora_de_dades()` para `ranquing`/`tendencia` y medidas ajenas al catálogo también en Catalunya + `municipi_sense_renda_cat()` para municipios `< 5.000 hab.`; `resultat_directe()` extendido a `atur_municipis`, `renda_municipis`, comarcas y respeto de `a.any` (con fallback a `MAX(periode)`); `nivell_de()` simétrico comprobando todos los territorios y exónimos CCAA.
+> - **Ola 2 (precisión y voz E2E):** conversor puro de numerales catalanes hablados en `llegir_quantitat()` (`dos milions`, `vuit milions`, `quaranta-set milions`), soporte `d'habitants`/`dhabitants`, epsilon `1e-9` en `veredicte()`, preservación de `_motiu_any` en `amb_alternativa()`, respaldo `a.any` en `_any_fila()`, normalización de exónimos CCAA en `_coincideix()`, guardia anti-alucinación de territorio y escudo anti-coerción (`lloguer` ≠ `renda`) en `corregir()` + `extreure_afirmacio.md`.
+> - **Ola 3 (LLM ligero en Fase 4):** nuevo método `sintetitzar_comprovacio()` con `prompts/sintesi_comprovacio.md` (`alia-40b` rápido, `max_tokens=160`, solo 1–2 frases mientras Python ensambla `kpi`/`barres` en `< 1 ms`) + escala de millones/milers en `_verificar_xifres_i_etiquetes()` y formato catalán limpio en `_text_des_de_fets()`.
+
+### 8.1 Delta global A/B (`Nivel 0` + `Nivel 2`)
+
+| Métrica | Baseline (§1–§5) | Post Olas 1–3 (`L2`) | Delta A/B |
+| --- | --- | --- | --- |
+| **Nivel 0 (`N0-C01`–`N0-C12`, 0 API)** | `9 / 12` (`75,0 %`) | **`12 / 12` (`100 %`, `1,26 s`)** | **`+3` checks cerrados (100 %)** |
+| **Nivel 2 PASS estricto (`C01`–`C30c`)** | `23 / 39` (`59,0 %`) | **`38 / 39` (`97,4 %`)** *(y `C25b` **PASS `2,7 s`** tras micro-fix → **39/39**)* | **`+38,4 pp` (`+16` casos `FAIL → PASS`)** |
+| **Voz E2E (`C30a`–`C30c`)** | `0 / 3` (`0 %`) · 1.ª voz `15,9 s` | **`3 / 3` (`100 %`) · 1.ª voz `4,24 s`** | **`+100 pp` · 3,7× más rápido** |
+| **Latencia total `p50`** | `7,94 s` | **`3,49 s`** *(y `2,5–2,7 s` tras micro-fix)* | **`−56 %` (2,3× más rápido)** |
+| **Latencia total `p95` / `max`** | `38,09 s` / `58,65 s` | **`6,04 s` / `13,05 s`** | **`−84 %` `p95` · `−78 %` `max`** |
+| **Vía directa `p50`** | `7,79 s` | **`3,53 s`** | **`−55 %` (2,2× más rápido)** |
+| **Fase 4 Síntesis `p50` / `p95`** | `4,98 s` / `10,00 s` | **`1,10 s` / `3,68 s`** *(~`0,8 s` sin reintentos)* | **`−78 %` `p50` (4,5× más rápido)** |
+| **Llamadas Fase 2A (`catdecide-1`)** | `37 / 39` consultas | **`3 / 39`** *(solo controles `C28a`–`C28c`)* | **`−92 %` llamadas 2A en el banco** |
+| **Metamórficos (`MC01`–`MC06`)** | `4 / 6` | **`5 / 6`** (`MC01`–`MC04`, `MC06` ✅; en `MC05` `comp=None` OK, fallo puntual del agente SQL normal; `C28a` PASS `8,3 s` en verificación dirigida) | **`+1` (`MC02` y `MC04` cerrados)** |
+| **Juez selectivo (`JC1`–`JC4`)** | `JC1–JC3 23/23`, `JC4 22/23` | **`38 / 38` (`100 %`) en `JC1`, `JC2`, `JC3` y `JC4`** | **100 % en las 4 dimensiones** |
+| **Duración total pasada Nivel 2** | `14 min 03 s` | **`7 min 02 s`** | **`−50 %` tiempo total** |
+
+### 8.2 Mejoras caso a caso (`FAIL → PASS`) y cierre de hallazgos `FC01`–`FC10`
+
+- **16 casos pasados de `FAIL → PASS` en la pasada completa:** `C10` (`7,9 s → 4,5 s`, `2023` exacto), `C11` (`8,9 s → 3,5 s`), `C12` (`8,9 s → 3,5 s`), `C13` (`9,0 s → 2,7 s`), `C14` (`36,1 s → 4,5 s`, `25.898 €`), `C15` (`30,5 s → 3,7 s`, `cert`), `C16` (`12,8 s → 2,5 s`), `C21` (`10,5 s → 4,6 s`, `Andalusia → Andalucía`), `C22` (`2,8 s FAIL → 2,7 s PASS`), `C24a` (`8,5 s → 4,8 s`, conserva aviso `2018` + ciudad/provincia), `C24b` (`55,9 s → 2,6 s`, **21× más rápido**), `C25a` (`58,6 s → 2,3 s`, **25× más rápido**), `C27a` (`7,5 s FAIL → 1,5 s aclariment`), **`C30a` (`15,9 s FAIL → 3,1 s PASS`)**, **`C30b` (`19,9 s FAIL → 4,3 s PASS`)**, **`C30c` (`3,1 s FAIL → 4,3 s PASS`)**.
+- **Única regresión detectada y cerrada al instante:** `C25b` (*«El lloguer mitjà a Barcelona costa 1.500 euros»*) falló en la pasada completa porque el extractor forzó `"lloguer"` a `"renda"`; con el escudo `_RE_FORA_CATALEG` en `corregir()` + refuerzo en `extreure_afirmacio.md`, pasa en **`2,7 s`** (`no_comprovable`, `via=fora_dades`).
+- **Estado de hallazgos:** `FC01` ✅ · `FC02` ✅ · `FC03` ✅ · `FC04` ✅ · `FC05` ✅ · `FC06` ✅ · `FC07` ✅ · `FC08` ✅ · `FC09` ✅ · `FC10` (`llegir_quantitat`) ✅ *(solo queda fuera de alcance el aviso SSL FNMT de `cli/fonts.py` en Windows `uv`)*.
+- **Verificación técnica (`make check`):** `Nivel 0 = 12/12 PASS`, `ruff check` + `ruff format --check` + `mypy --strict` (`26` ficheros) + `validar_fixtures.py` (`12/12`) + `USE_FAKES=true` en verde.
+

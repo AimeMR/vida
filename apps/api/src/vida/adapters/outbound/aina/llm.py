@@ -23,6 +23,7 @@ from vida.domain.models import (
     Aclariment,
     Afirmacio,
     Camp,
+    Comprovacio,
     CridaEina,
     Fet,
     Fila,
@@ -224,6 +225,25 @@ def _netejar_markdown(text: str) -> str:
     return " ".join(net.split())
 
 
+def _format_valor_ca(v: object) -> str:
+    """Formata un número en català sense `.0` sobrers (FC08)."""
+    if isinstance(v, bool) or v is None:
+        return str(v)
+    if isinstance(v, int):
+        return f"{v:,}".replace(",", ".")
+    if isinstance(v, float):
+        if v.is_integer():
+            return f"{int(v):,}".replace(",", ".")
+        return (
+            f"{v:,.2f}".replace(",", "_")
+            .replace(".", ",")
+            .replace("_", ".")
+            .rstrip("0")
+            .rstrip(",")
+        )
+    return str(v)
+
+
 def _text_des_de_fets(fets: list[Fet]) -> str:
     """Resum determinista en català generat exclusivament a partir de `fets`."""
     if not fets:
@@ -234,11 +254,11 @@ def _text_des_de_fets(fets: list[Fet]) -> str:
             continue
         unitat = f" {f.unitat}" if f.unitat else ""
         etiqueta = f" ({f.etiqueta})" if f.etiqueta else ""
-        parts.append(f"{f.descripcio}{etiqueta}: {f.valor}{unitat}.")
+        parts.append(f"{f.descripcio}{etiqueta}: {_format_valor_ca(f.valor)}{unitat}.")
         if len(parts) >= 3:
             break
     if not parts:
-        return f"S'han obtingut {fets[0].valor} registres a la consulta."
+        return f"S'han obtingut {_format_valor_ca(fets[0].valor)} registres a la consulta."
     return " ".join(parts)
 
 
@@ -348,7 +368,7 @@ _RE_RANG_ANYS_O_EDAT = re.compile(
 )
 _RE_NOMBRE_TEXT = re.compile(
     r"(?<![\w,])(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)(?!\w)"
-    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers))?",
+    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milions?|mili[oó]|milers))?",
     re.IGNORECASE,
 )
 _RE_SQL_PLANA = re.compile(r"^(?:SELECT|WITH)\b", re.IGNORECASE)
@@ -498,8 +518,19 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
             if val.is_integer() and 0 <= val <= 50 and not unitat:
                 continue
 
-            if not _coincideix_valor(val, tots) and not (
-                (es_frase_agregat or unitat.lower().startswith("punt"))
+            # FC08: acceptar arrodoniments en milions o milers (ex. «49,57 milions» ≈ 49.571.175).
+            unitat_min = unitat.lower()
+            val_escala = val
+            if "mili" in unitat_min:
+                val_escala = val * 1_000_000
+            elif "miler" in unitat_min:
+                val_escala = val * 1_000
+
+            coincideix = _coincideix_valor(val, tots) or (
+                val_escala != val and _coincideix_valor(val_escala, tots)
+            )
+            if not coincideix and not (
+                (es_frase_agregat or unitat_min.startswith("punt"))
                 and _es_suma_o_diferencia(val, tots)
             ):
                 return f"La xifra {raw} no apareix ni a `fets` ni a `mostra`."
@@ -526,11 +557,13 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
             # verificar que la cifra pertenezca realmente a esa fila.
             if len(noms_presents) == 1 and not es_frase_agregat:
                 orig, vals_etiqueta = noms_presents[0]
-                if (
-                    vals_etiqueta
-                    and not _coincideix_valor(val, vals_etiqueta)
-                    and not _coincideix_valor(val, agregats)
-                ):
+                ok_etiqueta = _coincideix_valor(val, vals_etiqueta) or (
+                    val_escala != val and _coincideix_valor(val_escala, vals_etiqueta)
+                )
+                ok_agregat = _coincideix_valor(val, agregats) or (
+                    val_escala != val and _coincideix_valor(val_escala, agregats)
+                )
+                if vals_etiqueta and not ok_etiqueta and not ok_agregat:
                     esperats = ", ".join(str(round(v, 2)) for v in sorted(vals_etiqueta)[:3])
                     return (
                         f"La xifra {raw} no correspon a «{orig}» "
@@ -823,7 +856,7 @@ class AinaLLM:
         )
         try:
             cru = await self._cridar_alia_rapid(
-                missatges, max_tokens=300, timeout_s=TIMEOUT_AUXILIAR_S
+                missatges, max_tokens=180, timeout_s=TIMEOUT_AUXILIAR_S
             )
         except APIConnectionError as e:
             raise ModelNoDisponible() from e
@@ -839,6 +872,93 @@ class AinaLLM:
         if dades.get("tipus") not in ("valor", "comparacio", "ranquing", "tendencia"):
             dades["tipus"] = "valor"
         return Afirmacio.model_validate(dades)
+
+    async def sintetitzar_comprovacio(
+        self,
+        comprovacio: Comprovacio,
+        fets: list[Fet],
+        mostra: list[Fila],
+    ) -> SintesiResposta:
+        """Fase 4 ligera del comprobador: solo 1–2 frases en catalán con `alia-40b (nr)`."""
+        prompt = _carregar_prompt("sintesi_comprovacio.md")
+        payload = {
+            "afirmacio": comprovacio.afirmacio,
+            "tipus": comprovacio.tipus,
+            "veredicte": comprovacio.veredicte,
+            "valor_afirmat": comprovacio.valor_afirmat,
+            "valor_real": comprovacio.valor_real,
+            "unitat": comprovacio.unitat,
+            "diferencia_pct": comprovacio.diferencia_pct,
+            "diferencia_punts": comprovacio.diferencia_punts,
+            "any": comprovacio.any,
+            "valors": [v.model_dump() for v in comprovacio.valors],
+            "motiu": comprovacio.motiu,
+        }
+        missatges: list[ChatCompletionMessageParam] = cast(
+            list[ChatCompletionMessageParam],
+            [
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ],
+        )
+        prefixos_repetits = (
+            "És correcte",
+            "És aproximat",
+            "No és correcte",
+            "No ho puc comprovar",
+        )
+        ultim_error: Exception | None = None
+        for intent in range(2):
+            cru = ""
+            try:
+                cru = (
+                    await self._cridar_alia_rapid(
+                        missatges, max_tokens=160, timeout_s=TIMEOUT_AUXILIAR_S
+                    )
+                ).strip()
+                # Netejar cometes o possibles etiquetes duplicades al principi.
+                text = cru.strip().strip('"«»').strip()
+                text_sense_md = text.replace("**", "").strip()
+                for pref in prefixos_repetits:
+                    if text_sense_md.startswith(pref):
+                        text = re.sub(
+                            rf"^(?:\*\*)?{re.escape(pref)}[\.:,!\s]*(?:\*\*)?\s*",
+                            "",
+                            text,
+                            count=1,
+                        ).strip()
+                        break
+                if not text:
+                    raise ValueError("`text_resposta` buit en síntesi de comprovació")
+                error_xifres = _verificar_xifres_i_etiquetes(text, fets, mostra)
+                if error_xifres is not None:
+                    raise ValueError(f"Error de verificació numèrica: {error_xifres}")
+                return SintesiResposta(
+                    text_resposta=text,
+                    explicacio=None,
+                    frases_veu=_frases_des_de_text(text),
+                    visualitzacions=[],
+                )
+            except Exception as exc:
+                ultim_error = exc
+                log.warning("Fase 4 comprovació fallida (intent %d/2): %s", intent + 1, exc)
+                if intent == 0:
+                    extra: list[dict[str, Any]] = []
+                    if cru:
+                        extra.append({"role": "assistant", "content": cru})
+                    extra.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Error: {exc}. Cita només les xifres literals del JSON i "
+                                "retorna 1 o 2 frases breus en català."
+                            ),
+                        }
+                    )
+                    missatges = cast(list[ChatCompletionMessageParam], [*missatges, *extra])
+
+        log.warning("Fase 4 comprovació fallback determinista: %s", ultim_error)
+        return _sintesi_fallback(fets)
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
         prompt = (
