@@ -32,6 +32,8 @@ curl https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/353     # todas la
 curl "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/DPOP160?nult=5"
 ```
 
+**Si `make ingest` no puede descargar** (por ejemplo, un error de certificado): abre `https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv` y `…/53689.csv` en el navegador, guárdalos como `data/raw/ine_padro.csv` y `data/raw/ine_renda.csv` y pasa `uv run vida-ingest carrega` (en `apps/api`). La lectura acepta la marca BOM y cualquier final de línea.
+
 **Usar el CSV, no la API JSON**: la API devuelve una serie por combinación (24.399 series en 68065) y los metadatos de algunas tablas no caben en una respuesta (33781 corta el JSON a los 15 MB). El CSV llega entero de una vez.
 
 SEPE: `https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos/Paro_por_municipios_<año>_csv.csv`. La lista de ficheros sale de `https://datos.gob.es/apidata/catalog/dataset/ea0041513-paro-registrado-por-municipio.json`.

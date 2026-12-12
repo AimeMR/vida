@@ -5,6 +5,7 @@ mismos que llevan las geometrías de `apps/web/public/geo/espanya-*.topo.json`, 
 de provincia y CCAA son también los de esas geometrías.
 """
 
+import io
 from pathlib import Path
 
 import polars as pl
@@ -125,7 +126,14 @@ COLS_TERRITORI = ["codi_municipi", "municipi", "codi_provincia", "provincia", "c
 
 
 def _csv(raw: Path, nom: str) -> pl.DataFrame:
-    return pl.read_csv(ruta_csv(raw, nom), separator=";", infer_schema=False)
+    """Lee el CSV del INE tal como lo guarde la descarga o un navegador.
+
+    Acepta la marca BOM y cualquier final de línea (`\n`, `\r\n` o `\r\r\n`).
+    """
+    text = ruta_csv(raw, nom).read_bytes().decode("utf-8-sig")
+    linies = (linia.rstrip("\r") for linia in text.split("\n"))
+    net = "\n".join(linia for linia in linies if linia)
+    return pl.read_csv(io.BytesIO(net.encode("utf-8")), separator=";", infer_schema=False)
 
 
 def _numero(col: str) -> pl.Expr:
