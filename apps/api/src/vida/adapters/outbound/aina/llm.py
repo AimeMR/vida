@@ -414,7 +414,9 @@ def _extreure_valors_i_etiquetes(
             continue
         v = float(f.valor)
         tots.add(v)
-        if f.clau.startswith(("mitjana:", "total:", "variacio", "files")):
+        # `afirmat`: la cifra del usuario en el modo comprobador (A28) se cita junto al
+        # territorio («Sevilla, no 14.000 €») sin ser de esa fila.
+        if f.clau.startswith(("mitjana:", "total:", "variacio", "files", "afirmat", "diferencia")):
             agregats.add(v)
         if f.etiqueta:
             for part in f.etiqueta.split("·"):

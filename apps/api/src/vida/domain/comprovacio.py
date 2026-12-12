@@ -275,18 +275,34 @@ def _de(nom: str) -> str:
     return f"de {nom}"
 
 
-def pregunta_de(a: Afirmacio) -> str:
-    """La afirmación como pregunta, con plantillas fijas (sin LLM, `docs/23` §10.3)."""
+NivellPregunta = Literal["provincies", "comunitats"]
+
+
+def pregunta_de(
+    a: Afirmacio, *, espanya: bool = False, nivell: NivellPregunta | None = None
+) -> str:
+    """La afirmación como pregunta, con plantillas fijas (sin LLM, `docs/23` §10.3).
+
+    - `espanya`: algún territorio no es de Catalunya; se piden las tablas de España.
+    - `nivell`: la frase habla de provincias, o el territorio es una comunidad autónoma.
+    - Sin año, «el darrer any disponible»: si no, el agente puede sumar todos los años.
+    """
     mesura = _nom_mesura(a.mesura)
-    quan = f" el {a.any}" if a.any else ""
+    quan = f" el {a.any}" if a.any else " el darrer any disponible"
+    font = " (dades d'Espanya de l'INE)" if espanya else ""
+    noms_nivell = {"provincies": "de les províncies ", "comunitats": "de les comunitats "}
+    nivell_txt = noms_nivell[nivell] if nivell else ""
     if a.tipus == "comparacio" and len(a.territoris) >= 2:
-        return f"Compara {mesura} {_de(a.territoris[0])} i {a.territoris[1]}{quan}"
+        t1, t2 = a.territoris[0], a.territoris[1]
+        return f"Compara {mesura} {nivell_txt}{_de(t1)} i {_de(t2)}{quan}{font}"
     if a.tipus == "ranquing":
         return f"Rànquing de {mesura}{quan}"
     if a.tipus == "tendencia" and a.territoris:
         return f"Evolució de {mesura} {_de(a.territoris[0])}"
     territori = a.territoris[0] if a.territoris else "Catalunya"
-    return f"Quina és {mesura} {_de(territori)}{quan}?"
+    llocs = {"provincies": "de la província ", "comunitats": "de la comunitat "}
+    lloc = f"{llocs[nivell]}{_de(territori)}" if nivell else _de(territori)
+    return f"Quina és {mesura} {lloc}{quan}{font}?"
 
 
 def es_ambigu(territori: str) -> bool:
@@ -310,6 +326,9 @@ def _columna_mesura(columnes: list[Camp], mesura: str | None) -> Camp | None:
         if c.tipus in ("enter", "decimal", "percentatge")
         and c.unitat != "anys"
         and not c.camp.startswith("codi_")
+        # `SELECT MAX(periode)` no es la medida: el año no se compara con la cifra.
+        and "periode" not in c.camp
+        and c.camp not in ("any", "anys")
     ]
     if not numeriques:
         return None
@@ -332,21 +351,41 @@ def _columnes_nom(columnes: list[Camp]) -> list[Camp]:
     return [c for c in columnes if c.tipus == "text"]
 
 
-def _coincideix(nom: str, territori: str) -> bool:
+def _coincideix(nom: str, territori: str, exacte: bool = False) -> bool:
     a, b = _net(nom), _net(territori)
     if not b:
         return False
     parts = {p.strip() for p in a.split("/")}
+    if exacte:
+        return b == a or b in parts
     # «Madrid» casa con «Comunidad de Madrid»; «Barcelona» no casa con «Barcelonès».
     return b == a or b in parts or bool(re.search(rf"(?<![\w']){re.escape(b)}(?![\w])", a))
 
 
+def _darrer_periode(files: list[Fila], columnes: list[Camp]) -> list[Fila]:
+    """Solo las filas del último año, si el resultado trae varios."""
+    camp_any = next((c.camp for c in columnes if c.tipus == "any"), None)
+    if camp_any is None:
+        return files
+    anys = [v for f in files if (v := _num(f.get(camp_any))) is not None]
+    if not anys:
+        return files
+    darrer = max(anys)
+    return [f for f in files if _num(f.get(camp_any)) == darrer]
+
+
 def _fila_de(files: list[Fila], noms: list[Camp], territori: str) -> Fila | None:
-    for f in files:
+    """La fila del territorio. Si el nombre se repite en una columna (es el padre de otras
+    filas: «Catalunya» en la columna `ccaa` de las provincias), esa columna no vale."""
+    for exacte in (True, False):
         for c in noms:
-            v = f.get(c.camp)
-            if isinstance(v, str) and _coincideix(v, territori):
-                return f
+            trobades = [
+                f
+                for f in files
+                if isinstance(v := f.get(c.camp), str) and _coincideix(v, territori, exacte)
+            ]
+            if len(trobades) == 1:
+                return trobades[0]
     return None
 
 
@@ -384,6 +423,9 @@ def comprovar(a: Afirmacio, resultat: Resultat | None, font: str | None = None) 
     if mesura is None:
         return _no_comprovable(a, "No he trobat la dada exacta.")
     noms = _columnes_nom(resultat.columnes)
+    resultat = resultat.model_copy(
+        update={"files": _darrer_periode(resultat.files, resultat.columnes)}
+    )
 
     if a.tipus == "comparacio":
         return _comprovar_comparacio(a, resultat, mesura, noms, font)
@@ -394,7 +436,8 @@ def comprovar(a: Afirmacio, resultat: Resultat | None, font: str | None = None) 
         fila = _fila_de(resultat.files, noms, territori)
     real = _num(fila.get(mesura.camp)) if fila else None
     if fila is None or real is None:
-        return _no_comprovable(a, f"No he trobat la dada de {territori or 'aquest territori'}.")
+        de = _de(territori) if territori else "d'aquest territori"
+        return _no_comprovable(a, f"No he trobat la dada {de}.")
     if a.valor is None:
         return _no_comprovable(a, "No he entès quina xifra afirmes.")
 
@@ -429,7 +472,7 @@ def _comprovar_comparacio(
     v2 = _num(f2.get(mesura.camp)) if f2 else None
     if v1 is None or v2 is None or not v2:
         falta = t1 if v1 is None else t2
-        return _no_comprovable(a, f"No he trobat la dada de {falta}.")
+        return _no_comprovable(a, f"No he trobat la dada {_de(falta)}.")
 
     valors = [ValorComprovat(territori=t1, valor=v1), ValorComprovat(territori=t2, valor=v2)]
     any_dades = _any_fila(f1, resultat.columnes) if f1 else None
@@ -473,3 +516,78 @@ def _motiu_any(demanat: int | None, usat: int | None) -> str | None:
     if demanat is not None and usat is not None and demanat != usat:
         return f"No tinc el {demanat}; he fet servir el {usat}."
     return None
+
+
+# ------------------------------------------------------------------ correcciones y textos
+
+ETIQUETES_VEREDICTE: dict[Veredicte, str] = {
+    "cert": "És correcte",
+    "aproximat": "És aproximat",
+    "fals": "No és correcte",
+    "no_comprovable": "No ho puc comprovar",
+}
+
+
+def corregir(a: Afirmacio, frase: str) -> Afirmacio:
+    """Corrige en Python lo que el modelo extrae mal (A27, `docs/23` §3).
+
+    - La cifra y la unidad se vuelven a leer de la frase («2 milions», «el doble»).
+    - El comparador de la frase gana si el modelo dijo `igual` («uns 14.000 €» → `aprox`).
+    - En una frase de provincias, «Comunidad de Madrid» pasa a «Madrid».
+    """
+    canvis: dict[str, object] = {}
+    q = llegir_quantitat(frase)
+    if q is not None:
+        canvis["valor"] = q.valor
+        if q.unitat is not None:
+            canvis["unitat"] = q.unitat
+    comparador = comparador_de(frase)
+    if a.comparador == "igual" and comparador != "igual" and a.tipus == "valor":
+        canvis["comparador"] = comparador
+    if a.any is None and (any_frase := any_de(frase)) is not None:
+        canvis["any"] = any_frase
+    if "provinci" in _net(frase):
+        canvis["territoris"] = [
+            re.sub(r"^(?:Comunidad|Comunitat|Regi[oó]n)\s+(?:de\s+)?", "", t) for t in a.territoris
+        ]
+    return a.model_copy(update=canvis)
+
+
+def amb_alternativa(c: Comprovacio, territori: str, nivell: str, valor: float) -> Comprovacio:
+    """Añade el valor del otro nivel (ciudad o provincia) y usa el que más se acerca (§4)."""
+    alternatiu = ValorComprovat(territori=territori, nivell=nivell, valor=valor)
+    if c.valor_afirmat is None or c.valor_real is None or c.tipus != "valor":
+        return c.model_copy(update={"valors": [*c.valors, alternatiu]})
+    principal = [v.model_copy(update={"nivell": v.nivell or "municipi"}) for v in c.valors]
+    if abs(c.valor_afirmat - valor) >= abs(c.valor_afirmat - c.valor_real):
+        motiu = f"{territori} pot ser la ciutat o la {nivell}; s'ha comprovat la ciutat."
+        return c.model_copy(update={"valors": [*principal, alternatiu], "motiu": motiu})
+    dif = veredicte(c.valor_afirmat, valor, tipus_mesura(c.unitat), "igual")
+    return c.model_copy(
+        update={
+            "veredicte": dif.veredicte,
+            "valor_real": valor,
+            "diferencia_pct": dif.pct,
+            "valors": [alternatiu, *principal],
+            "motiu": f"La xifra s'acosta més a la {nivell} de {territori} que a la ciutat.",
+        }
+    )
+
+
+def instruccio_sintesi(c: Comprovacio) -> str:
+    """La «pregunta» que recibe la síntesis: la afirmación y el veredicto ya decidido."""
+    base = (
+        f"L'usuari afirma: «{c.afirmacio}». Veredicte ja decidit amb les dades: "
+        f"{ETIQUETES_VEREDICTE[c.veredicte].lower()}. Explica en una o dues frases quina és la "
+        "dada real (amb l'any) i no canviïs el veredicte."
+    )
+    if c.veredicte in ("cert", "aproximat"):
+        base += (
+            " L'afirmació s'accepta: no diguis «no X com s'afirma» ni la contradiguis; "
+            "digues que s'acosta a la dada real."
+        )
+    if c.diferencia_pct is not None and c.diferencia_pct:
+        sentit = "superior" if c.diferencia_pct > 0 else "inferior"
+        pct = f"{abs(c.diferencia_pct):.1f}".replace(".", ",")
+        base += f" La xifra afirmada és un {pct} % {sentit} a la real."
+    return base
