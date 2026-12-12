@@ -56,7 +56,7 @@ La integración `i3` trae también lo previsto para `i4` (orbe, gráficos ensamb
 | **1 · Pruebas de punta a punta** | Batería real con Aina por texto y voz: puntos fuertes y flojos, velocidad y calidad. Sale un informe con las preguntas que funcionan para la demo (G13). Si Gerard acepta, también diseña el ensayo (A12 → G14) | Gerard | `p15-demo/proves-e2e` | **MVP**: va antes que todo lo demás |
 | **2 · Rediseño** | Cliente objetivo definido (A21 ✅, `docs/18` §6, D63). Jose rediseña la UI: tokens, tema oscuro, layout, orbe, composer y card (J15). Enric rediseña los gráficos y los mapas (E14), con los tokens de J15 | Jose · Enric | `p02-web/redisseny` (J15) · la de E14, cuando empiece | Extra: no empieza hasta cerrar o descartar lo MVP de cada persona |
 | **3 · Datos del INE** | Investigar qué datos del INE (y del SEPE) sirven para el ámbito Espanya y después ingerirlos (A19) | Aimé | `p03-datos/espanya` | Extra |
-| **4 · Modo comprobador** | Comprobar con datos una afirmación del usuario (`docs/23`, D65): veredicto en Python, contrato opcional, etiqueta en la card y línea de referencia (A25–A31) | Aimé | `p17-comprovador/implementacio` | Extra |
+| **4 · Modo comprobador** | Comprobar con datos una afirmación del usuario (`docs/23`, D65): veredicto en Python, contrato opcional, etiqueta en la card y línea de referencia (A25–A31). **✅ Hecho**: 9/9 con Aina real, texto y voz (`docs/23` §11) | Aimé | `p17-comprovador/implementacio` | Extra |
 
 Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia rama desde `fase/i4-visual`. G13 solo mide y documenta.
 
