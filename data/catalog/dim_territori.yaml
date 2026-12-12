@@ -16,7 +16,7 @@ columnes:
   - { camp: municipi, etiqueta: Municipi, tipus: text }
   - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
   - { camp: comarca, etiqueta: Comarca, tipus: text }
-  - { camp: codi_provincia, etiqueta: Codi província, tipus: text }
+  - { camp: codi_provincia, etiqueta: Codi província, tipus: codi_geo, nivell: provincia }
   - { camp: provincia, etiqueta: Província, tipus: text }
   - { camp: latitud, etiqueta: Latitud, tipus: decimal }
   - { camp: longitud, etiqueta: Longitud, tipus: decimal }

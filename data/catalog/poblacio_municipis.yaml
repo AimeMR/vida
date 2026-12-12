@@ -1,8 +1,9 @@
 # Catàleg (docs/07). Textos en català: els llegeix l'agent.
 taula: poblacio_municipis
 descripcio: >-
-  Població empadronada per municipi i any (de 2009 a 2025, sense 2018, que la font no
-  publica), total i per sexe. Per a la
+  Població empadronada per municipi de Catalunya i any (de 2009 a 2025, sense 2018, que la
+  font no publica), total i per sexe. Municipis de fora de Catalunya (Madrid, Sevilla…):
+  poblacio_municipis_espanya. Per a la
   població de tot Catalunya per any, millor la vista v_poblacio_any.
 cobertura:
   ambit: "Catalunya: 947 municipis i 43 comarques"

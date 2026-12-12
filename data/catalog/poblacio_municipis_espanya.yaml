@@ -1,10 +1,11 @@
 # Catàleg (docs/07, docs/21). Textos en català: els llegeix l'agent.
 taula: poblacio_municipis_espanya
 descripcio: >-
-  Població empadronada per municipi d'Espanya i any (1996–2026), total i per sexe, amb
-  província i comunitat autònoma. Per a Espanya, províncies o comunitats.
+  Població empadronada de tots els municipis d'Espanya per any (1996–2026), total i per
+  sexe, amb província i comunitat autònoma. Dona la població de qualsevol municipi, província,
+  comunitat autònoma o del total d'Espanya, de qualsevol any entre 1996 i 2026.
 cobertura:
-  ambit: "Espanya: 8.132 municipis, 52 províncies i 19 comunitats i ciutats autònomes"
+  ambit: "Espanya sencera: tots els 8.132 municipis, 52 províncies i 19 comunitats i ciutats autònomes"
   periode: "1996–2026 (sense 1997, que l'INE no publica)"
   restriccions: "Sense edat ni comarques. Per a Catalunya per comarques o municipis, poblacio_municipis (mateixes xifres)."
 font:

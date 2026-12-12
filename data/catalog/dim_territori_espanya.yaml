@@ -17,7 +17,5 @@ columnes:
   - { camp: provincia, etiqueta: Província, tipus: text }
   - { camp: codi_ccaa, etiqueta: Codi comunitat autònoma, tipus: codi_geo, nivell: ccaa }
   - { camp: ccaa, etiqueta: Comunitat autònoma, tipus: text }
-exemples:
-  - "Quants municipis té la província de Sòria?"
 pistes:
   - "Codis INE: municipi de 5 dígits ('08019' Barcelona), província i comunitat de 2. Noms oficials, sovint en castellà o bilingües ('València/Valencia', 'Comunidad de Madrid'); si el nom exacte no dona files, ILIKE."

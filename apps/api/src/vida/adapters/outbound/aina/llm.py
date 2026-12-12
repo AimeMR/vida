@@ -133,6 +133,19 @@ def _netejar_bloc_json(text: str) -> str:
     return net
 
 
+_RE_SQL_SOLTA = re.compile(r"\b(?:WITH|SELECT)\b.*", re.IGNORECASE | re.DOTALL)
+
+
+def _sql_solta(text: str) -> str | None:
+    """La SQL d'una resposta que no és JSON: sense blocs ``` ni text abans del `SELECT`/`WITH`."""
+    net = re.sub(r"```[a-zA-Z]*", "", text).strip()
+    m = _RE_SQL_SOLTA.search(net)
+    if m is None:
+        return None
+    sql = m.group(0).strip().rstrip(";").strip()
+    return sql or None
+
+
 def _missatge_a_openai(m: MissatgeAgent) -> dict[str, Any]:
     if m.rol == "tool":
         return {
@@ -514,7 +527,12 @@ class AinaLLM:
         )
         contingut = resposta.choices[0].message.content if resposta.choices else ""
         net = _netejar_bloc_json(contingut or "")
-        directa = RespostaSqlDirecta.model_validate_json(net)
+        sql_solta = _sql_solta(contingut or "") if not net.startswith("{") else None
+        if sql_solta is not None:
+            # El model de vegades respon la SQL sola (o en un bloc ```sql) en lloc del JSON.
+            directa = RespostaSqlDirecta(estat="sql", sql=sql_solta)
+        else:
+            directa = RespostaSqlDirecta.model_validate_json(net)
         if directa.estat == "sql" and not (directa.sql and directa.sql.strip()):
             raise ValueError("alia-40b (nr) ha retornat estat='sql' però sense consulta SQL")
         return directa

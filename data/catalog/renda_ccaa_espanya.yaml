@@ -4,7 +4,7 @@ descripcio: Renda mitjana per comunitat autònoma d'Espanya i any (2015–2024),
 cobertura:
   ambit: "Espanya: 19 comunitats i ciutats autònomes"
   periode: "2015–2024 (País Vasco i Navarra només des del 2021)"
-  restriccions: "Euros per any. Mitjanes publicades per l'INE: no se sumen ni se'n fa la mitjana."
+  restriccions: "Només renda, en euros. No se sumen ni se'n fa la mitjana. La població per comunitats és a poblacio_municipis_espanya."
 font:
   id: ine_adrh
   nom: "INE · Atles de distribució de renda de les llars"

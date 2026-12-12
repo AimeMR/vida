@@ -105,10 +105,7 @@ def _equivalents(taules: Sequence[TaulaCataleg], cataleg: CatalegPort) -> list[T
     return sortida
 
 
-# Niveles de España que `granularitat.nivell_demanat` (Catalunya) no conoce.
-_RE_CCAA = re.compile(
-    r"\b(?:comunitats?\s+aut[òo]nomes?|per\s+comunitats|ccaa|autonomies)\b", re.IGNORECASE
-)
+# `granularitat.nivell_demanat` da `total` tanto para Catalunya como para España.
 _RE_TOTAL_ESPANYA = re.compile(
     r"\b(?:tota\s+espanya|espanya\s+sencera|total\s+d'espanya|conjunt\s+d'espanya)\b",
     re.IGNORECASE,
@@ -121,8 +118,6 @@ def demanat(pregunta: str) -> str | None:
     `total` se devuelve como `catalunya`; `nivells_disponibles` lo cambia por `espanya` si las
     tablas son de España.
     """
-    if _RE_CCAA.search(pregunta):
-        return "ccaa"
     if _RE_TOTAL_ESPANYA.search(pregunta):
         return "espanya"
     n = nivell_demanat(pregunta)
@@ -367,8 +362,10 @@ async def _reescriure(
             llm.generar_sql_directa(instruccio, cataleg.esquema_complet(), []),
             timeout=TEMPS_REESCRIPTURA_S,
         )
-    except (TimeoutError, ErrorVida) as e:
-        log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, e)
+    except (TimeoutError, ErrorVida, ValueError) as e:
+        # ValueError: el modelo devolvió SQL suelta en vez de JSON (pydantic ValidationError).
+        # Se pierde solo este nivel; los demás se sirven igual.
+        log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, str(e)[:200])
         return None
     if directa.estat != "sql" or not directa.sql:
         log.info("[%s] reescriptura a %s sense SQL: %s", consulta_id, desti, directa.motiu)
