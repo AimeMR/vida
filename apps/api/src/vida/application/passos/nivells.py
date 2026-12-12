@@ -105,10 +105,7 @@ def _equivalents(taules: Sequence[TaulaCataleg], cataleg: CatalegPort) -> list[T
     return sortida
 
 
-# Niveles de España que `granularitat.nivell_demanat` (Catalunya) no conoce.
-_RE_CCAA = re.compile(
-    r"\b(?:comunitats?\s+aut[òo]nomes?|per\s+comunitats|ccaa|autonomies)\b", re.IGNORECASE
-)
+# `granularitat.nivell_demanat` da `total` tanto para Catalunya como para España.
 _RE_TOTAL_ESPANYA = re.compile(
     r"\b(?:tota\s+espanya|espanya\s+sencera|total\s+d'espanya|conjunt\s+d'espanya)\b",
     re.IGNORECASE,
@@ -121,8 +118,6 @@ def demanat(pregunta: str) -> str | None:
     `total` se devuelve como `catalunya`; `nivells_disponibles` lo cambia por `espanya` si las
     tablas son de España.
     """
-    if _RE_CCAA.search(pregunta):
-        return "ccaa"
     if _RE_TOTAL_ESPANYA.search(pregunta):
         return "espanya"
     n = nivell_demanat(pregunta)

@@ -77,18 +77,17 @@ Los ejemplos de la §2 salen del catálogo. Estas preguntas se han pasado de ver
 
 | Pregunta | Resultado | Tiempo |
 | --- | --- | --- |
-| «Població per províncies d'Espanya el 2025» | Pregunta de niveles («…i el total d'Espanya»); con «Consultar», Madrid 7.137.031, Barcelona 5.983.325; vistas Províncies, Comunitats y Espanya | 9 s + 16 s |
-| «Població per comunitats autònomes el 2025» | Pregunta de niveles; Andalusia 8.666.412, Catalunya 8.146.265 | 10 s + 17 s |
-| «Evolució de la població de Madrid des del 2000» | Línea: de 2.882.860 a 3.506.730 (+20,9 %) | 32 s + 15 s |
+| «Població per províncies d'Espanya el 2025» | Pregunta de niveles; mapa de 52 provincias; Madrid 7.137.031; vistas Províncies, Municipis, Comunitats, Espanya | 9 s + 16 s |
+| «Població per comunitats autònomes el 2025» | Pregunta de niveles; mapa de 19 comunidades; Andalusia 8.666.412 | 8 s + 23 s |
+| «Evolució de la població de Madrid des del 2000» | Línea: de 2.882.860 a 3.506.730 (+20,9 %) | 15 s + 16 s |
 | «Quants habitants té Espanya el 2025?» | KPI: 49.114.494 | 13 s |
-| «Quines comunitats autònomes tenen més renda per persona?» | Barras: País Vasco/Euskadi 19.995 € | 28 s |
+| «Quines comunitats autònomes tenen més renda per persona?» | Mapa: Madrid 24.786 € (renta bruta; a veces elige la neta: País Vasco 19.995 €) | 20–28 s |
 | «Quina és la renda neta per persona a la província de Sevilla el 2024?» | KPI: 13.827 € | 15 s |
 | «Població per comarques el 2024» (Catalunya) | Pregunta de niveles; mapa de 43 comarcas; Barcelonès 2.369.316 | 9 s + 15 s |
-| «Quin és l'atur registrat per províncies d'Espanya?» | `sense_dades` (correcto: no hay paro de España) | 47 s |
+| «Quin és l'atur registrat per províncies d'Espanya?» | `sense_dades` (correcto: no hay paro de España) | 16–60 s |
 
-**Lo que aún falla** (peticiones abiertas, ver `docs/12`):
+**Puntos débiles que quedan:**
 
-- El nivel **Municipis** de la pregunta de niveles no sale casi nunca: la reescritura `A(nr)` devuelve SQL suelta en vez de JSON y `llm.generar_sql_directa` la rechaza. Desde este cambio se descarta solo ese nivel (antes caía toda la respuesta con «error intern»). En Catalunya se pierde también **Províncies**, que sale de municipios.
-- Con provincias o comunidades de España el gráfico principal es **barras**, no el mapa: `visualitzacio.py` solo pone el mapa delante si la pregunta pide comarcas o municipios.
-- Una vez (renta de Sevilla, con la SQL sin filtrar) el texto dio una cifra que no estaba en los datos (16.500 € en vez de 13.827 €) y la verificación de cifras no la paró. Con la SQL bien filtrada, correcta.
-- El mensaje de «fora de cobertura» del agente aún dice «…renda municipal de Catalunya» y no menciona España.
+- A veces se pierde un nivel de la pregunta de niveles: la reescritura del modelo renombra la columna (`poblacio_total`) o devuelve la misma SQL. Se descarta solo ese nivel.
+- «Renda per persona» sin decir neta o bruta: el modelo elige una u otra. En la demo, decir «renda neta».
+- Una vez (antes de afinar el catálogo) el texto dio una cifra que no estaba en los datos (16.500 € en vez de 13.827 € en Sevilla).

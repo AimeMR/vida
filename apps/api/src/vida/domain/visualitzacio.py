@@ -836,6 +836,9 @@ def _construir_tipus_explicit(
     return None
 
 
+_PROVINCIES_CATALUNYA = 4
+
+
 def _promoure_o_inserir(
     specs: list[ChartSpec],
     tipus: TipusGrafic,
@@ -910,15 +913,18 @@ def ensamblar_visualitzacio(
             )
 
         idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
-        if not respectat and idx_mapa is not None:
-            es_territorial = nivell_demanat(titol_defecte) in (
-                "comarca",
-                "municipi",
-            ) and not es_ranquing_top_n(titol_defecte)
-            if es_territorial:
-                if idx_mapa > 0:
-                    specs.insert(0, specs.pop(idx_mapa))
-            elif idx_mapa > 1:
+        nivell_pregunta = nivell_demanat(titol_defecte)
+        # Las 4 provincias de Catalunya se leen mejor en barras que en el mapa de España.
+        es_territorial = (
+            nivell_pregunta in ("comarca", "municipi", "ccaa")
+            or (nivell_pregunta == "provincia" and len(resultat.files) > _PROVINCIES_CATALUNYA)
+        ) and not es_ranquing_top_n(titol_defecte)
+        if not respectat and es_territorial:
+            # Desglose territorial pedido: el mapa delante, aunque el modelo no lo haya propuesto
+            # (se construye si los datos tienen códigos y ≥ MIN_TERRITORIS territorios).
+            _promoure_o_inserir(specs, "mapa", resultat, cols, titol_defecte, posicio=0)
+        elif not respectat and idx_mapa is not None:
+            if idx_mapa > 1:
                 specs.insert(1, specs.pop(idx_mapa))
         elif respectat and tipus_explicit != "mapa" and idx_mapa is not None and idx_mapa > 1:
             specs.insert(1, specs.pop(idx_mapa))
