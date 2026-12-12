@@ -7,7 +7,7 @@ type EstatModel = 'ok' | 'degradat' | 'caigut';
 function modelDotClass(estat: EstatModel): string {
   if (estat === 'ok') return 'bg-[#46c989]';
   if (estat === 'degradat') return 'bg-[#f4c430]';
-  return 'bg-[#f2645a]';
+  return 'bg-[var(--error-soft)]';
 }
 
 export function ConnexioBadge() {
@@ -26,8 +26,8 @@ export function ConnexioBadge() {
   if (isError || !data) {
     return (
       <Tooltip side="bottom" align="start" content={textos.senseConnexioTooltip}>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)]/60 px-2.5 py-1 text-xs font-semibold text-[#7a231d]">
-          <span className="h-2 w-2 rounded-full bg-[#d9483b] ring-2 ring-[var(--error-bg)]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--error-soft)] bg-[var(--error-bg)]/60 px-2.5 py-1 text-xs font-semibold text-[var(--error-text)]">
+          <span className="h-2 w-2 rounded-full bg-[var(--error-soft)] ring-2 ring-[var(--error-bg)]" />
           <span>{textos.senseConnexio}</span>
         </span>
       </Tooltip>

@@ -108,7 +108,7 @@ export function App() {
                 </Button>
               </Tooltip>
 
-              <Button variant="outline" size="sm" onClick={novaConversa} className="h-9 px-4">
+              <Button variant="default" size="sm" onClick={novaConversa} className="h-9 px-4">
                 <Plus className="h-4 w-4" />
                 {TEXTOS_COMU.novaConversa}
               </Button>
