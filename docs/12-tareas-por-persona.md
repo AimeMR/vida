@@ -47,6 +47,19 @@ La integración `i3` trae también lo previsto para `i4` (orbe, gráficos ensamb
 
 **Enric:** tres preguntas por voz seguidas con respuestas reales · h 16–18: vigilar `main` mientras Aimé descansa.
 
+## 0b. Fase `i4` · qué hace (definida el 12 dic)
+
+`i3` ya trajo el orbe, los gráficos ensamblados y el mapa, así que `i4` no añade piezas nuevas. Tiene dos líneas de trabajo, y las dos salen de `fase/i4-visual`:
+
+| Línea | Qué | Quién | Rama | Prioridad |
+| --- | --- | --- | --- | --- |
+| **1 · Pruebas de punta a punta** | Batería real con Aina por texto y voz: puntos fuertes y flojos, velocidad y calidad. Sale un informe con las preguntas que funcionan para la demo (G13). Si Gerard acepta, también diseña el ensayo (A12 → G14) | Gerard | `p15-demo/proves-e2e` | **MVP**: va antes que todo lo demás |
+| **2 · Rediseño de la UI** | Primero se define el cliente objetivo con un cuestionario (A21, `docs/18`). Después Jose aplica el brief (J15) | Aimé → Jose | `p15-demo/client-objectiu` → `p02-web/redisseny` | Extra: J15 no empieza hasta que J11/J12 y el botón Power BI estén cerrados o descartados |
+
+Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia rama desde `fase/i4-visual`. G13 solo mide y documenta.
+
+**Se comprueba al mergear `i4` a `main`:** informe G13 con dos pasadas, preguntas de la demo elegidas, brief del rediseño cerrado y los fallos graves de G13 arreglados o con plan B.
+
 ## 1. Mapa de propiedad
 
 ### Backend (`apps/api/src/vida/`)
@@ -116,6 +129,7 @@ La integración `i3` trae también lo previsto para `i4` (orbe, gráficos ensamb
 | `packages/contracts/` (YAML, fixtures, scripts) | Aimé (los cambios, en `contract/…`) |
 | `data/` | Aimé |
 | `docs/`, `AGENTS.md`, `CLAUDE.md`, `Makefile`, `.gitignore`, `README.md` | Aimé |
+| `docs/19-proves-e2e.md` | **Gerard** (G13). Si acepta A12, también `docs/20-guio-demo.md` (G14) |
 | `.claude/` | Opcional, de quien la use |
 
 ## 2. Esqueleto con huecos (lo que evita casi todos los choques)
@@ -153,7 +167,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | — | 14 | **Integración `i3`** (abre `fase/i4-visual`) | — | — | — | Voz e informe PDF manual |
 | — | 16–18 | Descanso | — | — | — | Enric vigila `main` |
 | — | 18 | **Integración `i4`** (abre `fase/i5-mvp`) | — | — | — | Orbe, gráficos ensamblados y mapa |
-| A12 ⬜ | 18–22 | Ensayo general de la demo (preguntas libres, follow-ups, `fora_abast`, `sense_dades`), plan B con fakes, prueba sin wifi, guion del pitch (**sin caché hardcodeada**, D56) | `p15-demo/pitch` | `README.md`, guion | — | Batería general + controles de cobertura funcionando por texto y voz |
+| A12 ⬜ | 18–22 | **Propuesta a Gerard (G14):** si acepta, él diseña el ensayo y Aimé lo ejecuta. Ensayo general de la demo (preguntas libres, follow-ups, `fora_abast`, `sense_dades`), plan B con fakes, prueba sin wifi, guion del pitch (**sin caché hardcodeada**, D56) | `p15-demo/pitch` | `README.md`, guion | — | Batería general + controles de cobertura funcionando por texto y voz |
 | — | 22 (8:00) | **Integración `i5` · `v1.0-mvp`** (abre `fase/i6-extres`) | — | — | — | MVP en `main` |
 | A13 ⬜ | Extra | P13 Historial: `/converses` + `HistoryDrawer` | `p13-historial/…` | `http/converses.py`, `gestionar_converses.py`, `history/`, `queries/converses.ts` | — | Buscar y reabrir una conversación |
 | A14 🟡 | Extra | Power BI: `dades.csv`, `.pbids`, `PowerBiMenu`; Excel de la conversación; Parquet | `p12-sortides/powerbi` | `outbound/export/`, `http/export.py`, `export/PowerBiMenu.tsx` | — | Power BI conecta por URL |
@@ -163,6 +177,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A18 ✅ | 14–16 | Mapa según los datos: **(1)** `MapaCatalunya` ofrece Comarques/Municipis solo con los niveles que traen datos (`geo.nivell` y `geo.alternatiu` si tiene algún valor; con uno solo, sin selector) y el ámbito lo decide `detectarTerritori(geo)` sin selector (Espanya no aparece mientras los datos sean de Catalunya; las geometrías de Jose se quedan); **(2)** pistas en `v_poblacio_any.yaml`: «només el total de Catalunya» y la SQL por comarques sobre `poblacio_municipis`; **(3)** contrato (PR #38): `Geo.alternatiu` opcional con el esquema `GeoNivell` (misma forma que `Geo`), fixture `resposta_mapa_comparativa` con `alternatiu` a nivel municipio | `p11-mapes/nivells-dades` (contrato en `contract/geo-alternatiu`) | `answer/map/MapaCatalunya.tsx`, `data/catalog/v_poblacio_any.yaml`, `packages/contracts/`, `domain/models.py`, `docs/06` | — | Sin botones ni ámbitos vacíos; con `alternatiu`, los dos niveles pintan datos |
 | A19 ⬜ | Extra | Datos de España para el ámbito Espanya: padrón del INE (API JSON `servicios.ine.es/wstempus/js/ES/DATOS_TABLA/{id}`, tablas 33781, 33956, 68065), renta municipal del INE (ADRH, operación 353), paro registrado por municipio del SEPE (datos.gob.es) y `dim_territori_espanya` (municipio → provincia → CCAA con el código INE de 5 dígitos). Fuera de Catalunya, provincia y CCAA en vez de comarca (las comarcas agrarias del MAPA son otra división) | `p03-datos/espanya` | `data/scripts/`, `data/catalog/`, `ingerir_dataset.py` | — | Una pregunta por provincias pinta el mapa de España |
 | A20 ✅ | 15–17 | Niveles y granularidad, parte de Aimé (D62, `docs/16` §4–§5): **✅ (1)** contrato (PR #48): `Aclariment.tipus`/`dimensions`, `DimensioNivells`, `OpcioNivell`, `NovaConsulta.nivells`/`consulta_origen_id`/`preguntar_nivells`, `Visualitzacio.per_nivell`, `VistaNivell`, `Resposta.nivells_disponibles` y los fixtures `resposta_aclariment_nivells.json` y `resposta_per_nivell.json`; **✅ (2)** (PR #51) bloques `nivells`/`mesures` en los 7 YAML de datos y `CatalegPort.nivells()`/`mesures()`; **✅ (3)** `domain/nivells.py` (`nivells_disponibles`, `com_calcular`, `cal_preguntar`, `text_pregunta`, `sql_agregada`), `NoAgregable` en `errors.py` y `fets_resum()` en `fets.py`; **✅ (4)** con `per_nivell`, `MapaCatalunya` deja el nivel a las pestañas de J14 (sin su selector ni `geo.alternatiu`) | `contract/nivells` → `p05-orquestacio/nivells-cataleg` → `p05-orquestacio/nivells-domini` → `p11-mapes/per-nivell` | `packages/contracts/`, `domain/{models,nivells,fets,errors}.py`, `data/catalog/`, `ports.py`, `outbound/duckdb/cataleg.py`, `fakes/cataleg.py`, `answer/map/` | — | Fixtures válidos; `sql_agregada` da provincias y comarcas que suman el total de Catalunya (8.034.743 en 2024) ✅ |
+| A21 ⬜ | i4 | Cliente objetivo para el rediseño: repartir el cuestionario de `docs/18` (equipo y, si se puede, un mentor), juntar las respuestas en la §6 y pasar a Jose el brief con una o dos fichas de cliente | `p15-demo/client-objectiu` | `docs/18-cuestionario-cliente-objetivo.md` | — | Brief cerrado y aceptado por Jose |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 
@@ -183,6 +198,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | J12 🟡 | Extra | Los 9 tipos de gráfico restantes en frontend (`chartFactory/<tipus>.ts`, uno por rama) | `p07-viz/<tipus>` | `answer/chartFactory/<tipus>.ts` | — | Un fixture por tipo |
 | J13 ✅ | Extra | PNG/SVG del gráfico | `p07-viz/export-imatge` | `answer/VizSwitcher.tsx` | — | Descarga la imagen |
 | J14 ✅ | 15–18 | Niveles y granularidad, parte de Jose (D62, `docs/16` §6): **(1)** `Aclariment.tsx` con `tipus: nivells`: chips con casilla por dimensión, `demanat` preseleccionado, «Consultar» y «Només el que he demanat»; acción `respondreNivells()` en `conversa.ts`; **(2)** pestañas de nivel con `per_nivell` encima de `VizSwitcher` (`artefactes[id].nivellActiu`) y `DataTable` del nivel activo; **(3)** mocks con los dos fixtures nuevos. Extra: chips «Afegeix nivells», «Recorda-ho en aquesta conversa» y selector «Nivells» del composer | `p06-resposta/nivells` | `chat/Aclariment.tsx`, `answer/`, `state/slices/{conversa,artefactes,preferencies}.ts`, `api/mocks/`, `textos/comu.ts`, `composer/` | A20 (1) (contrato y fixtures) | Recorrido de `docs/16` §9 con mocks |
+| J15 ⬜ | Extra (i4) | Rediseño de la UI según el brief de A21: tokens (`theme/tokens.css`), layout, jerarquía de la card y peso del orbe. Sin cambios de contrato | `p02-web/redisseny` | `theme/`, `app/`, `chat/`, `answer/` (salvo `answer/map/`), `composer/` | A21 (brief) | El recorrido de la demo con `make mocks` sigue el brief |
 
 ## 6. Gerard · Pipeline agéntico completo (D56–D60) e informe PDF manual
 
@@ -206,6 +222,8 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | G11 ✅ | 14–17 | P4-9 Nivel territorial y mapa (versión reducida en curso): **✅ (1)** `domain/granularitat.py` puro (`nivell_demanat` sin exigir desglose en preguntas de conteo, `nivell_resultat` sobre `codi_geo`/`codi_*` y `coherent()` en catalán); **✅ (2)** `passos/agent.py` (1 reintento con el motivo de `coherent()` como feedback en `A(nr)` y `P(r)`/`A(r)`, conservando el resultado previo si falla el reintento) + refuerzo en `sql_trivial.md`/`agent_sql.md`; **✅ (3 parcial)** `domain/visualitzacio.py`: detecta y respeta el tipo nombrado en la pregunta o `tipus_preferit`, y si ya hay `mapa` válido lo prioriza como principal en preguntas territoriales (sin ranking top-N) o primera alternativa. **Pendiente:** **⬜ (3.2)** forzar `mapa` cuando sobreviven otros gráficos y **(4)** pasa a G12 (D62) | `p04-ia/nivell-territorial` | `domain/granularitat.py`, `passos/agent.py`, `domain/visualitzacio.py`, `aina/prompts/{sql_trivial,agent_sql}.md` *(pendiente para (4): `respondre_pregunta.py`, `ports.py`, `aina/llm.py`, `fakes/llm.py`)* | El contrato de A18 (`Geo.alternatiu`) ya está en i3 | Versión completa: «Població / atur / renda per comarques» con «Gràfic automàtic» dan `mapa` de 43 comarcas y el botón Municipis pinta datos |
 | G12 ✅ | 17–19 | **Cedida a Aimé.** Niveles y granularidad, parte de Gerard (D62, `docs/16` §3 y §5.2): Fase 3b en `respondre_pregunta.py` + `passos/nivells.py`: tras la SQL base, decidir con `cal_preguntar()` si se devuelve `aclariment` `tipus: nivells` (sin síntesis); con `consulta_origen_id`, recuperar SQL y `Resultat`, generar las SQL por nivel (`sql_agregada()` hacia arriba; una reescritura `A(nr)` con `prompts/reescriure_nivell.md` hacia abajo), guarda + DuckDB en paralelo (≤ 10 s), `ensamblar_visualitzacio` por nivel → `per_nivell`, y una sola síntesis con los `fets` del nivel principal + `fets_resum` del resto. **Sustituye G11 (4)** | `p04-ia/nivells` | `respondre_pregunta.py`, `passos/nivells.py`, `aina/llm.py`, `aina/prompts/`, `fakes/llm.py` | A20 (contrato y `nivells.py`); G11 (1)–(3) | Las comprobaciones de `docs/16` §9 con la API real |
 | — | 19–21 | Descanso | — | — | — | — |
+| G13 ⬜ | i4 | Pruebas de punta a punta con Aina real, por texto y voz, siguiendo `docs/17` (niveles 1 y 2, banco `E01`–`E30`, oráculos `INV-*`). **Mide:** latencia por fase (2A, 2B, SQL, síntesis, primera frase de voz; p50 y p95), intentos SQL y escalados, aciertos de cifra (contra `fets`), coherencia del gráfico y del mapa, follow-ups, niveles (D62), `fora_abast`, `sense_dades` y casos *flaky*. **Entrega** `docs/19-proves-e2e.md` con: puntos fuertes, puntos flojos ordenados por gravedad y dueño, tabla de velocidad, y tres listas de preguntas para la demo (seguras, con riesgo y a evitar). No arregla código: abre una petición (§3) al dueño de cada fallo | `p15-demo/proves-e2e` | `docs/19-proves-e2e.md`, `apps/api/scratch/evals/` (ignorado por git) | `make fakes` arreglado ayuda, no bloquea | Dos pasadas completas con la API real; cada pregunta segura sale bien las dos veces y en < 30 s |
+| G14 ⬜ | i4 (si Gerard acepta) | **A12 cedida a Gerard (pendiente de su sí):** diseño del ensayo a partir de G13. Guion de la demo (orden de preguntas, quién habla, tiempos), plan B (qué se enseña si Aina cae o va lenta: `make fakes` o conversación guardada, **sin caché hardcodeada**, D56), prueba sin wifi y momentos de riesgo. Aimé hace el ensayo y mantiene `README.md` | `p15-demo/pitch` | `docs/20-guio-demo.md` | G13 | Un ensayo completo cronometrado siguiendo el guion |
 
 ## 7. Enric · seguridad, voz completa y escena del orbe
 

@@ -60,7 +60,7 @@ Ramas por fase (D45, D54): `main` ← `fase/<integración>` ← `pNN-<parte>/<ta
 | `fase/i1-esqueleto` | 0–3 | P1, P2, P8 | `make fakes` + `make mocks` muestran `resposta_barres.json` por SSE |
 | `fase/i2-text` | 3–9 | P3, P4, P5, P6 | Texto → router 2A/2B → agente escalonado → síntesis + visualización coherente + tabla + SQL + cobertura BD |
 | `fase/i3-veu-informe` | 9–14 | P9, P12, P14 | 3 preguntas por voz seguidas (con follow-up); Excel y PDF manual desde la card |
-| `fase/i4-visual` | 14–18 | P7, P10, P11 | Orbe real con los 8 estados, gráficos MVP ensamblados desde propuestas del agente, mapa |
+| `fase/i4-visual` | 14–18 | ~~P7, P10, P11~~ (llegaron con `i3`) · **pruebas de punta a punta (G13, G14) y cliente objetivo (A21)** | Informe E2E con dos pasadas, preguntas de la demo elegidas, brief del rediseño y fallos graves arreglados o con plan B |
 | `fase/i5-mvp` | 18–22 | P4-afinar, P15 y lo MVP que falte | **8:00 · `v1.0-mvp`:** batería general (datos, follow-ups, `fora_abast`, `sense_dades`), por texto y voz, sin hardcodeos |
 | `fase/i6-extres` | 22 → pitch | Extras por prioridad | `v1.0-demo` antes del pitch |
 
@@ -69,3 +69,5 @@ Ramas por fase (D45, D54): `main` ← `fase/<integración>` ← `pNN-<parte>/<ta
 Si una parte no llega a su integración, entra en la siguiente fase y `main` sigue con su fake o su mock.
 
 **Cómo ha ido (h 16,5):** `i3` se integra a la h 16,5 con lo suyo y también con lo previsto para `i4` (orbe, gráficos ensamblados, mapas) y los niveles de D62. `i4` queda para los arreglos de la batería real; `i5` sigue siendo el corte del MVP a las 8:00.
+
+**Definición de `i4` (12 dic):** dos líneas, detalle en `docs/12` §0b. **(1)** Gerard hace las pruebas de punta a punta (G13): puntos fuertes y flojos, velocidad, calidad y las preguntas de la demo; si acepta, diseña también el ensayo (A12 → G14). **(2)** Rediseño de la UI: primero el cliente objetivo con el cuestionario de `docs/18` (A21), después Jose aplica el brief (J15, extra).
