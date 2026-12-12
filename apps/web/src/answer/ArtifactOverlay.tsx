@@ -2,7 +2,7 @@ import { Maximize2, Minimize2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useRef } from 'react';
 
-import type { ChartSpec, Resposta } from '@/api/types';
+import type { Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { useVida } from '@/state/store';
@@ -10,6 +10,8 @@ import { TEXTOS_COMU } from '@/theme/textos/comu';
 
 import { DataTable } from './DataTable';
 import { FontBadge } from './FontBadge';
+import { LevelTabs } from './LevelTabs';
+import { resolveVistaActiva } from './nivells';
 import { type VizExportHandle, VizRenderer } from './VizRenderer';
 import { VizSwitcher } from './VizSwitcher';
 
@@ -24,15 +26,6 @@ function findResposta(
     }
   }
   return null;
-}
-
-function resolveActiveSpec(resposta: Resposta, specActivaId?: string): ChartSpec | null {
-  const viz = resposta.visualitzacio;
-  if (!viz) return null;
-  if (!specActivaId || specActivaId === viz.principal.id) {
-    return viz.principal;
-  }
-  return viz.alternatives.find((a) => a.id === specActivaId) ?? viz.principal;
 }
 
 function ArtifactContent({
@@ -50,7 +43,9 @@ function ArtifactContent({
 }) {
   const vizRef = useRef<VizExportHandle>(null);
   const specActivaId = useVida((s) => s.artefactes[resposta.consulta_id]?.specActivaId);
-  const activeSpec = resolveActiveSpec(resposta, specActivaId);
+  const nivellActiu = useVida((s) => s.artefactes[resposta.consulta_id]?.nivellActiu ?? null);
+  const { perNivell, activeVista, effectiveVisualitzacio, activeSpec, effectiveTaula } =
+    resolveVistaActiva(resposta, nivellActiu, specActivaId);
 
   return (
     <div className="flex h-full flex-col bg-[var(--bg-surface)]">
@@ -86,11 +81,16 @@ function ArtifactContent({
       </div>
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5">
-        {resposta.visualitzacio && activeSpec ? (
+        {effectiveVisualitzacio && activeSpec ? (
           <>
+            <LevelTabs
+              consultaId={resposta.consulta_id}
+              perNivell={perNivell}
+              nivellActiu={activeVista?.nivell ?? nivellActiu}
+            />
             <VizSwitcher
               consultaId={resposta.consulta_id}
-              visualitzacio={resposta.visualitzacio}
+              visualitzacio={effectiveVisualitzacio}
               activeSpec={activeSpec}
               showDockControls={false}
               canExportImage={
@@ -111,12 +111,12 @@ function ArtifactContent({
           </>
         ) : null}
 
-        {resposta.taula ? (
+        {effectiveTaula ? (
           <div className="flex flex-col gap-2">
             <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
               {TEXTOS_COMU.taula.titol}
             </h4>
-            <DataTable consultaId={resposta.consulta_id} taula={resposta.taula} />
+            <DataTable consultaId={resposta.consulta_id} taula={effectiveTaula} />
           </div>
         ) : null}
 

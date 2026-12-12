@@ -44,6 +44,23 @@ export const TEXTOS_COMU = {
     etiqueta: 'Font de dades',
   },
 
+  nivellsSelector: {
+    etiqueta: 'Nivells',
+    pregunta: 'Pregunta’m',
+    nomesDemanat: 'Només el que demano',
+    tooltip: 'Tria si VIDA t’ha de preguntar quins nivells vols veure quan n’hi ha més d’un',
+  },
+
+  nivells: {
+    titolAclariment: 'Quins nivells vols veure?',
+    etiquetaDemanat: 'demanat',
+    botoConsultar: 'Consultar',
+    botoNomesDemanat: 'Només el que he demanat',
+    recordarConversa: 'Recorda-ho en aquesta conversa',
+    tambeDisponible: 'També disponible:',
+    afegirPrefix: 'Afegeix',
+  },
+
   tipusGrafic: {
     barres: 'Barres',
     barres_agrupades: 'Barres agrupades',

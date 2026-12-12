@@ -2,8 +2,10 @@ import conversesRaw from '../../../../../packages/contracts/fixtures/converses.j
 import eventsVeuRaw from '../../../../../packages/contracts/fixtures/events_veu.sse?raw';
 import frasesPontRaw from '../../../../../packages/contracts/fixtures/frases_pont.json';
 import respostaAclarimentRaw from '../../../../../packages/contracts/fixtures/resposta_aclariment.json';
+import respostaAclarimentNivellsRaw from '../../../../../packages/contracts/fixtures/resposta_aclariment_nivells.json';
 import respostaBarresRaw from '../../../../../packages/contracts/fixtures/resposta_barres.json';
 import respostaBloquejadaRaw from '../../../../../packages/contracts/fixtures/resposta_bloquejada.json';
+import respostaPerNivellRaw from '../../../../../packages/contracts/fixtures/resposta_per_nivell.json';
 
 import type {
   ConsultaBloquejada,
@@ -12,7 +14,9 @@ import type {
   FrasePont,
   Resposta,
   Salut,
+  SeleccioNivells,
   TipusGrafic,
+  VistaNivell,
 } from '../types';
 import {
   FIXTURE_RESPOSTA_AREA,
@@ -48,6 +52,9 @@ export const FIXTURE_FRASES_PONT: FrasePont[] = frasesPontRaw as unknown as Fras
 export const FIXTURE_RESPOSTA_BARRES: Resposta = respostaBarresRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_MAPA: Resposta = FIXTURE_MAPA_CATALUNYA_COMARQUES;
 export const FIXTURE_RESPOSTA_ACLARIMENT: Resposta = respostaAclarimentRaw as unknown as Resposta;
+export const FIXTURE_RESPOSTA_ACLARIMENT_NIVELLS: Resposta =
+  respostaAclarimentNivellsRaw as unknown as Resposta;
+export const FIXTURE_RESPOSTA_PER_NIVELL: Resposta = respostaPerNivellRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_BLOQUEJADA: Resposta = respostaBloquejadaRaw as unknown as Resposta;
 
 export const FIXTURE_RESPOSTA_XIFRA_UNICA: Resposta = {
@@ -620,13 +627,122 @@ function seleccionarFixtureMapaPerPregunta(
     : { fixture: FIXTURE_MAPA_CATALUNYA_COMARQUES, tag: 'mapa_cat_comarques' };
 }
 
+function construirVistesNivellMock(): Record<string, VistaNivell> {
+  const mapa: Record<string, VistaNivell> = {};
+  for (const vista of FIXTURE_RESPOSTA_PER_NIVELL.visualitzacio?.per_nivell ?? []) {
+    mapa[vista.nivell] = vista;
+  }
+
+  if (FIXTURE_MAPA_CATALUNYA_MUNICIPIS.visualitzacio) {
+    mapa['municipi'] = {
+      dimensio: 'territori',
+      nivell: 'municipi',
+      etiqueta: 'Municipis',
+      principal: {
+        ...FIXTURE_MAPA_CATALUNYA_MUNICIPIS.visualitzacio.principal,
+        id: 'c_niv_mun_mapa',
+        titol: 'Població per municipis, 2024',
+      },
+      alternatives: FIXTURE_MAPA_CATALUNYA_MUNICIPIS.visualitzacio.alternatives.map((alt, idx) => ({
+        ...alt,
+        id: `c_niv_mun_alt_${idx}`,
+      })),
+    };
+  }
+
+  mapa['catalunya'] = {
+    dimensio: 'territori',
+    nivell: 'catalunya',
+    etiqueta: 'Catalunya',
+    principal: {
+      id: 'c_niv_cat_kpi',
+      tipus: 'kpi',
+      titol: 'Població total de Catalunya, 2024',
+      subtitol: 'Dades de mostra (fixture)',
+      puntuacio: 0.95,
+      motiu: 'Total agregat de Catalunya',
+      codificacio: {
+        x: null,
+        y: [{ camp: 'poblacio', etiqueta: 'Població total', tipus: 'enter', unitat: 'habitants' }],
+        serie: null,
+        mida: null,
+        jerarquia: [],
+      },
+      opcions: { orientacio: 'vertical', apilat: false, ordre: null, mode_mapa: null },
+      dades: {
+        columnes: [
+          { camp: 'ambit', etiqueta: 'Àmbit', tipus: 'text', unitat: null },
+          { camp: 'poblacio', etiqueta: 'Població total', tipus: 'enter', unitat: 'habitants' },
+        ],
+        files: [{ ambit: 'Catalunya', poblacio: 7888000 }],
+      },
+      geo: null,
+      mostreig: null,
+    },
+    alternatives: [],
+  };
+
+  return mapa;
+}
+
+function construirFixturePerNivell(
+  pregunta: string,
+  nivells?: SeleccioNivells | null,
+): Resposta {
+  const base = clonarFixture(FIXTURE_RESPOSTA_PER_NIVELL, 'per_nivell', pregunta);
+  const seleccionats = nivells?.territori?.filter(Boolean);
+  if (!seleccionats || seleccionats.length === 0) {
+    return base;
+  }
+
+  const catalegVistes = construirVistesNivellMock();
+  const vistes: VistaNivell[] = [];
+  for (const id of seleccionats) {
+    const vista = catalegVistes[id];
+    if (vista && !vistes.some((v) => v.nivell === vista.nivell)) {
+      vistes.push(vista);
+    }
+  }
+
+  if (vistes.length === 0) {
+    return base;
+  }
+
+  const primera = vistes[0]!;
+  return {
+    ...base,
+    visualitzacio: {
+      principal: primera.principal,
+      alternatives: primera.alternatives,
+      per_nivell: vistes.length >= 2 ? vistes : undefined,
+    },
+    taula: {
+      columnes: primera.principal.dades.columnes,
+      files: primera.principal.dades.files,
+      files_totals: primera.principal.dades.files.length,
+      truncada: false,
+    },
+  };
+}
+
+export interface OpcionsMockFixture {
+  nivells?: SeleccioNivells | null;
+  consultaOrigenId?: string | null;
+  preguntarNivells?: boolean;
+}
+
 export function seleccionarFixtureMock(
   pregunta: string,
   tipusPreferit?: TipusGrafic | null,
   variant: MockFixtureVariant = 'equilibrat',
+  opcions?: OpcionsMockFixture,
 ): Resposta {
   const registre = FIXTURE_REGISTRE_PER_VARIANT[variant];
   const tagPrefix = variant === 'dispar' ? 'dispar_' : '';
+
+  if (opcions?.consultaOrigenId || opcions?.nivells) {
+    return construirFixturePerNivell(pregunta, opcions.nivells);
+  }
 
   if (tipusPreferit === 'mapa') {
     const { fixture, tag } = seleccionarFixtureMapaPerPregunta(pregunta, variant);
@@ -661,6 +777,18 @@ export function seleccionarFixtureMock(
 
   const q = pregunta.toLowerCase();
   const qNorm = normalitzarConsulta(pregunta);
+
+  if (
+    qNorm.includes('per comarques') &&
+    !qNorm.includes('espanya') &&
+    !qNorm.includes('atur') &&
+    !qNorm.includes('densitat')
+  ) {
+    if (opcions?.preguntarNivells === false) {
+      return construirFixturePerNivell(pregunta, { territori: ['comarca'] });
+    }
+    return clonarFixture(FIXTURE_RESPOSTA_ACLARIMENT_NIVELLS, 'aclariment_nivells', pregunta);
+  }
 
   if (
     q.includes('ignora') ||

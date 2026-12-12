@@ -6,10 +6,12 @@ import remarkGfm from 'remark-gfm';
 
 import { DataTable } from '@/answer/DataTable';
 import { FontBadge } from '@/answer/FontBadge';
+import { AddLevelChips, LevelTabs } from '@/answer/LevelTabs';
+import { resolveVistaActiva } from '@/answer/nivells';
 import { QueryExplainer } from '@/answer/QueryExplainer';
 import { type VizExportHandle, VizRenderer } from '@/answer/VizRenderer';
 import { VizSwitcher } from '@/answer/VizSwitcher';
-import type { Camp, ChartSpec, Resposta } from '@/api/types';
+import type { Camp, Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DownloadMenu } from '@/export/DownloadMenu';
 import { MiniOrb, OrbScene } from '@/orb/OrbScene';
@@ -31,8 +33,8 @@ function esColumnaMesura(camp: Camp): boolean {
 
 /**
  * Detecta respostes `ok` d'una única xifra (1 fila i 1 sola mesura numèrica, sense gràfics
- * alternatius reals) o purament informatives (sense visualització ni taula) per mostrar-les
- * en mode només text: sense caixa gràfica ni fila d'exportació.
+ * alternatius reals ni múltiples nivells) o purament informatives (sense visualització ni taula)
+ * per mostrar-les en mode només text: sense caixa gràfica ni fila d'exportació.
  */
 function esRespostaNomesText(resposta: Resposta): boolean {
   if (resposta.estat !== 'ok') return false;
@@ -41,6 +43,10 @@ function esRespostaNomesText(resposta: Resposta): boolean {
   const taula = resposta.taula;
 
   if (!viz && !taula) return true;
+
+  if (viz?.per_nivell && viz.per_nivell.length >= 2) {
+    return false;
+  }
 
   if (viz) {
     const totsSpecs = [viz.principal, ...viz.alternatives];
@@ -68,15 +74,6 @@ function esRespostaNomesText(resposta: Resposta): boolean {
   return dadesTaula.columnes.filter(esColumnaMesura).length === 1;
 }
 
-function resolveActiveSpec(resposta: Resposta, specActivaId?: string): ChartSpec | null {
-  const viz = resposta.visualitzacio;
-  if (!viz) return null;
-  if (!specActivaId || specActivaId === viz.principal.id) {
-    return viz.principal;
-  }
-  return viz.alternatives.find((a) => a.id === specActivaId) ?? viz.principal;
-}
-
 export interface RespostaCardProps {
   resposta: Resposta;
   showActiveOrb: boolean;
@@ -87,16 +84,18 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
   const [vistaTaula, setVistaTaula] = useState(false);
 
   const specActivaId = useVida((s) => s.artefactes[resposta.consulta_id]?.specActivaId);
+  const nivellActiu = useVida((s) => s.artefactes[resposta.consulta_id]?.nivellActiu ?? null);
   const obrirInformeDialog = useVida((s) => s.obrirInformeDialog);
 
-  const activeSpec = resolveActiveSpec(resposta, specActivaId);
+  const { perNivell, activeVista, effectiveVisualitzacio, activeSpec, effectiveTaula } =
+    resolveVistaActiva(resposta, nivellActiu, specActivaId);
   const esEstatEspecial = resposta.estat !== 'ok';
   const nomesText = esRespostaNomesText(resposta);
-  const teGrafic = Boolean(resposta.visualitzacio && activeSpec);
+  const teGrafic = Boolean(effectiveVisualitzacio && activeSpec);
   const nomesTaula = !teGrafic || activeSpec?.tipus === 'taula';
-  const mostraTaula = Boolean(resposta.taula) && (vistaTaula || nomesTaula);
+  const mostraTaula = Boolean(effectiveTaula) && (vistaTaula || nomesTaula);
   const mostraContenidorDades =
-    !esEstatEspecial && !nomesText && (teGrafic || Boolean(resposta.taula));
+    !esEstatEspecial && !nomesText && (teGrafic || Boolean(effectiveTaula));
   const teMetadadesPeu = resposta.fonts.length > 0 || Boolean(resposta.consulta);
   const mostraAccionsExport = !esEstatEspecial && !nomesText;
   const mostraPeu = !esEstatEspecial && (teMetadadesPeu || mostraAccionsExport);
@@ -147,7 +146,7 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
 
           {esEstatEspecial ? <Aclariment resposta={resposta} /> : null}
 
-          {/* 2. Contenidor principal del gràfic amb la vista de taula integrada */}
+          {/* 2. Contenidor principal del gràfic amb pestanyes de nivell i vista de taula integrada */}
           {mostraContenidorDades ? (
             <div className="flex flex-col gap-3 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
               <div>
@@ -159,12 +158,18 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
                 ) : null}
               </div>
 
-              {resposta.visualitzacio && activeSpec ? (
+              <LevelTabs
+                consultaId={resposta.consulta_id}
+                perNivell={perNivell}
+                nivellActiu={activeVista?.nivell ?? nivellActiu}
+              />
+
+              {effectiveVisualitzacio && activeSpec ? (
                 <VizSwitcher
                   consultaId={resposta.consulta_id}
-                  visualitzacio={resposta.visualitzacio}
+                  visualitzacio={effectiveVisualitzacio}
                   activeSpec={activeSpec}
-                  taulaCount={resposta.taula ? resposta.taula.files_totals : null}
+                  taulaCount={effectiveTaula ? effectiveTaula.files_totals : null}
                   taulaActiva={mostraTaula}
                   onSelectTaula={() => setVistaTaula(true)}
                   onSelectChart={() => setVistaTaula(false)}
@@ -176,19 +181,19 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
                   }
                   onExportImage={(format) => vizRef.current?.exportImage(format)}
                 />
-              ) : resposta.taula ? (
+              ) : effectiveTaula ? (
                 <div className="flex items-center">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-xs">
                     <Table2 className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      {TEXTOS_COMU.tipusGrafic.taula} ({resposta.taula.files_totals})
+                      {TEXTOS_COMU.tipusGrafic.taula} ({effectiveTaula.files_totals})
                     </span>
                   </span>
                 </div>
               ) : null}
 
-              {mostraTaula && resposta.taula ? (
-                <DataTable consultaId={resposta.consulta_id} taula={resposta.taula} compact />
+              {mostraTaula && effectiveTaula ? (
+                <DataTable consultaId={resposta.consulta_id} taula={effectiveTaula} compact />
               ) : activeSpec ? (
                 <VizRenderer
                   ref={vizRef}
@@ -197,7 +202,11 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
                   height={320}
                 />
               ) : null}
+
+              <AddLevelChips resposta={resposta} activeSpec={activeSpec} />
             </div>
+          ) : !esEstatEspecial && nomesText ? (
+            <AddLevelChips resposta={resposta} activeSpec={activeSpec} />
           ) : null}
 
           {/* 3. Peu de targeta compacte (1 fila en mode només text · 2 files amb gràfic/taula) */}
