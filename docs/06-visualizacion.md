@@ -128,6 +128,8 @@ Las geometrías salen de la cartografía oficial del ICGC, simplificadas (`mapsh
 
 **Niveles según los datos (A18).** `alternatiu` (opcional, `GeoNivell`) es el mismo indicador al otro nivel (comarca ↔ municipio), calculado por el backend (G11). El mapa ofrece el selector Comarques/Municipis solo si llega `alternatiu` con algún valor; si no, muestra solo `nivell`. El ámbito (Catalunya o Espanya) lo decide `detectarTerritori()` a partir de los códigos y no tiene selector: mientras los datos sean solo de Catalunya, no aparece Espanya (A19 traerá datos de España).
 
+**Con `visualitzacio.per_nivell` (D62, `docs/16`).** El nivel lo eligen las pestañas de la card (`LevelTabs`, `artefactes[id].nivellActiu`) y cada pestaña trae su propio `ChartSpec`. El mapa pinta solo el `geo.nivell` de la pestaña activa: no muestra su selector Comarques/Municipis ni usa `geo.alternatiu`, para no duplicar el control (A20 (4)).
+
 ### Modos (`opcions.mode_mapa`)
 
 | Modo | Requiere | MapLibre | Cuándo lo sugiere el backend |

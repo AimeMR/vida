@@ -37,6 +37,8 @@ import { type CameraCommand, MapaCapa } from './MapaCapa';
 // degradat continu), calor (groc→vermell amb llegenda) i comparativa (2 capes independents).
 // Només s'ofereixen els nivells i l'àmbit que porten dades (A18): el nivell de `geo` i, si el backend
 // l'ha calculat, `geo.alternatiu`; l'àmbit és el que detecta `detectarTerritori`, sense selector.
+// Si la resposta porta `per_nivell` (D62), el nivell el canvien les pestanyes de la card i el mapa
+// només pinta el de `geo`.
 
 export interface MapaCatalunyaProps {
   consultaId: string;
@@ -81,6 +83,10 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
   const palette = useMemo(() => readPaletteTokens(), []);
 
   const geoBase = spec.geo;
+  // Amb `visualitzacio.per_nivell` (D62) el nivell el trien les pestanyes de la card
+  // (`nivellActiu` només té valor llavors): el mapa no duplica el selector ni fa servir
+  // `geo.alternatiu`.
+  const ambPestanyesNivell = useVida((s) => s.artefactes[consultaId]?.nivellActiu != null);
   // Nivells amb dades: el de `geo` i el de `geo.alternatiu`, si porta algun valor.
   const nivellsAmbDades = useMemo(() => {
     const perNivell = new Map<Nivell, GeoNivell>();
@@ -88,6 +94,7 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
     perNivell.set(geoBase.nivell, geoBase);
     const alternatiu = geoBase.alternatiu;
     if (
+      !ambPestanyesNivell &&
       alternatiu &&
       alternatiu.nivell !== geoBase.nivell &&
       alternatiu.capes.some((capa) => valorsNumerics(capa).length > 0)
@@ -95,7 +102,7 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
       perNivell.set(alternatiu.nivell, alternatiu);
     }
     return perNivell;
-  }, [geoBase]);
+  }, [geoBase, ambPestanyesNivell]);
 
   const [nivellManual, setNivellManual] = useState<Nivell | null>(null);
   const [enquadrament, setEnquadrament] = useState<EnquadramentEspanya>('estat');
