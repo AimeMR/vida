@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient, apiUrls } from '@/api/client';
 import type { NouInforme } from '@/api/types';
 
-// Esquelet P2 (dueño: Gerard — P14 Informe PDF).
+// Informe PDF (dueño: Aimé, cedido por Gerard — D61).
 
 export function useCrearInforme() {
   return useMutation({

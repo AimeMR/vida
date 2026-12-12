@@ -18,7 +18,9 @@ from vida.domain.models import (
     Fila,
     Font,
     FormatExport,
+    MesuraCataleg,
     MissatgeAgent,
+    NivellsCataleg,
     NivellSQL,
     PasAgent,
     Redaccio,
@@ -140,6 +142,14 @@ class CatalegPort(Protocol):
 
     def descriu(self, taula: str) -> TaulaCataleg: ...
 
+    def nivells(self, taula: str) -> NivellsCataleg:
+        """Niveles por dimensión de la tabla (D62). Vacío si no tiene bloque `nivells`."""
+        ...
+
+    def mesures(self, taula: str) -> dict[str, MesuraCataleg]:
+        """Regla de agregación de cada medida de la tabla (D62)."""
+        ...
+
     def fonts(self) -> list[Font]: ...
 
     def taules(self) -> list[str]:
@@ -186,7 +196,7 @@ class ExportadorPort(Protocol):
 
 
 class RenderInformePort(Protocol):
-    """PDF con WeasyPrint (Gerard)."""
+    """Informe PDF con matplotlib (Aimé, D61)."""
 
     async def render(self, informe: DadesInforme) -> Path: ...
 

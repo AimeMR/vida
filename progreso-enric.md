@@ -1,6 +1,6 @@
 # Progreso de Enric · seguridad y voz
 
-Estado a 11 de diciembre de 2026, h 10,5 (20:45). La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). El orbe (E7–E9) está en las ramas apiladas `p10-orbe/shader` → `p10-orbe/audio` → `p10-orbe/rendiment`.
+Estado a 12 de diciembre de 2026. Voz (E3–E6), orbe (E7–E9), E10 y E12 están integrados en `fase/i3-veu-informe`. Ahora se trabaja en la rama `p08-seguretat/nivells` (E13).
 
 ## Resumen
 
@@ -13,11 +13,13 @@ Estado a 11 de diciembre de 2026, h 10,5 (20:45). La voz completa (E3–E6) ya e
 | E4 · P9-2 | TTS por frases + normalizador + `/audio/{id}` | `p09-veu/tts-frases`, `p09-veu/tts-ajustos` | ✅ Hecha e integrada: fechas `dd/mm` y `dd/mm/aaaa` probadas con matxa y whisper reales, `Semaphore(2)`, primera frase a 1,15 s |
 | E5 · P9-3 | Grabación con vad-web + toque en el orbe | `p09-veu/gravacio` | ✅ Integrada y probada en el navegador: graba, corta a 1,2 s de silencio y transcribe |
 | E6 · P9-4 | `AudioQueue` + `nivellAudio` | `p09-veu/cua-audio` | ✅ Hecha e integrada: escuchada en el navegador, dos frases en orden. Repetir con el LLM real de Gerard |
-| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | 🟡 Hecha: fundido entre estados por pesos, ruido orgánico, normales de la superficie deformada. Falta verla en el navegador (`vidaOrbe('pensant')` en la consola) |
-| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | 🟡 Hecha: escala en dB común para micro y altavoz (`voice/nivell.ts`), el micro solo cuenta con voz. Probada con una frase real de matxa (habla a 0,5–0,85, silencios a 0) |
-| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | 🟡 Hecha: un solo contexto WebGL para toda la app (`orb/motorOrbe.ts`), vértices compartidos (6× menos), detalle según tamaño, `pixelRatio` ≤ 2. Falta medir en el portátil de la demo con `vidaRendiment()` |
-| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ⬜ Pendiente |
+| E7 · P10-1 | `OrbScene` + shaders con los 8 estados | `p10-orbe/shader` | ✅ Integrada (PR #31): fundido entre estados por pesos, ruido orgánico, normales de la superficie deformada, con la barretina y los colores de la senyera de Jose |
+| E8 · P10-2 | El orbe late con `nivellAudio` | `p10-orbe/audio` | ✅ Integrada (PR #31): escala en dB común para micro y altavoz (`voice/nivell.ts`); el micro solo cuenta con voz |
+| E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ✅ Integrada (PR #31) y medida: 0 frames de más de 33 ms, mediana 4 ms, máximo 6 ms (`vidaRendiment()`) |
+| E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ✅ Integrada (PR #36) y escuchada en el navegador: 5 frases generadas una vez con matxa, frase puente a 1,2 s y 9 s si la respuesta tarda, `/tts` y `tornarADir()`. Falta el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
+| E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | ✅ Integrada (PR #47): 9 SQL malas rechazadas sin apuntarse como ataque; «població per comarques» da las 43 |
+| E13 | Niveles (D62): la SQL de agregación pasa la guarda; extra de voz | `p08-seguretat/nivells` | 🟡 **Parte 1 integrada (PR #55):** la SQL real de `sql_agregada()` (A20) pasa la guarda sin apuntarse (comarca 43, provincia 4, Catalunya 1, atur ponderada, renda por cociente). Antes, la forma de `docs/16` §3.2 (`WITH base AS (…) … JOIN dim_territori … GROUP BY ALL`) y 9 variantes pasan sin apuntarse (43 comarcas, 4 provincias, Catalunya, atur ponderada, renda por cociente…); los 20 tipos de ataque de `docs/09` siguen bloqueados. Además: cerrado un agujero de la lista blanca con las CTE y E12 entiende `GROUP BY ALL`. **Parte 2 (voz, extra):** mi pieza hecha: `passos/veu.py::afegir_frase_nivells()` añade «També tinc dades per comarques, per províncies i del conjunt de Catalunya.» a partir de `nivells_disponibles` (probada con la salida real de A20). Falta que Gerard la llame en la Fase 3b (G12) |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -83,19 +85,31 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 
 ## Peticiones pendientes para otros dueños
 
-**Para Aimé:** ✅ hecha. La guarda de la pregunta ya se llama antes de catdecide y el contrato tiene `estat="bloquejada"` (PR #19).
+**Para Aimé:**
+- ~~Llamar a la guarda de la pregunta~~ ✅ Hecho (PR #19, `estat="bloquejada"`).
+- Actualizar `docs/12`: E9 ✅ (medida: 0 frames de más de 33 ms), E12 ✅ (PR #47), E13 parte 1 ✅.
+- `apps/web/AGENTS.md` dice «libera geometrías, materiales y renderer al desmontar»: desde E9 el orbe usa a propósito un solo renderer compartido (`orb/motorOrbe.ts`).
+- ~~Pasar `sql_agregada()` por la guarda~~ ✅ Pasa (6 casos reales, ninguno apuntado como ataque).
+- `docs/12`: E13 (1) ✅ (PR #55); E13 (2) a la espera de G12.
+
+**Para Gerard (G12, `respondre_pregunta.py`):**
+- Por voz no se pregunta por niveles (`docs/16` §6.4): con `p.resposta_veu`, no devolver `aclariment` de niveles; responder al nivel demanat.
+- Antes de `_llancar_veu`, si la respuesta tiene `nivells_disponibles`: `frases = passos_veu.afegir_frase_nivells(frases, resposta.nivells_disponibles)`. Devuelve las frases igual si no hay otros niveles.
+- «i per províncies?» por voz: 2A lo trata como follow-up con `consulta_origen_id` (§6.4).
+- Visto en la prueba de voz: «Quina comarca té la taxa d'atur més alta?» respondió con 2023 (13,29 %) aunque hay 2024 (12,7 %). El agente debería coger el último periodo.
 
 **Para Jose:**
+- Botón «Torna-ho a dir» en cada respuesta: `onClick={() => useVida.getState().tornarADir(resposta.consulta_id)}`, texto `TEXTOS_VEU.tornaHoADir`.
 - La web tendrá que pintar `estat="bloquejada"`. Puede reutilizar la vista de `fora_abast`.
-- `onTranscripcio` (`conversa.ts`) compara con toda la conversación: si se repite una pregunta por voz, no sale la burbuja. Basta con comparar con el último mensaje del usuario. Mientras tanto, `slices/veu.ts` añade la burbuja él mismo.
-- Falta un interruptor de voz on/off en la interfaz (`respostaVeu` existe en `preferencies.ts`, pero nada lo cambia). Las preguntas por voz ya responden siempre con voz.
+- ~~`onTranscripcio` comparaba con toda la conversación~~ ✅ Arreglado por Jose (P6); el parche de `slices/veu.ts` ya se ha quitado.
+- ~~Interruptor de voz on/off~~ ✅ Hecho por Jose (P6).
 
 ## Bloqueos y dudas abiertas
 
 - ~~Clave de Aina: 401~~ Resuelto: la URL buena es la de BSC y Aimé ya la ha puesto por defecto en `settings.py`.
 - ~~vad-web en el navegador~~ Resuelto: en desarrollo se sirven el modelo y el `.wasm` desde `node_modules`. Para un `build` de producción habrá que copiarlos a `public/vad/`.
-- **Respuestas falsas:** mientras no esté el LLM real de Gerard, las `frases` de voz son las del fake.
-- **Al día:** según `docs/12` toca E7. La voz está integrada; el orbe 3D está entero por hacer.
+- ~~Respuestas falsas~~ Resuelto: el pipeline real de Gerard (G10) ya está en i3.
+- **Agujero de la lista blanca, cerrado en E13.** La guarda de E1 trataba como CTE cualquier tabla con el nombre de una CTE, pero en `WITH x AS (SELECT * FROM x)` DuckDB lee la tabla real `x`. Probado en la base real (solo lectura): `sqlite_master` (lista de tablas) y `pg_settings` (configuración de DuckDB) pasaban la guarda. Sin secretos ni escritura, pero rompía la lista blanca. Ahora una CTE solo cuenta donde DuckDB la ve; si no, la tabla tiene que estar en el catálogo, y el intento se apunta como ataque.
 
 ## Cómo probarlo
 
@@ -132,10 +146,19 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `7f7cbd7` | P9-2: TTS amb matxa per frases, normalitzador i parlar() amb esdeveniments audio |
 | `ee3cbdb` | P9-4: AudioQueue reprodueix les frases en ordre i l'orbe parla |
 | `c111e83` | P9-2: dates dd/mm, dd/mm/aaaa, mm/aaaa i ISO al normalitzador; PARALLEL_TTS = 2 (D57) |
+| `f45109d` | P10-1: orbe amb els 8 estats fosos per pesos, soroll orgànic i normals de la superfície deformada |
+| `5f2c95e` | P10-2: l'orbe batega amb la veu (micro i altaveu) amb una escala en dB comuna |
+| `a0b3636` | P10-4: un sol context WebGL per a l'orbe, vèrtexs compartits, detall segons la mida i vidaRendiment() |
+| `deccb15` | Fusión con i2: barretina y colores de la senyera de Jose dentro del motor nuevo |
+| `3aed5d7` | E10: frases pont (generades un cop amb matxa) mentre es pensa la resposta, /tts i «Torna-ho a dir» |
+| `83eec02` | P9-3: treure el pegat de la bombolla de veu (Jose ja compara només amb l'últim missatge) |
+| `8bc73ec` | E12: la guarda rebutja SELECT * i LIMIT sense ORDER BY en consultes per territori, sense apuntar-ho com a atac |
+| `0bff229` | E13: la SQL d'agregació de nivells passa la guarda; les CTE tenen l'abast de DuckDB; E12 entén GROUP BY ALL |
 
 ## Siguientes pasos
 
-1. Ver el orbe en el navegador y medir con `vidaRendiment()` en el portátil de la demo; subir `p10-orbe/rendiment` y fusionarla en la fase.
-2. Cuando llegue el LLM real de Gerard: repetir la prueba de voz con respuestas de verdad.
-3. h 16–18: vigilar `main` mientras Aimé descansa.
-4. Extra E10 (frases puente + «Torna-ho a dir»), solo si sobra tiempo.
+1. ~~E13 parte 1~~ ✅ (PR #55).
+2. E13 parte 2: mi pieza ✅; cuando G12 esté en i3, comprobar por voz «També tinc dades per…» y «i per províncies?».
+3. ~~Tres preguntas por voz seguidas~~ ✅ con el pipeline real (`scratch/provar_tres_veu.py`): «Quanta població té Girona?» → 108.352; «I Lleida?» (seguimiento) → 147.369; «Quina comarca té la taxa d'atur més alta?» → Baix Penedès. Transcripción < 1,5 s, primer audio a 14–21 s (lo tapan las frases puente). Falta repetirlo en el navegador con micrófono.
+4. E9: si el portátil de la demo no es este, medir allí con `vidaRendiment()`.
+5. h 16–18: vigilar `main` (última comprobación: sin PR abiertos a `main`).

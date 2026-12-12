@@ -26,3 +26,20 @@ columnes:
   - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: persones }
 exemples:
   - "Quanta gent de més de 65 anys viu a Lleida?"
+pistes:
+  - "Per a una piràmide per grups de 5 anys, millor v_piramide_edats. Aquesta taula és per edat simple (0 a 100)."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+nivells:
+  territori:
+    base: municipi
+    disponibles: [municipi, comarca, provincia, catalunya]
+    unio: dim_territori
+  sexe:
+    base: per_sexe
+    disponibles: [per_sexe, total]
+  edat:
+    base: edat
+    disponibles: [edat, grup_quinquennal]
+mesures:
+  poblacio: { agregacio: suma }

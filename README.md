@@ -37,9 +37,9 @@ make ingest      # datos abiertos → DuckDB
 make dev         # http://localhost:5173
 ```
 
-Sin clave ni backend: `make fakes` (API con fakes) o `make mocks` (web con fixtures).
-
 La clave va solo en `apps/api/.env`, como `AINA_API_KEY=sk-…` (también se acepta el nombre antiguo `HELMCODE_API_KEY`). La URL por defecto ya es la oficial del hackathon (D57).
+
+**Para probar y para la demo, todo en real:** API con Aina y DuckDB, web contra la API. Compruébalo en http://localhost:8000/api/v1/salut: tiene que decir `"fakes": []` y los 5 modelos en `ok`.
 
 ### Windows sin `make` (PowerShell)
 
@@ -49,7 +49,7 @@ Terminal 1, API:
 cd apps\api
 uv sync --system-certs
 uv run vida-ingest todo                          # solo si falta data\vida.duckdb
-$env:FAKE_PORTS = "llm,stt,tts,decide,guarda"    # o $env:USE_FAKES = "true" para todo en fake
+Remove-Item Env:USE_FAKES, Env:FAKE_PORTS -ErrorAction SilentlyContinue   # sin fakes
 uv run uvicorn vida.main:app --reload --port 8000
 ```
 
@@ -58,11 +58,23 @@ Terminal 2, web:
 ```powershell
 cd apps\web
 pnpm install
-$env:VITE_USE_MOCKS = "false"                     # "true" para usar fixtures sin backend
+Remove-Item Env:VITE_USE_MOCKS -ErrorAction SilentlyContinue              # sin mocks
 pnpm dev                                          # http://localhost:5173
 ```
 
-**Requisitos:** Python 3.12 + uv, Node 20+ + pnpm, ffmpeg, Pango (para WeasyPrint).
+Las variables de entorno de PowerShell se quedan puestas en la terminal hasta cerrarla. Por eso se borran antes de arrancar: si en esa terminal se usaron fakes o mocks, seguirían activos.
+
+### Solo para desarrollar sin clave o sin backend
+
+No sirven para probar la demo: las respuestas son las de los fixtures.
+
+| Qué | Con `make` | PowerShell (antes de arrancar) |
+| --- | --- | --- |
+| API con todos los puertos en fake | `make fakes` | `$env:USE_FAKES = "true"` |
+| API con algunos puertos en fake | — | `$env:FAKE_PORTS = "llm,decide"` |
+| Web con fixtures, sin backend (sale la etiqueta ámbar de mocks) | `make mocks` | `$env:VITE_USE_MOCKS = "true"` |
+
+**Requisitos:** Python 3.12 + uv, Node 20+ + pnpm, ffmpeg. El informe PDF usa solo matplotlib (D61): no hace falta instalar GTK ni Pango.
 
 ## Más adelante
 

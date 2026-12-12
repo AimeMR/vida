@@ -9,8 +9,10 @@ import type {
   EventResultat,
   EventTranscripcio,
   Resposta,
+  SeleccioNivells,
   TipusGrafic,
 } from '@/api/types';
+import { audioQueue } from '@/voice/AudioQueue';
 
 import { TRANSICIO_XAT_MS } from '../orbMachine';
 import type { VidaStore } from '../store';
@@ -24,7 +26,17 @@ export type MissatgeXat =
 export interface OpcionsPregunta {
   tipusPreferit?: TipusGrafic | null;
   fontPreferida?: string | null;
+  nivells?: SeleccioNivells | null;
+  consultaOrigenId?: string | null;
+  preguntarNivells?: boolean;
+  textBombolla?: string;
   mockVariant?: MockFixtureVariant;
+  onConversesInvalidated?: () => void;
+}
+
+export interface OpcionsRespondreNivells {
+  recordar?: boolean;
+  textBombolla?: string;
   onConversesInvalidated?: () => void;
 }
 
@@ -40,7 +52,14 @@ export interface ConversaSlice {
   consultaEnCurs: ConsultaEnCurs | null;
   sidebarOberta: boolean;
   ultimaPregunta: string | null;
+  nivellsRecordats: SeleccioNivells | null;
   enviarPregunta: (pregunta: string, opcions?: OpcionsPregunta) => Promise<void>;
+  respondreNivells: (
+    consultaOrigenId: string,
+    preguntaOriginal: string,
+    seleccio: SeleccioNivells,
+    opcions?: OpcionsRespondreNivells,
+  ) => Promise<void>;
   novaConversa: () => void;
   carregarConversa: (conversa: Conversa) => void;
   onTranscripcio: (event: EventTranscripcio) => void;
@@ -72,6 +91,7 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
   consultaEnCurs: null,
   sidebarOberta: true,
   ultimaPregunta: null,
+  nivellsRecordats: null,
 
   enviarPregunta: async (preguntaRaw, opcions) => {
     const pregunta = preguntaRaw.trim();
@@ -81,10 +101,11 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     activeInvalidator = opcions?.onConversesInvalidated ?? null;
 
     const esPrimera = get().layout === 'inici';
+    const textUsuari = opcions?.textBombolla?.trim() || pregunta;
     const userMsg: MissatgeXat = {
       id: `usr_${Date.now()}`,
       rol: 'usuari',
-      text: pregunta,
+      text: textUsuari,
       creada: new Date().toISOString(),
     };
 
@@ -111,12 +132,29 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
       if (USE_MOCKS) {
         setPendingMockVariant(opcions?.mockVariant ?? 'equilibrat');
       }
+      const respostaVeu = get().respostaVeu;
+      if (respostaVeu) {
+        audioQueue.desbloquejar();
+        audioQueue.reiniciar();
+      }
+      const nivellsEfectius =
+        opcions?.nivells !== undefined ? opcions.nivells : get().nivellsRecordats;
+      const preguntarNivells =
+        opcions?.preguntarNivells !== undefined
+          ? opcions.preguntarNivells
+          : nivellsEfectius
+            ? false
+            : get().preguntarNivells;
+
       const creada = await apiClient.crearConsulta({
         pregunta,
         conversa_id: get().conversaId,
-        resposta_veu: false,
+        resposta_veu: respostaVeu,
         tipus_preferit: opcions?.tipusPreferit ?? null,
         font_preferida: opcions?.fontPreferida ?? null,
+        nivells: nivellsEfectius ?? null,
+        consulta_origen_id: opcions?.consultaOrigenId ?? null,
+        preguntar_nivells: preguntarNivells,
       });
 
       set({
@@ -145,8 +183,22 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     }
   },
 
+  respondreNivells: async (consultaOrigenId, preguntaOriginal, seleccio, opcions) => {
+    if (opcions?.recordar) {
+      set({ nivellsRecordats: seleccio });
+    }
+    await get().enviarPregunta(preguntaOriginal, {
+      consultaOrigenId,
+      nivells: seleccio,
+      preguntarNivells: false,
+      textBombolla: opcions?.textBombolla,
+      onConversesInvalidated: opcions?.onConversesInvalidated,
+    });
+  },
+
   novaConversa: () => {
     stopActiveStream();
+    audioQueue.clear();
     get().netejarOverlays();
     get().netejarErrorOrbe();
     set({
@@ -155,11 +207,13 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
       missatges: [],
       consultaEnCurs: null,
       ultimaPregunta: null,
+      nivellsRecordats: null,
     });
   },
 
   carregarConversa: (conversa) => {
     stopActiveStream();
+    audioQueue.clear();
     get().netejarOverlays();
     get().netejarErrorOrbe();
 
@@ -186,13 +240,16 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
       missatges,
       consultaEnCurs: null,
       ultimaPregunta: lastConsulta?.pregunta ?? null,
+      nivellsRecordats: null,
     });
   },
 
   onTranscripcio: (event) => {
     set((state) => {
-      const hasUser = state.missatges.some((m) => m.rol === 'usuari' && m.text === event.text);
-      if (hasUser) return state;
+      const ultim = state.missatges[state.missatges.length - 1];
+      if (ultim?.rol === 'usuari' && ultim.text === event.text) {
+        return state;
+      }
       return {
         missatges: [
           ...state.missatges,
@@ -228,7 +285,9 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
     void event;
     stopActiveStream();
     set({ consultaEnCurs: null });
-    get().setEstatOrbe('repos', null);
+    if (!audioQueue.isPlaying()) {
+      get().setEstatOrbe('repos', null);
+    }
     activeInvalidator?.();
     activeInvalidator = null;
   },

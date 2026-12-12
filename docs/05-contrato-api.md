@@ -87,16 +87,37 @@ event: error          data: {"error": {"codi": "SQL_BLOQUEJADA", "missatge": "�
   "text_resposta": "**Terrassa** i …",   // Markdown limitado
   "audio_url": "/api/v1/audio/au_0042",  // null sin voz
   "consulta": { "sql": "…", "explicacio": "…", "origen_explicacio": "llm" },
-  "visualitzacio": { "principal": ChartSpec, "alternatives": [ChartSpec] },  // 0–3
+  "visualitzacio": { "principal": ChartSpec, "alternatives": [ChartSpec],   // 0–3
+                     "per_nivell": [VistaNivell] },  // D62: vacío = un nivel; si no, ≥ 2
   "taula": { "columnes": [Camp], "files": [{…}], "files_totals": 6, "truncada": false },
   "fonts": [Font],
-  "aclariment": null,                  // {pregunta, opcions[]} si estat = aclariment
+  "aclariment": null,                  // {pregunta, opcions[], tipus: text|nivells, dimensions[]} si estat = aclariment
   "guio": null,                        // fase 2
   "informe_id": null,                  // siempre null en respuestas de consulta; los informes se crean manualmente en POST /informes (D59)
   "temps_ms": { "stt": 0, "llm": 0, "sql": 0, "grafic": 0, "tts": 0 },
-  "creada": "2026-12-11T10:15:00Z"
+  "creada": "2026-12-11T10:15:00Z",
+  "nivells_disponibles": [DimensioNivells]  // D62: chips «Afegeix nivells»
 }
 ```
+
+### Niveles y granularidad (D62, `docs/16`)
+
+Todo son campos opcionales añadidos sobre la v1.1.
+
+| Dónde | Campo | Qué es |
+| --- | --- | --- |
+| `NovaConsulta` | `nivells` | Selección por dimensión: `{ "territori": ["comarca", "provincia"] }` |
+| `NovaConsulta` | `consulta_origen_id` | Consulta cuyo aclariment de niveles se responde; reutiliza su SQL base |
+| `NovaConsulta` | `preguntar_nivells` | `true` por defecto; `false` = responder sin preguntar |
+| `Aclariment` | `tipus` | `text` (D49, por defecto) o `nivells` |
+| `Aclariment` | `dimensions` | `[DimensioNivells]` con `tipus: nivells` |
+| `DimensioNivells` | `id`, `etiqueta`, `multiple`, `nivells` | Una dimensión (`territori`, `sexe`, `edat`, `temps`) y sus niveles con datos |
+| `OpcioNivell` | `id`, `etiqueta`, `demanat`, `nota` | Un nivel; `demanat` = lo nombra la pregunta, va preseleccionado |
+| `Visualitzacio` | `per_nivell` | `[VistaNivell]`: una vista por nivel; la primera es el principal y coincide con `principal`/`alternatives` |
+| `VistaNivell` | `dimensio`, `nivell`, `etiqueta`, `principal`, `alternatives` | El gráfico de un nivel con su selector de tipo |
+| `Resposta` | `nivells_disponibles` | Niveles con datos de la pregunta, para ofrecer los no elegidos |
+
+Fixtures: `resposta_aclariment_nivells.json` (pregunta de niveles) y `resposta_per_nivell.json` (Comarques con mapa y barres, Províncies con barres y taula). `Geo.nivell` sigue siendo `comarca | municipi`: la vista de provincias no lleva mapa.
 
 `ChartSpec`, `Geo` y las reglas de cada tipo: [06-visualizacion](06-visualizacion.md).
 

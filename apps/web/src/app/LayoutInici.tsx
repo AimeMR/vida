@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 
 import { TextComposer } from '@/composer/TextComposer';
 import { OrbScene } from '@/orb/OrbScene';
+import { ORB_LAYOUT_TRANSITION } from '@/state/orbMachine';
 import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 
@@ -15,7 +16,9 @@ export function LayoutInici() {
       <div className="flex w-full max-w-[840px] flex-col items-center gap-6">
         <motion.div
           layoutId="vida-orb-container"
-          transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+          transition={ORB_LAYOUT_TRANSITION}
+          className="shrink-0"
+          style={{ width: 200, height: 200 }}
         >
           <OrbScene size={200} interactive />
         </motion.div>
@@ -31,7 +34,7 @@ export function LayoutInici() {
 
         <motion.div
           layoutId="vida-composer-container"
-          transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+          transition={ORB_LAYOUT_TRANSITION}
           className="w-full"
         >
           <TextComposer dropdownSide="bottom" />

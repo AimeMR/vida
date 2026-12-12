@@ -9,6 +9,7 @@ import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 
 import { FontInput } from './FontInput';
+import { NivellsSelector } from './NivellsSelector';
 import { VizSelector } from './VizSelector';
 
 export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 'bottom' }) {
@@ -59,6 +60,7 @@ export function TextComposer({ dropdownSide = 'top' }: { dropdownSide?: 'top' | 
 
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-grid)] pt-2">
           <VizSelector value={tipusPreferit} onChange={setTipusPreferit} side={dropdownSide} />
+          <NivellsSelector side={dropdownSide} />
           <FontInput value={fontPreferida} onChange={setFontPreferida} side={dropdownSide} />
         </div>
       </div>

@@ -5,20 +5,54 @@
   eventos `audio` en orden (la 1.ª suena en cuanto está lista). Devuelve la URL del MP3
   completo (frases unidas: las tramas MP3 se pueden concatenar). Si una frase falla, se
   salta; si fallan todas, lanza el error para que el caso de uso siga sin voz.
+- `FrasesPont` (E10): frases cortas que suenan mientras el pipeline trabaja. Se sintetizan
+  una sola vez (la 1.ª llamada a `/audio/pont`) y se guardan; si la limpieza de 24 h borra
+  un MP3, se vuelve a generar al pedirlo.
+- `afegir_frase_nivells` (E13, D62, `docs/16` §6.4): por voz no se pregunta por niveles; se
+  responde al nivel demanat y la última frase ofrece los otros.
 """
 
 import asyncio
 import logging
+from collections.abc import Sequence
+from pathlib import Path
 
 from vida.application.canal_events import CanalEvents
 from vida.application.ports import FitxersPort, TranscripcioPort, VeuPort
-from vida.domain.errors import ErrorVida
-from vida.domain.models import Event, EventAudio
+from vida.domain.errors import ErrorVida, NoTrobat
+from vida.domain.models import DimensioNivells, Event, EventAudio, FrasePont
 
 log = logging.getLogger(__name__)
 
 PARALLEL_TTS = 2  # D57: 60 RPM / 20 concurrents per equip
 URL_AUDIO = "/api/v1/audio/{}"
+URL_PONT = "/api/v1/audio/pont/{}"
+
+# Mateixes frases que packages/contracts/fixtures/frases_pont.json.
+FRASES_PONT = (
+    "Un moment, creuo les dades…",
+    "Deixa'm mirar-ho…",
+    "Ara ho consulto…",
+    "Estic preparant el gràfic…",
+    "Gairebé ho tinc…",
+)
+
+
+def afegir_frase_nivells(frases: list[str], dimensions: Sequence[DimensioNivells]) -> list[str]:
+    """Les `frases_veu` amb una última frase que ofereix els altres nivells (E13, D62).
+
+    «També tinc dades per municipis i per províncies.» Només els nivells que no s'han demanat;
+    si no n'hi ha cap (o no hi ha `nivells_disponibles`), les frases queden igual.
+    """
+    altres = [o for d in dimensions for o in d.nivells if not o.demanat]
+    if not altres:
+        return frases
+    parts = [
+        "del conjunt de Catalunya" if o.id == "catalunya" else f"per {o.etiqueta.lower()}"
+        for o in altres
+    ]
+    llista = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " i " + parts[-1]
+    return [*frases, f"També tinc dades {llista}."]
 
 
 async def transcriure(audio: bytes, mime: str, stt: TranscripcioPort) -> str:
@@ -82,3 +116,56 @@ async def parlar(
         return None
     complet = await fitxers.desar(b"".join(trossos), "mp3")
     return URL_AUDIO.format(complet)
+
+
+class FrasesPont:
+    """E10: MP3 de les frases pont, generats una sola vegada i compartits per tothom."""
+
+    def __init__(self) -> None:
+        self._ids: dict[int, str] = {}  # n → fitxer_id
+        self._lock = asyncio.Lock()
+
+    async def llistar(self, veu: int, tts: VeuPort, fitxers: FitxersPort) -> list[FrasePont]:
+        """Les que tenen àudio. Si matxa no respon, llista buida: l'app calla, no falla."""
+        async with self._lock:
+            falten = [n for n in range(1, len(FRASES_PONT) + 1) if n not in self._ids]
+            if falten:
+                limit = asyncio.Semaphore(PARALLEL_TTS)
+
+                async def generar(n: int) -> None:
+                    async with limit:
+                        await self._generar(n, veu, tts, fitxers)
+
+                await asyncio.gather(*(generar(n) for n in falten))
+        return [
+            FrasePont(n=n, text=FRASES_PONT[n - 1], audio_url=URL_PONT.format(n))
+            for n in sorted(self._ids)
+        ]
+
+    async def obrir(self, n: int, veu: int, tts: VeuPort, fitxers: FitxersPort) -> Path:
+        if not 1 <= n <= len(FRASES_PONT):
+            raise NoTrobat("No hi ha aquesta frase.")
+        fitxer_id = self._ids.get(n)
+        if fitxer_id:
+            try:
+                return await fitxers.obrir(fitxer_id)
+            except NoTrobat:
+                log.info("frase pont %s esborrada per la neteja de 24 h: es regenera", n)
+        async with self._lock:
+            await self._generar(n, veu, tts, fitxers)
+        fitxer_id = self._ids.get(n)
+        if not fitxer_id:
+            raise NoTrobat("No hi ha aquesta frase.")
+        return await fitxers.obrir(fitxer_id)
+
+    async def _generar(self, n: int, veu: int, tts: VeuPort, fitxers: FitxersPort) -> None:
+        try:
+            mp3 = await tts.sintetitzar(FRASES_PONT[n - 1], veu)
+        except ErrorVida as e:
+            log.warning("frase pont %s sense veu: %s", n, e.missatge)
+            return
+        if mp3:
+            self._ids[n] = await fitxers.desar(mp3, "mp3")
+
+
+frases_pont = FrasesPont()

@@ -30,11 +30,13 @@ from vida.domain.models import (
 log = logging.getLogger(__name__)
 
 MODEL_DECIDE = "catdecide-1"
-TIMEOUT_FASE_2A_S = 20.0
-TIMEOUT_FASE_2B_S = 15.0
-TIMEOUT_COMANDA_S = 15.0
+TIMEOUT_FASE_2A_S = 8.0
+TIMEOUT_FASE_2B_S = 6.0
+TIMEOUT_COMANDA_S = 10.0
 
-_INTENCIONS_VALIDES: frozenset[str] = frozenset({"dades", "fora_abast", "ambigua", "no_ho_diu"})
+_INTENCIONS_VALIDES: frozenset[str] = frozenset(
+    {"dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu"}
+)
 _ACCIONS_VALIDES: frozenset[str] = frozenset(
     {"seguent", "anterior", "ressaltar", "canviar_grafic", "repetir", "desconeguda"}
 )
@@ -46,9 +48,14 @@ _MAPA_COMPLEXITAT: dict[str, NivellSQL] = {
 
 _CRITERIS_INTENCIO: dict[str, str] = {
     "dades": (
-        "Consulta de xifres, rànquings, mapes, comparatives o evolucions sobre població, "
+        "Consulta concreta de xifres, rànquings, mapes, comparatives o evolucions sobre població, "
         "piràmide d'edats, taxa d'atur o renda de Catalunya (encara que no indiqui l'any), "
         "o bé una repregunta que continua, filtra o demana explicar la resposta_anterior."
+    ),
+    "cobertura": (
+        "Pregunta general sobre quines dades, taules, datasets, fonts, temes o anys té "
+        "disponibles l'assistent (per exemple: 'quines dades tens?', 'què et puc preguntar?', "
+        "'de quins anys tens dades?', 'amb quines fonts treballes?')."
     ),
     "fora_abast": (
         "Pregunta sobre un tema concret i clarament aliè a dades_disponibles (com el temps "
@@ -65,18 +72,49 @@ _CRITERIS_INTENCIO: dict[str, str] = {
 
 _CRITERIS_COMPLEXITAT: list[str] = [
     (
-        "Consulta directa sobre una sola taula o vista ja preparada "
-        "(filtre simple, ordenació, top-N o selecció directa sense joins)."
+        "Consulta d'una sola xifra o filtre directe sobre un únic municipi o vista ja preparada "
+        "sense agregació ni joins (ex.: població d'un municipi un any concret)."
     ),
     (
-        "Agregació (GROUP BY), comparativa, piràmide, càlcul de variacions, "
-        "o repregunta que modifica filtres o territori sobre la consulta anterior."
+        "Evolució temporal simple d'un sol municipi o repregunta senzilla que només canvia "
+        "el nom del municipi respecte a la consulta anterior."
     ),
     (
-        "Encreuament de múltiples taules (JOIN), subconsultes, funcions de finestra "
-        "o càlculs estadístics/multidimensionals complexos."
+        "Qualsevol agregació (GROUP BY), consulta per comarques o províncies, rànquing o top-N, "
+        "mapa, piràmide d'edats, renda ponderada, càlcul de mitjanes/variacions o JOIN."
     ),
 ]
+
+_SENYALS_ALIA: tuple[str, ...] = (
+    "comarc",
+    "provinc",
+    "provínc",
+    "mapa",
+    "piramid",
+    "piràmid",
+    "renda",
+    "mitjan",
+    "rànquing",
+    "ranquing",
+    "més ",
+    "menys ",
+    "top ",
+    "compar",
+    "variaci",
+    "evoluci",
+    "catalunya",
+)
+
+
+def _promoure_a_alia(pregunta: str, nivell: NivellSQL) -> NivellSQL:
+    """Promociona a `complexa` (`alia-40b`) agregaciones, comarcas, rankings, mapas y pirámides."""
+    if nivell == "complexa":
+        return "complexa"
+    q = pregunta.lower()
+    if any(s in q for s in _SENYALS_ALIA):
+        return "complexa"
+    return nivell
+
 
 _CRITERIS_COMANDA: dict[str, str] = {
     "seguent": "Vol passar al pas o element següent.",
@@ -240,10 +278,10 @@ class AinaDecisio:
             nivell = _MAPA_COMPLEXITAT.get(idx)
             if nivell is None:
                 raise ValueError(f"Índex de complexitat desconegut: {idx!r}")
-            return nivell
+            return _promoure_a_alia(pregunta, nivell)
         except Exception as exc:
-            log.warning("catdecide-1 Fase 2B fail-open a `estandard`: %s", exc)
-            return "estandard"
+            log.warning("catdecide-1 Fase 2B fail-open: %s", exc)
+            return _promoure_a_alia(pregunta, "estandard")
 
     async def comanda(self, text: str) -> Comanda:
         state: dict[str, Any] = {"ordre": text}

@@ -6,14 +6,17 @@ numéricos/geo a `estadistica.py`, `mostreig.py` y `geo.py`, y devuelve una `Vis
 lista para el frontend (con fallback determinista a `taula` si ninguna propuesta sobrevive).
 """
 
+import re
 from collections import defaultdict
 
 from vida.domain import estadistica, geo, mostreig
 from vida.domain.errors import NoImplementat
+from vida.domain.granularitat import es_ranquing_top_n, nivell_demanat
 from vida.domain.models import (
     Camp,
     ChartSpec,
     Codificacio,
+    CodificacioProposta,
     Dades,
     Fila,
     Mostreig,
@@ -439,7 +442,7 @@ def _muntar_proposta(
         )
 
     if tipus == "barres":
-        if cod.x is None or len(cod.y) != 1:
+        if cod.x is None or len(cod.y) != 1 or len(resultat.files) < 2:
             return None
         files = list(resultat.files)
         if proposta.opcions.ordre in ("asc", "desc"):
@@ -632,19 +635,244 @@ def _clau_dedup(spec: ChartSpec) -> tuple[str, str | None, tuple[str, ...]]:
     )
 
 
+def _reparar_proposta(
+    proposta: PropostaVisualitzacio,
+    resultat: Resultat,
+    cols: dict[str, Camp],
+) -> PropostaVisualitzacio:
+    """Repara pequeñas incoherencias de la propuesta del agente antes de descartarla (G10)."""
+    tipus = proposta.tipus
+    cp = proposta.codificacio
+    y_valids = [nom for nom in cp.y if nom in cols and _es_mesura(cols[nom])]
+    serie_valida = cp.serie if (cp.serie and cp.serie in cols) else None
+    x_valid = cp.x if (cp.x and cp.x in cols) else None
+
+    if tipus == "barres_agrupades" and len(y_valids) <= 1 and serie_valida is None:
+        tipus = "barres"
+
+    mesures_disponibles = [c.camp for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)]
+    if not y_valids and mesures_disponibles:
+        if tipus == "kpi":
+            y_valids = mesures_disponibles[:3]
+        elif tipus == "mapa":
+            y_valids = mesures_disponibles[:2]
+        elif tipus in ("barres", "pastis", "linia", "area", "piramide"):
+            y_valids = mesures_disponibles[:1]
+
+    if x_valid is None:
+        if tipus in ("linia", "area"):
+            temps = next((c.camp for c in resultat.columnes if c.tipus in _TEMPS), None)
+            x_valid = temps
+        elif tipus in ("barres", "barres_agrupades", "pastis"):
+            cat = next(
+                (c.camp for c in resultat.columnes if c.tipus == "text" and not _es_geo(c)),
+                None,
+            )
+            x_valid = cat
+
+    return proposta.model_copy(
+        update={
+            "tipus": tipus,
+            "codificacio": CodificacioProposta(
+                x=x_valid,
+                y=y_valids,
+                serie=serie_valida,
+                mida=cp.mida if (cp.mida and cp.mida in cols) else None,
+                jerarquia=[n for n in cp.jerarquia if n in cols],
+            ),
+        }
+    )
+
+
+def _rescat_determinista(
+    resultat: Resultat,
+    cols: dict[str, Camp],
+    titol: str,
+) -> list[ChartSpec]:
+    """Construye specs coherentes antes de degradar a `taula` (G10: estabilidad de gráficos)."""
+    if not resultat.files:
+        return []
+
+    mesures = [c for c in resultat.columnes if _es_mesura(c) and not _es_geo(c)]
+    if not mesures:
+        return []
+
+    rescats: list[ChartSpec] = []
+
+    # 1. Una sola fila → KPI
+    if len(resultat.files) == 1:
+        prop_kpi = PropostaVisualitzacio(
+            tipus="kpi",
+            titol=titol,
+            puntuacio=0.9,
+            motiu="Una sola xifra destacada",
+            codificacio=CodificacioProposta(y=[m.camp for m in mesures[:3]]),
+        )
+        spec = _muntar_proposta(resultat, prop_kpi, cols, spec_id="c_kpi")
+        if spec is not None:
+            rescats.append(spec)
+        return rescats
+
+    # 2. Piràmide d'edats
+    if "grup_edat" in cols and "sexe" in cols:
+        prop_pir = PropostaVisualitzacio(
+            tipus="piramide",
+            titol=titol,
+            puntuacio=0.92,
+            motiu="Distribució per grups d'edat i sexe",
+            codificacio=CodificacioProposta(x="grup_edat", y=[mesures[0].camp], serie="sexe"),
+        )
+        spec = _muntar_proposta(resultat, prop_pir, cols, spec_id="c_piramide")
+        if spec is not None:
+            rescats.append(spec)
+            return rescats
+
+    # 3. Columna temporal con ≥ 2 periodos (y sin múltiples códigos geo por periodo) → Línia
+    camp_temps = next((c for c in resultat.columnes if c.tipus in _TEMPS), None)
+    camp_geo = next((c for c in resultat.columnes if _es_geo(c)), None)
+    periodes = (
+        {f.get(camp_temps.camp) for f in resultat.files if f.get(camp_temps.camp) is not None}
+        if camp_temps is not None
+        else set()
+    )
+    territoris = (
+        {f.get(camp_geo.camp) for f in resultat.files if f.get(camp_geo.camp) is not None}
+        if camp_geo is not None
+        else set()
+    )
+    if camp_temps is not None and len(periodes) >= 2 and len(territoris) <= 1:
+        prop_lin = PropostaVisualitzacio(
+            tipus="linia",
+            titol=titol,
+            puntuacio=0.9,
+            motiu="Evolució temporal de la mesura",
+            codificacio=CodificacioProposta(x=camp_temps.camp, y=[m.camp for m in mesures[:4]]),
+        )
+        spec = _muntar_proposta(resultat, prop_lin, cols, spec_id="c_linia")
+        if spec is not None:
+            rescats.append(spec)
+            return rescats
+
+    # 4. Codis territorials amb ≥ 3 territoris → Mapa (+ barres com alternativa)
+    if camp_geo is not None and len(territoris) >= geo.MIN_TERRITORIS:
+        prop_mapa = PropostaVisualitzacio(
+            tipus="mapa",
+            titol=titol,
+            puntuacio=0.9,
+            motiu="Distribució territorial per comarques o municipis",
+            codificacio=CodificacioProposta(x=camp_geo.camp, y=[m.camp for m in mesures[:2]]),
+        )
+        spec_m = _muntar_proposta(resultat, prop_mapa, cols, spec_id="c_mapa")
+        if spec_m is not None:
+            rescats.append(spec_m)
+
+    # 5. Categòrica + mesura → Barres
+    camp_cat = next((c for c in resultat.columnes if c.tipus == "text" and not _es_geo(c)), None)
+    if camp_cat is not None and 2 <= len(resultat.files) <= 50:
+        prop_bar = PropostaVisualitzacio(
+            tipus="barres",
+            titol=titol,
+            puntuacio=0.82,
+            motiu="Comparació entre categories ordenades",
+            codificacio=CodificacioProposta(x=camp_cat.camp, y=[mesures[0].camp]),
+            opcions=OpcionsGrafic(
+                orientacio="horitzontal" if len(resultat.files) > 6 else "vertical",
+                ordre="desc",
+            ),
+        )
+        spec_b = _muntar_proposta(resultat, prop_bar, cols, spec_id="c_barres")
+        if spec_b is not None:
+            rescats.append(spec_b)
+
+    return rescats
+
+
+_PATRONS_TIPUS_PREGUNTA: tuple[tuple[TipusGrafic, re.Pattern[str]], ...] = (
+    ("barres_agrupades", re.compile(r"\bbarres\s+(?:agrupades|apilades)\b", re.IGNORECASE)),
+    ("treemap", re.compile(r"\btreemap\b|\bmapa\s+d['’]arbre\b", re.IGNORECASE)),
+    ("mapa", re.compile(r"\bmap(?:a|es)\b|\bcoroplet", re.IGNORECASE)),
+    ("piramide", re.compile(r"\bpir[àa]mid", re.IGNORECASE)),
+    ("barres", re.compile(r"\bbarr(?:a|es)\b", re.IGNORECASE)),
+    ("linia", re.compile(r"\bl[íi]ni(?:a|es)\b", re.IGNORECASE)),
+    (
+        "area",
+        re.compile(r"\bgr[àa]fic\s+d['’][àa]re(?:a|es)\b|\b[àa]rea\s+apilada\b", re.IGNORECASE),
+    ),
+    ("pastis", re.compile(r"\bpast[íi]s\b|\bsectors?\b|\bformatge\b|\bdonut\b", re.IGNORECASE)),
+    (
+        "dispersio",
+        re.compile(r"\bdispersi[óo]\b|\bscatter\b|\bn[úu]vol\s+de\s+punts\b", re.IGNORECASE),
+    ),
+    ("bombolla", re.compile(r"\bbomboll", re.IGNORECASE)),
+    ("caixa", re.compile(r"\bcaix(?:a|es)\b|\bboxplot\b", re.IGNORECASE)),
+    ("histograma", re.compile(r"\bhistogram", re.IGNORECASE)),
+    ("dendrograma", re.compile(r"\bdendrogram", re.IGNORECASE)),
+    ("marimekko", re.compile(r"\bmarimekko\b|\bmosaic\b", re.IGNORECASE)),
+    ("kpi", re.compile(r"\bkpi\b|\bindicador\s+clau\b", re.IGNORECASE)),
+    ("taula", re.compile(r"\btaul(?:a|es)\b", re.IGNORECASE)),
+)
+
+
+def _tipus_demanat_a_pregunta(pregunta: str) -> TipusGrafic | None:
+    """Detecta si la pregunta nombra explícitamente un tipo de gráfico (G11)."""
+    for tipus, patro in _PATRONS_TIPUS_PREGUNTA:
+        if patro.search(pregunta):
+            return tipus
+    return None
+
+
+def _construir_tipus_explicit(
+    tipus: TipusGrafic,
+    resultat: Resultat,
+    cols: dict[str, Camp],
+    titol: str,
+) -> ChartSpec | None:
+    """Construye determinísticamente un tipo pedido explícitamente si es válido para los datos."""
+    if tipus == "taula":
+        return spec_taula(resultat, titol)
+    for spec in _rescat_determinista(resultat, cols, titol):
+        if spec.tipus == tipus:
+            return spec
+    return None
+
+
+def _promoure_o_inserir(
+    specs: list[ChartSpec],
+    tipus: TipusGrafic,
+    resultat: Resultat,
+    cols: dict[str, Camp],
+    titol: str,
+    *,
+    posicio: int = 0,
+) -> bool:
+    """Coloca `tipus` en `posicio` (reordenando o construyéndolo si es válido para los datos)."""
+    idx = next((i for i, s in enumerate(specs) if s.tipus == tipus), None)
+    if idx is not None:
+        if idx != posicio:
+            triat = specs.pop(idx)
+            specs.insert(min(posicio, len(specs)), triat)
+        return True
+    nou = _construir_tipus_explicit(tipus, resultat, cols, titol)
+    if nou is None:
+        return False
+    specs.insert(min(posicio, len(specs)), nou)
+    return True
+
+
 def ensamblar_visualitzacio(
     resultat: Resultat,
     propostes: list[PropostaVisualitzacio],
     titol_defecte: str,
     tipus_preferit: TipusGrafic | None = None,
 ) -> Visualitzacio:
-    """Valida propuestas y ensambla `principal` + 0–3 `alternatives` (fallback `taula`)."""
+    """Valida propuestas y ensambla `principal` + 0–3 `alternatives` (con reparación y rescate)."""
     cols = {c.camp: c for c in resultat.columnes}
     specs: list[ChartSpec] = []
     vistes: set[tuple[str, str | None, tuple[str, ...]]] = set()
 
     for idx, proposta in enumerate(propostes, start=1):
-        spec = _muntar_proposta(resultat, proposta, cols, spec_id=f"c{idx}")
+        reparada = _reparar_proposta(proposta, resultat, cols)
+        spec = _muntar_proposta(resultat, reparada, cols, spec_id=f"c{idx}")
         if spec is None:
             continue
         clau = _clau_dedup(spec)
@@ -655,20 +883,75 @@ def ensamblar_visualitzacio(
         if len(specs) >= 1 + MAX_ALTERNATIVES:
             break
 
+    tipus_explicit = _tipus_demanat_a_pregunta(titol_defecte)
+
+    # Si no sobrevivió ningún gráfico real (solo `taula` o vacío), aplicar rescate determinista
+    # salvo que el usuario haya pedido explícitamente `taula`.
+    nomes_taula = not specs or all(s.tipus == "taula" for s in specs)
+    if nomes_taula and tipus_preferit != "taula" and tipus_explicit != "taula":
+        rescats_nous: list[ChartSpec] = []
+        for spec_r in _rescat_determinista(resultat, cols, titol_defecte):
+            clau = _clau_dedup(spec_r)
+            if clau not in vistes:
+                vistes.add(clau)
+                rescats_nous.append(spec_r)
+        specs = [*rescats_nous, *specs]
+
     if not specs:
         return Visualitzacio(principal=spec_taula(resultat, titol_defecte), alternatives=[])
 
     if tipus_preferit is not None:
-        preferit_idx = next((i for i, s in enumerate(specs) if s.tipus == tipus_preferit), None)
-        if preferit_idx is not None and preferit_idx > 0:
-            preferit = specs.pop(preferit_idx)
-            specs.insert(0, preferit)
-    elif specs[0].tipus == "taula" and len(specs) > 1:
-        # Si el agente devolvió `taula` primero junto a un gráfico válido, prioriza el gráfico.
-        grafic_idx = next((i for i, s in enumerate(specs) if s.tipus != "taula"), None)
-        if grafic_idx is not None:
-            grafic = specs.pop(grafic_idx)
-            specs.insert(0, grafic)
+        _promoure_o_inserir(specs, tipus_preferit, resultat, cols, titol_defecte, posicio=0)
+    else:
+        respectat = False
+        if tipus_explicit is not None:
+            respectat = _promoure_o_inserir(
+                specs, tipus_explicit, resultat, cols, titol_defecte, posicio=0
+            )
+
+        idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
+        if not respectat and idx_mapa is not None:
+            es_territorial = nivell_demanat(titol_defecte) in (
+                "comarca",
+                "municipi",
+            ) and not es_ranquing_top_n(titol_defecte)
+            if es_territorial:
+                if idx_mapa > 0:
+                    specs.insert(0, specs.pop(idx_mapa))
+            elif idx_mapa > 1:
+                specs.insert(1, specs.pop(idx_mapa))
+        elif respectat and tipus_explicit != "mapa" and idx_mapa is not None and idx_mapa > 1:
+            specs.insert(1, specs.pop(idx_mapa))
+
+        if (
+            not respectat
+            and specs[0].tipus == "barres"
+            and specs[0].codificacio.x is not None
+            and specs[0].codificacio.x.tipus in _TEMPS
+            and len(resultat.files) >= 3
+        ):
+            idx_lin = next((i for i, s in enumerate(specs) if s.tipus == "linia"), None)
+            if idx_lin is not None:
+                specs.insert(0, specs.pop(idx_lin))
+            else:
+                rescats_lin = [
+                    s
+                    for s in _rescat_determinista(resultat, cols, titol_defecte)
+                    if s.tipus == "linia"
+                ]
+                if rescats_lin:
+                    specs.insert(0, rescats_lin[0])
+
+        if (
+            not (respectat and tipus_explicit == "taula")
+            and specs[0].tipus == "taula"
+            and len(specs) > 1
+        ):
+            # Si el agente devolvió `taula` primero junto a un gráfico válido, prioriza el gráfico.
+            grafic_idx = next((i for i, s in enumerate(specs) if s.tipus != "taula"), None)
+            if grafic_idx is not None:
+                grafic = specs.pop(grafic_idx)
+                specs.insert(0, grafic)
 
     return Visualitzacio(principal=specs[0], alternatives=specs[1 : 1 + MAX_ALTERNATIVES])
 

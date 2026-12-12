@@ -1,4 +1,4 @@
-import { Download, Maximize2, PanelRight } from 'lucide-react';
+import { Download, Maximize2, PanelRight, Table2 } from 'lucide-react';
 
 import type { ChartSpec, Visualitzacio } from '@/api/types';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,10 @@ export interface VizSwitcherProps {
   showDockControls?: boolean;
   canExportImage?: boolean;
   onExportImage?: (format: 'png' | 'svg') => void;
+  taulaCount?: number | null;
+  taulaActiva?: boolean;
+  onSelectTaula?: () => void;
+  onSelectChart?: () => void;
 }
 
 function buildSpecTabLabel(spec: ChartSpec, allSpecs: ChartSpec[]): string {
@@ -61,6 +65,10 @@ function buildSpecTabLabel(spec: ChartSpec, allSpecs: ChartSpec[]): string {
   return qualifiers.length > 0 ? `${baseLabel} (${qualifiers.join(' · ')})` : baseLabel;
 }
 
+const PILL_ACTIVE = 'bg-[var(--accent-primary)] text-[var(--text-primary)] shadow-xs';
+const PILL_INACTIVE =
+  'bg-[var(--bg-sidebar)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]';
+
 export function VizSwitcher({
   consultaId,
   visualitzacio,
@@ -68,36 +76,69 @@ export function VizSwitcher({
   showDockControls = true,
   canExportImage = false,
   onExportImage,
+  taulaCount = null,
+  taulaActiva = false,
+  onSelectTaula,
+  onSelectChart,
 }: VizSwitcherProps) {
   const canviarSpecActiva = useVida((s) => s.canviarSpecActiva);
   const obrirPanellDret = useVida((s) => s.obrirPanellDret);
   const obrirPantallaCompleta = useVida((s) => s.obrirPantallaCompleta);
 
-  const allSpecs = [visualitzacio.principal, ...visualitzacio.alternatives];
+  const rawSpecs = [visualitzacio.principal, ...visualitzacio.alternatives];
+  const hasIntegratedTable = typeof taulaCount === 'number' && Boolean(onSelectTaula);
+  const chartSpecs = hasIntegratedTable ? rawSpecs.filter((s) => s.tipus !== 'taula') : rawSpecs;
+  const isTableSelected = hasIntegratedTable && (taulaActiva || chartSpecs.length === 0);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        {allSpecs.map((spec) => {
-          const isActive = spec.id === activeSpec.id;
+        {chartSpecs.map((spec) => {
+          const isActive = !isTableSelected && spec.id === activeSpec.id;
           return (
             <Tooltip key={spec.id} content={spec.motiu}>
               <button
                 type="button"
-                onClick={() => canviarSpecActiva(consultaId, spec.id)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[var(--accent-primary)] text-[var(--text-primary)] shadow-xs'
-                    : 'bg-[var(--bg-sidebar)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                onClick={() => {
+                  onSelectChart?.();
+                  canviarSpecActiva(consultaId, spec.id);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  isActive ? PILL_ACTIVE : PILL_INACTIVE
                 }`}
               >
-                {buildSpecTabLabel(spec, allSpecs)}
+                {buildSpecTabLabel(spec, chartSpecs)}
               </button>
             </Tooltip>
           );
         })}
 
-        {activeSpec.mostreig ? (
+        {hasIntegratedTable ? (
+          <>
+            {chartSpecs.length > 0 ? (
+              <span
+                aria-hidden="true"
+                className="mx-0.5 h-4 w-px shrink-0 bg-[var(--border-subtle)]"
+              />
+            ) : null}
+            <Tooltip content={TEXTOS_COMU.taula.titol}>
+              <button
+                type="button"
+                onClick={() => onSelectTaula?.()}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  isTableSelected ? PILL_ACTIVE : PILL_INACTIVE
+                }`}
+              >
+                <Table2 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {TEXTOS_COMU.tipusGrafic.taula} ({taulaCount})
+                </span>
+              </button>
+            </Tooltip>
+          </>
+        ) : null}
+
+        {!isTableSelected && activeSpec.mostreig ? (
           <Badge variant="outline">
             {TEXTOS_COMU.switcher.mostreigEtiqueta(
               activeSpec.mostreig.files_enviades,
@@ -108,7 +149,7 @@ export function VizSwitcher({
       </div>
 
       <div className="flex items-center gap-1">
-        {canExportImage && onExportImage ? (
+        {!isTableSelected && canExportImage && onExportImage ? (
           <>
             <Button
               variant="ghost"

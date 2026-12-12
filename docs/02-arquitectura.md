@@ -73,7 +73,7 @@ flowchart TB
       DDB["duckdb/<br/>consulta_dades · cataleg"]
       GUARD["sqlguard/"]
       EXP["export/<br/>xlsx · csv · parquet · pbids"]
-      INF["informe/<br/>Jinja2 · WeasyPrint · matplotlib"]
+      INF["informe/<br/>matplotlib (D61)"]
       FIT["fitxers/"]
       CONV["converses/ · SQLite"]
       FAKE["fakes/ · uno por puerto"]

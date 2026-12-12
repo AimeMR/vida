@@ -83,3 +83,12 @@ class NoImplementat(ErrorVida):
 
     codi = "ERROR_INTERN"
     missatge_per_defecte = "Aquesta funció encara no està disponible."
+
+
+class NoAgregable(ErrorVida):
+    """La SQL base no se puede subir a ese nivel sin inventar números (D62, `nivells.py`).
+
+    La Fase 3b la captura y descarta ese nivel: no llega al usuario.
+    """
+
+    missatge_per_defecte = "No puc calcular aquest nivell amb les dades de la consulta."

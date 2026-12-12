@@ -14,6 +14,13 @@ export type EstatOrbe =
 export const ERROR_RESET_MS = 3000;
 export const TRANSICIO_XAT_MS = 520;
 
+// Transició Motion < 600 ms (480 ms) sense rebot ni salts per al pas inici → xat (J10).
+export const ORB_LAYOUT_TRANSITION = {
+  type: 'tween',
+  duration: 0.48,
+  ease: [0.22, 1, 0.36, 1],
+} as const;
+
 const TRANSICIONS_VALIDES: Record<EstatOrbe, readonly EstatOrbe[]> = {
   repos: ['pressionat_deformat', 'escoltant', 'processant', 'transicio_al_xat', 'error'],
   pressionat_deformat: ['repos', 'escoltant', 'processant', 'pensant', 'parlant', 'error'],

@@ -64,6 +64,9 @@ class NovaConsulta(Model):
     resposta_veu: bool = False
     tipus_preferit: TipusGrafic | None = None
     font_preferida: str | None = None
+    nivells: dict[str, list[str]] | None = None
+    consulta_origen_id: str | None = None
+    preguntar_nivells: bool = True
 
 
 class ConsultaCreada(Model):
@@ -124,11 +127,19 @@ class CapaGeo(Model):
     valors: dict[str, float | None]
 
 
+class GeoNivell(Model):
+    nivell: Literal["comarca", "municipi"]
+    camp_codi: str
+    capes: list[CapaGeo] = Field(min_length=1, max_length=2)
+    etiquetes: dict[str, str] = {}
+
+
 class Geo(Model):
     nivell: Literal["comarca", "municipi"]
     camp_codi: str
     capes: list[CapaGeo] = Field(min_length=1, max_length=2)
     etiquetes: dict[str, str] = {}
+    alternatiu: GeoNivell | None = None
 
 
 class Mostreig(Model):
@@ -151,9 +162,21 @@ class ChartSpec(Model):
     mostreig: Mostreig | None = None
 
 
+class VistaNivell(Model):
+    """Una vista de `Visualitzacio.per_nivell` (D62): el gráfico de un nivel."""
+
+    dimensio: str
+    nivell: str
+    etiqueta: str
+    principal: ChartSpec
+    alternatives: list[ChartSpec] = Field(default=[], max_length=3)
+
+
 class Visualitzacio(Model):
     principal: ChartSpec
     alternatives: list[ChartSpec] = Field(default=[], max_length=3)
+    # vacío = un solo nivel; si no, ≥ 2 vistas y la primera es la del nivel principal
+    per_nivell: list[VistaNivell] = []
 
 
 class Taula(Model):
@@ -177,9 +200,25 @@ class ConsultaExplicada(Model):
     origen_explicacio: Literal["llm", "plantilla"]
 
 
+class OpcioNivell(Model):
+    id: str
+    etiqueta: str
+    demanat: bool
+    nota: str | None = None
+
+
+class DimensioNivells(Model):
+    id: str
+    etiqueta: str
+    multiple: bool
+    nivells: list[OpcioNivell] = Field(min_length=1)
+
+
 class Aclariment(Model):
     pregunta: str
     opcions: list[str]
+    tipus: Literal["text", "nivells"] = "text"
+    dimensions: list[DimensioNivells] = []  # solo con tipus = nivells
 
 
 class PasGuio(Model):
@@ -221,6 +260,7 @@ class Resposta(Model):
     informe_id: str | None = None
     temps_ms: TempsMs
     creada: datetime | None = None
+    nivells_disponibles: list[DimensioNivells] = []
 
 
 class ErrorDetall(Model):
@@ -353,7 +393,7 @@ class Fet(Model):
     etiqueta: str | None = None  # a qué categoría se refiere ("Terrassa")
 
 
-Intencio = Literal["dades", "fora_abast", "ambigua", "no_ho_diu"]
+Intencio = Literal["dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu"]
 NivellSQL = Literal["trivial", "estandard", "complexa"]
 
 NomEina = Literal["descriu_taula", "executa_sql", "declarar_fora_cobertura"]
@@ -475,6 +515,50 @@ class CoberturaCataleg(Model):
     restriccions: str | None = None
 
 
+class DimensioCataleg(Model):
+    """Niveles de una dimensión de una tabla (D62, `docs/16` §5.1)."""
+
+    base: str  # el nivel más fino de la tabla
+    disponibles: list[str]  # niveles con datos, del más fino al más grueso; incluye `base`
+    unio: str | None = None  # tabla para subir de nivel (dim_territori)
+    notes: dict[str, str] = {}  # nota de cobertura por nivel, en catalán
+
+
+class NivellsCataleg(Model):
+    """Bloque `nivells` de un YAML del catálogo: qué niveles hay por dimensión."""
+
+    territori: DimensioCataleg | None = None
+    sexe: DimensioCataleg | None = None
+    edat: DimensioCataleg | None = None
+    temps: DimensioCataleg | None = None
+    equivalents: list[str] = []  # misma medida a otro nivel base, en otra tabla
+
+    def dimensions(self) -> dict[str, DimensioCataleg]:
+        return {
+            nom: d
+            for nom, d in (
+                ("territori", self.territori),
+                ("sexe", self.sexe),
+                ("edat", self.edat),
+                ("temps", self.temps),
+            )
+            if d is not None
+        }
+
+
+AgregacioMesura = Literal["suma", "ponderada", "quocient", "no_agregable"]
+
+
+class MesuraCataleg(Model):
+    """Cómo se agrega una medida al subir de nivel (bloque `mesures`)."""
+
+    agregacio: AgregacioMesura
+    pes: str | None = None  # ponderada: columna del peso
+    numerador: str | None = None  # quocient: expresión SQL sobre la tabla
+    denominador: str | None = None  # quocient: columna del denominador
+    taula_pes: str | None = None  # tabla del peso o del denominador; None = la misma
+
+
 class TaulaCataleg(Model):
     """Una tabla o vista del catálogo YAML (`data/catalog/*.yaml`)."""
 
@@ -484,6 +568,10 @@ class TaulaCataleg(Model):
     cobertura: CoberturaCataleg | None = None
     columnes: list[ColumnaCataleg]
     exemples: list[str] = []
+    pistes: list[str] = []
+    """Cómo consultarla bien (agregar por comarca, columnas de año…): las lee el agente SQL."""
+    nivells: NivellsCataleg = NivellsCataleg()
+    mesures: dict[str, MesuraCataleg] = {}
 
     @classmethod
     def des_de_yaml(cls, cru: dict[str, Any]) -> "TaulaCataleg":
@@ -495,6 +583,9 @@ class TaulaCataleg(Model):
             font=Font(**cru["font"], taules=[cru["taula"]]),
             columnes=cru["columnes"],
             exemples=cru.get("exemples", []),
+            pistes=cru.get("pistes", []),
+            nivells=cru.get("nivells") or {},
+            mesures=cru.get("mesures") or {},
         )
 
 

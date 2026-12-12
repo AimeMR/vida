@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 
 from vida.application.canal_events import CanalEvents
 from vida.application.generar_informe import GenerarInforme
+from vida.application.passos import nivells as passos_nivells
 from vida.application.passos import veu as passos_veu
 from vida.application.passos.agent import executar_agent_escalonat
 from vida.application.ports import (
@@ -36,8 +37,10 @@ from vida.application.ports import (
 from vida.domain.errors import ErrorVida, NoTrobat, TempsEsgotat
 from vida.domain.fets import calcular_fets
 from vida.domain.models import (
+    Aclariment,
     ConsultaCreada,
     ConsultaExplicada,
+    DimensioNivells,
     Error,
     ErrorDetall,
     Event,
@@ -48,13 +51,17 @@ from vida.domain.models import (
     Font,
     MissatgeAgent,
     NovaConsulta,
+    PropostaVisualitzacio,
     Resposta,
     Resultat,
     Taula,
     TempsMs,
     TipusGrafic,
     TornPrevi,
+    VistaNivell,
+    Visualitzacio,
 )
+from vida.domain.nivells import ETIQUETES, cal_preguntar, text_pregunta
 from vida.domain.visualitzacio import ensamblar_visualitzacio
 
 log = logging.getLogger(__name__)
@@ -64,9 +71,13 @@ MAX_MOSTRA_LLM = 20
 MAX_TORNS_HISTORIAL = 3
 PRESSUPOST_GLOBAL_S = 90.0
 
-# Umbrales de enrutamiento de Fase 2A (D56, calibrados con catdecide-1 real; afinado en G9).
+# Umbrales de enrutamiento de Fase 2A (D56, calibrados con catdecide-1 real; G10).
 LLINDAR_FORA_ABAST = 0.75
+LLINDAR_COBERTURA = 0.50
 LLINDAR_ACLARIMENT = 0.70
+
+_MESURES_MOSTRA = frozenset({"enter", "decimal", "percentatge"})
+_TEMPS_MOSTRA = frozenset({"any", "data"})
 
 TEXT_FORA_ABAST = (
     "Aquesta pregunta queda fora de les dades obertes que conec. "
@@ -95,6 +106,48 @@ def _ms(inici: float) -> int:
     return round((time.perf_counter() - inici) * 1000)
 
 
+def _seleccionar_mostra(resultat: Resultat) -> list[dict[str, str | int | float | bool | None]]:
+    """Prepara ≤ 20 filas ordenadas para Fase 4: extremos (top 12 + bottom 8) en rankings/mapas."""
+    files = resultat.files
+    if not files:
+        return []
+    camps = {c.camp for c in resultat.columnes}
+    es_piramide = "grup_edat" in camps and "sexe" in camps
+    es_temporal = any(c.tipus in _TEMPS_MOSTRA for c in resultat.columnes)
+    if es_piramide:
+        return files[:MAX_MOSTRA_LLM]
+    if es_temporal:
+        if len(files) <= MAX_MOSTRA_LLM:
+            return files
+        return files[:10] + files[-10:]
+
+    mesura = next((c for c in resultat.columnes if c.tipus in _MESURES_MOSTRA), None)
+    if mesura is None:
+        return files[:MAX_MOSTRA_LLM]
+
+    def _clau(f: dict[str, str | int | float | bool | None]) -> tuple[int, float]:
+        v = f.get(mesura.camp)
+        if isinstance(v, bool) or not isinstance(v, int | float):
+            return (1, 0.0)
+        return (0, -float(v))
+
+    ordenades = sorted(files, key=_clau)
+    if len(ordenades) <= MAX_MOSTRA_LLM:
+        return ordenades
+    return ordenades[:12] + ordenades[-8:]
+
+
+def _frases_cobertura() -> list[str]:
+    return [
+        (
+            "Tinc dades obertes de Catalunya sobre població municipal del 2009 al 2025, "
+            "piràmide d'edats, taxa d'atur del 2023 i 2024 i renda familiar disponible bruta "
+            "del 2010 al 2023."
+        ),
+        "Pots consultar dades per municipi, per comarca o de tot Catalunya.",
+    ]
+
+
 @dataclass
 class _Peticio:
     consulta_id: str
@@ -105,6 +158,9 @@ class _Peticio:
     conversa_nova: bool = False
     audio: bytes | None = None
     mime: str = "audio/wav"
+    nivells: dict[str, list[str]] | None = None  # D62: selección de niveles del usuario
+    consulta_origen_id: str | None = None  # D62: responde al aclariment de esa consulta
+    preguntar_nivells: bool = True
 
 
 @dataclass
@@ -143,6 +199,9 @@ class RespondrePregunta:
                 pregunta=peticio.pregunta,
                 resposta_veu=peticio.resposta_veu,
                 tipus_preferit=peticio.tipus_preferit,
+                nivells=peticio.nivells,
+                consulta_origen_id=peticio.consulta_origen_id,
+                preguntar_nivells=peticio.preguntar_nivells,
             )
         )
 
@@ -305,6 +364,28 @@ class RespondrePregunta:
             log.info("[%s] no s'ha pogut reutilitzar el Resultat previ: %s", ultim.consulta_id, exc)
             return None
 
+    async def _consulta_origen(self, p: _Peticio) -> tuple[Resposta, Resultat] | None:
+        """La `Resposta` y el `Resultat` guardados de `consulta_origen_id` (D62), si los hay."""
+        if not p.consulta_origen_id:
+            return None
+        try:
+            resposta = await self.converses.resposta(p.consulta_origen_id)
+            resultat = await self.converses.resultat(p.consulta_origen_id)
+        except ErrorVida as e:
+            log.info(
+                "[%s] sense consulta origen %s: %s", p.consulta_id, p.consulta_origen_id, e.missatge
+            )
+            return None
+        return resposta, resultat
+
+    def _no_cal_preguntar_nivells(self, ctx: _ContextConversa) -> bool:
+        """Follow-up dentro de una conversación que ya ha tratado niveles («I a Lleida?»)."""
+        ultim = ctx.ultim_torn
+        if ultim is None:
+            return False
+        ja_per_nivell = bool(ultim.visualitzacio and ultim.visualitzacio.per_nivell)
+        return ja_per_nivell or bool(ultim.nivells_disponibles)
+
     async def _respondre(self, p: _Peticio) -> tuple[Resposta, list[str], Resultat | None]:
         """La `Resposta`, las frases que hay que decir en voz alta y el `Resultat` completo."""
         temps = TempsMs()
@@ -329,110 +410,207 @@ class RespondrePregunta:
         await self._fase(p, "pensant")
         t_inici = time.perf_counter()
         ctx = await self._context_conversa(p)
-        cobertura = self.cataleg.cobertura()
-        triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
-
-        if triatge.intencio == "fora_abast" and triatge.confianca >= LLINDAR_FORA_ABAST:
-            temps.llm = _ms(t_inici)
-            if p.resposta_veu:
-                await self._fase(p, "parlant")
-            return (
-                self._resposta(p, temps, estat="fora_abast", text=TEXT_FORA_ABAST),
-                [TEXT_FORA_ABAST],
-                None,
-            )
-
-        cal_aclarir = (
-            triatge.intencio in ("ambigua", "no_ho_diu")
-            and triatge.confianca >= LLINDAR_ACLARIMENT
-            and ctx.torn_previ is None
-        )
-        if cal_aclarir:
-            aclariment = await self.llm.aclarir(p.pregunta, cobertura)
-            temps.llm = _ms(t_inici)
-            if p.resposta_veu:
-                await self._fase(p, "parlant")
-            return (
-                self._resposta(
-                    p, temps, estat="aclariment", text=aclariment.pregunta, aclariment=aclariment
-                ),
-                [aclariment.pregunta],
-                None,
-            )
-
-        # Atajo follow-up (decided=True estricto en nomes_explicacio_previa, D56)
         resultat: Resultat | None = None
         sql_usada: str | None = None
         reutilitzat = False
 
-        if (
-            triatge.nomes_explicacio_previa
-            and triatge.decidit_explicacio
-            and ctx.ultim_torn is not None
-        ):
-            resultat = await self._carregar_resultat_previ(ctx.ultim_torn)
-            if resultat is not None:
-                reutilitzat = True
-                log.info(
-                    "[%s] drecera follow-up activada reutilitzant %s",
-                    p.consulta_id,
-                    ctx.ultim_torn.consulta_id,
-                )
+        # Respuesta a un aclariment de niveles (D62): se reutilizan la SQL y el resultado de
+        # la consulta origen, sin repetir 2A, 2B ni el agente.
+        origen = await self._consulta_origen(p)
+        if origen is not None:
+            p.pregunta = origen[0].pregunta
+            resultat = origen[1]
+            sql_usada = resultat.sql
 
-        # -------------------------------------------------------- Fases 2B + 3: Complejidad + SQL
-        if not reutilitzat:
-            nivell = await self.decisio.puntuar_complexitat(
-                p.pregunta, self.cataleg.resum(), ctx.historial_sql
-            )
-            await self._fase(p, "consultant")
-            agent = await executar_agent_escalonat(
-                pregunta=p.pregunta,
-                historial=ctx.missatges,
-                llm=self.llm,
-                cataleg=self.cataleg,
-                guarda=self.guarda,
-                consulta=self.consulta,
-                consulta_id=p.consulta_id,
-                nivell_inicial=nivell,
-            )
-            resultat = agent.resultat
-            sql_usada = agent.sql
-            if resultat is not None:
-                temps.sql = resultat.temps_ms
+        if origen is None:
+            cobertura = self.cataleg.cobertura()
+            triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
 
-            if agent.estat != "ok" or resultat is None or resultat.files_totals == 0:
-                text_sd = agent.motiu or TEXT_SENSE_DADES
-                temps.llm = max(0, _ms(t_inici) - (temps.sql or 0))
+            if triatge.intencio == "cobertura" and triatge.confianca >= LLINDAR_COBERTURA:
+                temps.llm = _ms(t_inici)
+                frases_cob = _frases_cobertura()
                 if p.resposta_veu:
                     await self._fase(p, "parlant")
-                consulta_exp = (
-                    ConsultaExplicada(
-                        sql=sql_usada,
-                        explicacio=_explicacio_plantilla(resultat),
-                        origen_explicacio="plantilla",
-                    )
-                    if sql_usada and resultat is not None
-                    else None
-                )
                 return (
                     self._resposta(
                         p,
                         temps,
-                        estat="sense_dades",
-                        text=text_sd,
-                        consulta=consulta_exp,
-                        fonts=self._fonts(sql_usada) if sql_usada else [],
+                        estat="ok",
+                        text=cobertura,
+                        fonts=self.cataleg.fonts(),
                     ),
-                    [text_sd],
-                    resultat,
+                    frases_cob,
+                    None,
                 )
+
+            if triatge.intencio == "fora_abast" and triatge.confianca >= LLINDAR_FORA_ABAST:
+                temps.llm = _ms(t_inici)
+                if p.resposta_veu:
+                    await self._fase(p, "parlant")
+                return (
+                    self._resposta(p, temps, estat="fora_abast", text=TEXT_FORA_ABAST),
+                    [TEXT_FORA_ABAST],
+                    None,
+                )
+
+            cal_aclarir = (
+                triatge.intencio in ("ambigua", "no_ho_diu")
+                and triatge.confianca >= LLINDAR_ACLARIMENT
+                and ctx.torn_previ is None
+            )
+            if cal_aclarir:
+                aclariment = await self.llm.aclarir(p.pregunta, cobertura)
+                temps.llm = _ms(t_inici)
+                if p.resposta_veu:
+                    await self._fase(p, "parlant")
+                return (
+                    self._resposta(
+                        p,
+                        temps,
+                        estat="aclariment",
+                        text=aclariment.pregunta,
+                        aclariment=aclariment,
+                    ),
+                    [aclariment.pregunta],
+                    None,
+                )
+
+            # Atajo follow-up (decided=True estricto en nomes_explicacio_previa, D56)
+
+            if (
+                triatge.nomes_explicacio_previa
+                and triatge.decidit_explicacio
+                and ctx.ultim_torn is not None
+            ):
+                resultat = await self._carregar_resultat_previ(ctx.ultim_torn)
+                if resultat is not None:
+                    reutilitzat = True
+                    log.info(
+                        "[%s] drecera follow-up activada reutilitzant %s",
+                        p.consulta_id,
+                        ctx.ultim_torn.consulta_id,
+                    )
+
+            # ---------------------------------------------------- Fases 2B + 3: Complejidad + SQL
+            if not reutilitzat:
+                nivell = await self.decisio.puntuar_complexitat(
+                    p.pregunta, self.cataleg.resum(), ctx.historial_sql
+                )
+                await self._fase(p, "consultant")
+                agent = await executar_agent_escalonat(
+                    pregunta=p.pregunta,
+                    historial=ctx.missatges,
+                    llm=self.llm,
+                    cataleg=self.cataleg,
+                    guarda=self.guarda,
+                    consulta=self.consulta,
+                    consulta_id=p.consulta_id,
+                    nivell_inicial=nivell,
+                )
+                resultat = agent.resultat
+                sql_usada = agent.sql
+                if resultat is not None:
+                    temps.sql = resultat.temps_ms
+
+                if agent.estat != "ok" or resultat is None or resultat.files_totals == 0:
+                    text_sd = agent.motiu or TEXT_SENSE_DADES
+                    temps.llm = max(0, _ms(t_inici) - (temps.sql or 0))
+                    if p.resposta_veu:
+                        await self._fase(p, "parlant")
+                    consulta_exp = (
+                        ConsultaExplicada(
+                            sql=sql_usada,
+                            explicacio=_explicacio_plantilla(resultat),
+                            origen_explicacio="plantilla",
+                        )
+                        if sql_usada and resultat is not None
+                        else None
+                    )
+                    return (
+                        self._resposta(
+                            p,
+                            temps,
+                            estat="sense_dades",
+                            text=text_sd,
+                            consulta=consulta_exp,
+                            fonts=self._fonts(sql_usada) if sql_usada else [],
+                        ),
+                        [text_sd],
+                        resultat,
+                    )
 
         assert resultat is not None
 
+        # -------------------------------------------------------- Fase 3b: Niveles (D62)
+        vistes: list[tuple[str, Resultat]] = []
+        dims: list[DimensioNivells] = []
+        if not reutilitzat:
+            dims = await passos_nivells.nivells_oferibles(
+                p.pregunta,
+                resultat,
+                cataleg=self.cataleg,
+                guarda=self.guarda,
+                consulta=self.consulta,
+                consulta_id=p.consulta_id,
+            )
+            elegits = (p.nivells or {}).get("territori")
+            if elegits:
+                await self._fase(p, "consultant")
+                t_nivells = time.perf_counter()
+                vistes = await passos_nivells.calcular_nivells(
+                    p.pregunta,
+                    resultat,
+                    elegits,
+                    llm=self.llm,
+                    cataleg=self.cataleg,
+                    guarda=self.guarda,
+                    consulta=self.consulta,
+                    consulta_id=p.consulta_id,
+                )
+                temps.sql = (temps.sql or 0) + _ms(t_nivells)
+                if vistes:
+                    resultat = vistes[0][1]
+                    sql_usada = resultat.sql
+                log.info("[%s] nivells %s -> %s", p.consulta_id, elegits, [n for n, _ in vistes])
+            elif dims and cal_preguntar(
+                dims,
+                resultat.files_totals,
+                nivells_peticio=p.nivells,
+                preguntar_nivells=p.preguntar_nivells,
+                per_veu=p.audio is not None,
+                canvi_de_filtre=self._no_cal_preguntar_nivells(ctx),
+            ):
+                # Pregunta de niveles: sin síntesis (rápida). Se guarda el `Resultat` para
+                # reutilizarlo cuando llegue la respuesta con `consulta_origen_id`.
+                text = text_pregunta(dims)
+                temps.llm = max(0, _ms(t_inici) - (temps.sql or 0))
+                sql_base = sql_usada or resultat.sql
+                return (
+                    self._resposta(
+                        p,
+                        temps,
+                        estat="aclariment",
+                        text=text,
+                        aclariment=Aclariment(
+                            pregunta=text, opcions=[], tipus="nivells", dimensions=dims
+                        ),
+                        consulta=ConsultaExplicada(
+                            sql=sql_base,
+                            explicacio=_explicacio_plantilla(resultat),
+                            origen_explicacio="plantilla",
+                        ),
+                        fonts=self._fonts(sql_base),
+                    ),
+                    [text],
+                    resultat,
+                )
+
         # -------------------------------------------------------- Fase 4: Síntesis + Visualización
         await self._fase(p, "dibuixant")
-        fets = calcular_fets(resultat)
-        mostra = resultat.files[:MAX_MOSTRA_LLM]
+        fets = (
+            passos_nivells.fets_per_sintesi(vistes) if len(vistes) >= 2 else calcular_fets(resultat)
+        )
+        mostra = _seleccionar_mostra(resultat)
         sintesi = await self.llm.sintetitzar_resposta(
             pregunta=p.pregunta,
             sql=None if reutilitzat else sql_usada,
@@ -454,6 +632,8 @@ class RespondrePregunta:
             visualitzacio = ensamblar_visualitzacio(
                 resultat, sintesi.visualitzacions, p.pregunta, p.tipus_preferit
             )
+        if len(vistes) >= 2:
+            visualitzacio = self._per_nivell(p, visualitzacio, vistes, sintesi.visualitzacions)
         temps.grafic = _ms(t_grafic)
         temps.llm = max(0, _ms(t_inici) - (temps.sql or 0) - (temps.grafic or 0))
 
@@ -490,8 +670,50 @@ class RespondrePregunta:
                 truncada=resultat.files_totals > MAX_FILES_TAULA,
             ),
             fonts=fonts_finals,
+            nivells_disponibles=dims,
         )
         return resposta, sintesi.frases_veu, resultat
+
+    def _per_nivell(
+        self,
+        p: _Peticio,
+        visualitzacio: Visualitzacio,
+        vistes: list[tuple[str, Resultat]],
+        propostes: list[PropostaVisualitzacio],
+    ) -> Visualitzacio:
+        """Una `VistaNivell` por nivel (D62). La primera es la del principal ya ensamblada."""
+        principal = vistes[0][0]
+        per_nivell = [
+            VistaNivell(
+                dimensio="territori",
+                nivell=principal,
+                etiqueta=ETIQUETES[principal],
+                principal=visualitzacio.principal,
+                alternatives=visualitzacio.alternatives,
+            )
+        ]
+        for nivell, r in vistes[1:]:
+            v = ensamblar_visualitzacio(
+                r,
+                passos_nivells.propostes_per_nivell(propostes, principal, nivell),
+                passos_nivells.titol_nivell(p.pregunta, nivell),
+                p.tipus_preferit,
+            )
+            # Ids únicos entre pestañas: `specActivaId` del cliente no se confunde de nivel.
+            specs = [
+                s.model_copy(update={"id": f"{nivell}_{s.id}"})
+                for s in (v.principal, *v.alternatives)
+            ]
+            per_nivell.append(
+                VistaNivell(
+                    dimensio="territori",
+                    nivell=nivell,
+                    etiqueta=ETIQUETES[nivell],
+                    principal=specs[0],
+                    alternatives=specs[1:],
+                )
+            )
+        return visualitzacio.model_copy(update={"per_nivell": per_nivell})
 
     def _resposta(
         self, p: _Peticio, temps: TempsMs, *, estat: str, text: str, **extra: object
