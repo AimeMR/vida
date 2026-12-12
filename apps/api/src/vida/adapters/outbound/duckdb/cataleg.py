@@ -78,10 +78,15 @@ def carregar_cataleg(carpeta: Path) -> dict[str, TaulaCataleg]:
 @dataclass
 class YamlCataleg:
     carpeta: Path
+    taules_existents: frozenset[str] | None = None
     _taules: dict[str, TaulaCataleg] = field(init=False)
 
     def __post_init__(self) -> None:
-        self._taules = carregar_cataleg(self.carpeta)
+        totes = carregar_cataleg(self.carpeta)
+        if self.taules_existents is not None:
+            self._taules = {k: v for k, v in totes.items() if k in self.taules_existents}
+        else:
+            self._taules = totes
 
     def resum(self) -> str:
         linies = []

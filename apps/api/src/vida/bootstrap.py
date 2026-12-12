@@ -5,6 +5,9 @@ Es el único módulo que conoce a la vez el núcleo y los adaptadores.
 """
 
 import logging
+from pathlib import Path
+
+import duckdb
 
 from vida.adapters.outbound.aina.client import crear_client
 from vida.adapters.outbound.aina.decide import AinaDecisio
@@ -54,6 +57,21 @@ from vida.settings import Settings
 log = logging.getLogger(__name__)
 
 
+def _taules_duckdb(duckdb_path: Path) -> frozenset[str] | None:
+    """Devuelve las tablas/vistas presentes en DuckDB para no exponer catálogos aún no ingeridos."""
+    if not duckdb_path.exists():
+        return None
+    try:
+        conn = duckdb.connect(str(duckdb_path), read_only=True)
+        try:
+            return frozenset(str(r[0]) for r in conn.execute("SHOW TABLES").fetchall())
+        finally:
+            conn.close()
+    except Exception as exc:
+        log.warning("No s'han pogut llegir les taules de DuckDB: %s", exc)
+        return None
+
+
 def construir(settings: Settings) -> CasosUs:
     fakes = set(settings.ports_en_fake())
 
@@ -64,7 +82,11 @@ def construir(settings: Settings) -> CasosUs:
     client = crear_client(settings.aina_base_url, clau)
     tmp = settings.tmp_dir
 
-    cataleg: CatalegPort = FakeCataleg() if fake("cataleg") else YamlCataleg(settings.catalog_dir)
+    cataleg: CatalegPort = (
+        FakeCataleg()
+        if fake("cataleg")
+        else YamlCataleg(settings.catalog_dir, _taules_duckdb(settings.duckdb_path))
+    )
     llm: AgentLLMPort = FakeLLM() if fake("llm") else AinaLLM(client)
     stt: TranscripcioPort = FakeTranscripcio() if fake("stt") else AinaTranscripcio(client)
     tts: VeuPort = FakeVeu() if fake("tts") else AinaVeu(client)

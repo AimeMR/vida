@@ -39,13 +39,13 @@ log = logging.getLogger(__name__)
 MODEL_ALIA = "alia-40b"
 MODEL_PRELUDE = "prelude-9b"
 
-TIMEOUT_SQL_DIRECTA_S = 15.0
-TIMEOUT_AGENT_SQL_S = 18.0
-TIMEOUT_SINTESI_S = 20.0
+TIMEOUT_SQL_DIRECTA_S = 18.0
+TIMEOUT_AGENT_SQL_S = 28.0
+TIMEOUT_SINTESI_S = 22.0
 TIMEOUT_AUXILIAR_S = 15.0
 MAX_CONTEXT_TOKENS = 32768
-MAX_TOKENS_RAONAMENT = 4096
-MAX_MOSTRA_FILES = 20
+MAX_TOKENS_RAONAMENT = 2048
+MAX_MOSTRA_FILES = 12
 
 _CARPETA_PROMPTS = Path(__file__).resolve().parent / "prompts"
 _NOMS_EINES_VALIDS: frozenset[str] = frozenset(
@@ -324,6 +324,9 @@ def _normalitzar_sintesi_crua(cru: str, titol_defecte: str) -> SintesiResposta:
 _RE_RANG_ANYS_O_EDAT = re.compile(
     r"\b(?:19\d{2}|20\d{2})\s*[-–—]\s*(?:19\d{2}|20\d{2})\b|"
     r"\b\d{1,2}\s*[-–—]\s*\d{1,2}\s*(?:anys|a\.)?\b|"
+    r"\b\d{1,3}\s+(?:i|o)\s+m[eé]s(?:\s+anys)?\b|"
+    r"\b(?:m[eé]s|menys)\s+de\s+(?:\d{1,3}(?:\.\d{3})+|\d+)\s+"
+    r"(?:anys|habitants?|municipis?|comarques)\b|"
     r"\b\d{1,3}\s+anys\b",
     re.IGNORECASE,
 )
@@ -331,6 +334,10 @@ _RE_NOMBRE_TEXT = re.compile(
     r"(?<![\w,])(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)(?!\w)"
     r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers))?",
     re.IGNORECASE,
+)
+_RE_SQL_PLANA = re.compile(r"^(?:SELECT|WITH)\b", re.IGNORECASE)
+_RE_SQL_UTILITZADA = re.compile(
+    r"SQL\s+utilitzada\s*:\s*((?:SELECT|WITH)\b[\s\S]+)$", re.IGNORECASE
 )
 _PARAULES_AGREGAT = ("mitjana", "total", "catalunya", "conjunt", "diferència", "augment", "baixada")
 _ETIQUETES_GENERIQUES = frozenset({"homes", "dones", "home", "dona", "total", "catalunya"})
@@ -393,6 +400,18 @@ def _extreure_valors_i_etiquetes(
                 continue
             if not isinstance(val, bool) and isinstance(val, int | float):
                 nums_fila.add(float(val))
+        # Aceptar sumas y diferencias exactas entre 2 medidas de una misma fila (p. ej. homes+dones
+        # en E08 o taxa_2024 - taxa_2023 en comparativas) sin disparar falsos positivos (F9).
+        if 2 <= len(nums_fila) <= 4:
+            llista_nums = sorted(nums_fila)
+            for i in range(len(llista_nums)):
+                for j in range(i + 1, len(llista_nums)):
+                    s_val = llista_nums[i] + llista_nums[j]
+                    d_val = abs(llista_nums[j] - llista_nums[i])
+                    nums_fila.add(s_val)
+                    nums_fila.add(d_val)
+                    agregats.add(s_val)
+                    agregats.add(d_val)
         tots.update(nums_fila)
         if "grup_edat" in fila and "sexe" in fila:
             grup = str(fila.get("grup_edat") or "").strip()
@@ -500,7 +519,22 @@ class AinaLLM:
             'sense text ni blocs de codi fora del JSON: {"estat":"sql","sql":"SELECT ..."} '
             'o {"estat":"fora_cobertura","motiu":"..."}.'
         )
-        missatges = _construir_missatges(prompt, historial, pregunta, nomes_conversa=True)
+        # Formatear el historial del assistant como JSON SQL para que A(nr) no imite prosa.
+        historial_json: list[MissatgeAgent] = []
+        for m in historial:
+            if m.rol == "assistant" and not m.crides:
+                match_sql = _RE_SQL_UTILITZADA.search(m.contingut)
+                if match_sql:
+                    sql_prev = match_sql.group(1).strip().rstrip(";")
+                    historial_json.append(
+                        MissatgeAgent(
+                            rol="assistant",
+                            contingut=json.dumps({"estat": "sql", "sql": sql_prev}, ensure_ascii=False),
+                        )
+                    )
+                    continue
+            historial_json.append(m)
+        missatges = _construir_missatges(prompt, historial_json, pregunta, nomes_conversa=True)
         resposta = await asyncio.wait_for(
             self.client.chat.completions.create(
                 model=MODEL_ALIA,
@@ -514,6 +548,13 @@ class AinaLLM:
         )
         contingut = resposta.choices[0].message.content if resposta.choices else ""
         net = _netejar_bloc_json(contingut or "")
+        # F1: si alia-40b devuelve SQL plana sin envoltorio JSON, aceptarla sin ValidationError.
+        if not net.startswith("{"):
+            match_inline = _RE_SQL_UTILITZADA.search(net)
+            if match_inline:
+                return RespostaSqlDirecta(estat="sql", sql=match_inline.group(1).strip().rstrip(";"))
+            if _RE_SQL_PLANA.match(net):
+                return RespostaSqlDirecta(estat="sql", sql=net.rstrip(";").strip())
         directa = RespostaSqlDirecta.model_validate_json(net)
         if directa.estat == "sql" and not (directa.sql and directa.sql.strip()):
             raise ValueError("alia-40b (nr) ha retornat estat='sql' però sense consulta SQL")
@@ -643,9 +684,8 @@ class AinaLLM:
     ) -> SintesiResposta:
         prompt = (
             f"{_carregar_prompt('sintesi_visualitzacio.md')}\n\n"
-            "RECORDATORI FINAL: Respon ÚNICAMENT amb un objecte JSON vàlid que compleixi "
-            "l'esquema (`text_resposta`, `explicacio`, `frases_veu`, `visualitzacions`), "
-            "sense text ni blocs fora del JSON."
+            "RECORDATORI FINAL: Respon ÚNICAMENT amb un objecte JSON compacte vàlid "
+            "(`text_resposta`, `explicacio`, `visualitzacions`), sense text ni blocs fora del JSON."
         )
         payload = {
             "pregunta": pregunta,
@@ -666,9 +706,10 @@ class AinaLLM:
         ultim_error: Exception | None = None
         ultima_sintesi: SintesiResposta | None = None
         for intent in range(2):
+            cru = ""
             try:
                 cru = await self._cridar_alia_rapid(
-                    missatges, max_tokens=1024, timeout_s=TIMEOUT_SINTESI_S
+                    missatges, max_tokens=600, timeout_s=TIMEOUT_SINTESI_S
                 )
                 sintesi = _normalitzar_sintesi_crua(cru, pregunta)
                 if not sintesi.text_resposta:
@@ -686,20 +727,23 @@ class AinaLLM:
                 ultim_error = exc
                 log.warning("Fase 4 validació/xifres fallida (intent %d/2): %s", intent + 1, exc)
                 if intent == 0:
+                    extra_msgs: list[dict[str, Any]] = []
+                    if cru.strip():
+                        extra_msgs.append({"role": "assistant", "content": cru.strip()})
+                    extra_msgs.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Error a la resposta anterior: {exc}. "
+                                "Corregeix-la citant exclusivament xifres i etiquetes exactes "
+                                "de la mateixa fila de `fets`/`mostra` (en piràmides, indica "
+                                "explícitament homes/dones) i retorna NOMÉS el JSON vàlid."
+                            ),
+                        }
+                    )
                     missatges = cast(
                         list[ChatCompletionMessageParam],
-                        [
-                            *missatges,
-                            {
-                                "role": "user",
-                                "content": (
-                                    f"La resposta anterior té un error: {exc}. "
-                                    "Corregeix-la utilitzant exclusivament xifres i etiquetes "
-                                    "exactes de la mateixa fila de `fets`/`mostra`, i retorna "
-                                    "NOMÉS l'objecte JSON vàlid."
-                                ),
-                            },
-                        ],
+                        [*missatges, *extra_msgs],
                     )
 
         log.warning("Fase 4 fallback determinista des de fets: %s", ultim_error)
