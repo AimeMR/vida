@@ -13,12 +13,15 @@ export interface PreferenciesSlice {
   mostrarBarretina: boolean;
   respostaVeu: boolean;
   preguntarNivells: boolean;
+  /** Botó «Comprova-ho» (docs/23): es manté en passar de la pantalla d'inici al xat. */
+  modeComprovar: boolean;
   setMidaFont: (mida: MidaFont) => void;
   setTema: (tema: TemaApp) => void;
   toggleTema: () => void;
   setMostrarBarretina: (actiu: boolean) => void;
   setRespostaVeu: (actiu: boolean) => void;
   setPreguntarNivells: (actiu: boolean) => void;
+  setModeComprovar: (actiu: boolean) => void;
 }
 
 const DEFAULT_VOICE = import.meta.env.VITE_DEFAULT_VOICE === 'true';
@@ -38,6 +41,7 @@ export const createPreferenciesSlice: StateCreator<VidaStore, [], [], Preferenci
   mostrarBarretina: true,
   respostaVeu: DEFAULT_VOICE,
   preguntarNivells: true,
+  modeComprovar: false,
 
   setMidaFont: (mida) => {
     if (typeof document !== 'undefined') {
@@ -72,5 +76,9 @@ export const createPreferenciesSlice: StateCreator<VidaStore, [], [], Preferenci
 
   setPreguntarNivells: (actiu) => {
     set({ preguntarNivells: actiu });
+  },
+
+  setModeComprovar: (actiu) => {
+    set({ modeComprovar: actiu });
   },
 });

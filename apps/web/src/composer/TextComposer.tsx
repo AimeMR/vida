@@ -24,8 +24,9 @@ export function TextComposer({
   const [text, setText] = useState('');
   const [tipusPreferit, setTipusPreferit] = useState<TipusGrafic | null>(null);
   const [fontPreferida, setFontPreferida] = useState<string | null>(null);
-  const [comprovar, setComprovar] = useState(false);
 
+  const comprovar = useVida((s) => s.modeComprovar);
+  const setComprovar = useVida((s) => s.setModeComprovar);
   const enviarPregunta = useVida((s) => s.enviarPregunta);
   const consultaEnCurs = useVida((s) => s.consultaEnCurs);
   const queryClient = useQueryClient();
@@ -83,7 +84,7 @@ export function TextComposer({
             size="sm"
             aria-pressed={comprovar}
             title={TEXTOS_COMPROVACIO.botoTooltip}
-            onClick={() => setComprovar((v) => !v)}
+            onClick={() => setComprovar(!comprovar)}
             className="h-8 gap-1.5 rounded-full text-xs"
           >
             <BadgeCheck className="h-3.5 w-3.5" />
