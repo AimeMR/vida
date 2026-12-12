@@ -60,7 +60,7 @@ const ENQUADRAMENTS_ORDRE: readonly EnquadramentEspanya[] = [
   'ceuta_melilla',
 ];
 
-const NIVELLS_ORDRE: readonly Nivell[] = ['comarca', 'municipi'];
+const NIVELLS_ORDRE: readonly Nivell[] = ['ccaa', 'provincia', 'comarca', 'municipi'];
 
 type GeoNivell = NonNullable<Geo['alternatiu']>;
 
