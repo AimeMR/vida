@@ -6,10 +6,12 @@ numéricos/geo a `estadistica.py`, `mostreig.py` y `geo.py`, y devuelve una `Vis
 lista para el frontend (con fallback determinista a `taula` si ninguna propuesta sobrevive).
 """
 
+import re
 from collections import defaultdict
 
 from vida.domain import estadistica, geo, mostreig
 from vida.domain.errors import NoImplementat
+from vida.domain.granularitat import es_ranquing_top_n, nivell_demanat
 from vida.domain.models import (
     Camp,
     ChartSpec,
@@ -785,6 +787,78 @@ def _rescat_determinista(
     return rescats
 
 
+_PATRONS_TIPUS_PREGUNTA: tuple[tuple[TipusGrafic, re.Pattern[str]], ...] = (
+    ("barres_agrupades", re.compile(r"\bbarres\s+(?:agrupades|apilades)\b", re.IGNORECASE)),
+    ("treemap", re.compile(r"\btreemap\b|\bmapa\s+d['’]arbre\b", re.IGNORECASE)),
+    ("mapa", re.compile(r"\bmap(?:a|es)\b|\bcoroplet", re.IGNORECASE)),
+    ("piramide", re.compile(r"\bpir[àa]mid", re.IGNORECASE)),
+    ("barres", re.compile(r"\bbarr(?:a|es)\b", re.IGNORECASE)),
+    ("linia", re.compile(r"\bl[íi]ni(?:a|es)\b", re.IGNORECASE)),
+    (
+        "area",
+        re.compile(r"\bgr[àa]fic\s+d['’][àa]re(?:a|es)\b|\b[àa]rea\s+apilada\b", re.IGNORECASE),
+    ),
+    ("pastis", re.compile(r"\bpast[íi]s\b|\bsectors?\b|\bformatge\b|\bdonut\b", re.IGNORECASE)),
+    (
+        "dispersio",
+        re.compile(r"\bdispersi[óo]\b|\bscatter\b|\bn[úu]vol\s+de\s+punts\b", re.IGNORECASE),
+    ),
+    ("bombolla", re.compile(r"\bbomboll", re.IGNORECASE)),
+    ("caixa", re.compile(r"\bcaix(?:a|es)\b|\bboxplot\b", re.IGNORECASE)),
+    ("histograma", re.compile(r"\bhistogram", re.IGNORECASE)),
+    ("dendrograma", re.compile(r"\bdendrogram", re.IGNORECASE)),
+    ("marimekko", re.compile(r"\bmarimekko\b|\bmosaic\b", re.IGNORECASE)),
+    ("kpi", re.compile(r"\bkpi\b|\bindicador\s+clau\b", re.IGNORECASE)),
+    ("taula", re.compile(r"\btaul(?:a|es)\b", re.IGNORECASE)),
+)
+
+
+def _tipus_demanat_a_pregunta(pregunta: str) -> TipusGrafic | None:
+    """Detecta si la pregunta nombra explícitamente un tipo de gráfico (G11)."""
+    for tipus, patro in _PATRONS_TIPUS_PREGUNTA:
+        if patro.search(pregunta):
+            return tipus
+    return None
+
+
+def _construir_tipus_explicit(
+    tipus: TipusGrafic,
+    resultat: Resultat,
+    cols: dict[str, Camp],
+    titol: str,
+) -> ChartSpec | None:
+    """Construye determinísticamente un tipo pedido explícitamente si es válido para los datos."""
+    if tipus == "taula":
+        return spec_taula(resultat, titol)
+    for spec in _rescat_determinista(resultat, cols, titol):
+        if spec.tipus == tipus:
+            return spec
+    return None
+
+
+def _promoure_o_inserir(
+    specs: list[ChartSpec],
+    tipus: TipusGrafic,
+    resultat: Resultat,
+    cols: dict[str, Camp],
+    titol: str,
+    *,
+    posicio: int = 0,
+) -> bool:
+    """Coloca `tipus` en `posicio` (reordenando o construyéndolo si es válido para los datos)."""
+    idx = next((i for i, s in enumerate(specs) if s.tipus == tipus), None)
+    if idx is not None:
+        if idx != posicio:
+            triat = specs.pop(idx)
+            specs.insert(min(posicio, len(specs)), triat)
+        return True
+    nou = _construir_tipus_explicit(tipus, resultat, cols, titol)
+    if nou is None:
+        return False
+    specs.insert(min(posicio, len(specs)), nou)
+    return True
+
+
 def ensamblar_visualitzacio(
     resultat: Resultat,
     propostes: list[PropostaVisualitzacio],
@@ -809,10 +883,12 @@ def ensamblar_visualitzacio(
         if len(specs) >= 1 + MAX_ALTERNATIVES:
             break
 
+    tipus_explicit = _tipus_demanat_a_pregunta(titol_defecte)
+
     # Si no sobrevivió ningún gráfico real (solo `taula` o vacío), aplicar rescate determinista
     # salvo que el usuario haya pedido explícitamente `taula`.
     nomes_taula = not specs or all(s.tipus == "taula" for s in specs)
-    if nomes_taula and tipus_preferit != "taula":
+    if nomes_taula and tipus_preferit != "taula" and tipus_explicit != "taula":
         rescats_nous: list[ChartSpec] = []
         for spec_r in _rescat_determinista(resultat, cols, titol_defecte):
             clau = _clau_dedup(spec_r)
@@ -825,24 +901,31 @@ def ensamblar_visualitzacio(
         return Visualitzacio(principal=spec_taula(resultat, titol_defecte), alternatives=[])
 
     if tipus_preferit is not None:
-        preferit_idx = next((i for i, s in enumerate(specs) if s.tipus == tipus_preferit), None)
-        if preferit_idx is not None and preferit_idx > 0:
-            preferit = specs.pop(preferit_idx)
-            specs.insert(0, preferit)
+        _promoure_o_inserir(specs, tipus_preferit, resultat, cols, titol_defecte, posicio=0)
     else:
-        titol_min = titol_defecte.lower()
-        desitjat: TipusGrafic | None = None
-        if "mapa" in titol_min:
-            desitjat = "mapa"
-        elif "piràmid" in titol_min or "piramid" in titol_min:
-            desitjat = "piramide"
-        if desitjat is not None:
-            idx_d = next((i for i, s in enumerate(specs) if s.tipus == desitjat), None)
-            if idx_d is not None and idx_d > 0:
-                triat = specs.pop(idx_d)
-                specs.insert(0, triat)
-        elif (
-            specs[0].tipus == "barres"
+        respectat = False
+        if tipus_explicit is not None:
+            respectat = _promoure_o_inserir(
+                specs, tipus_explicit, resultat, cols, titol_defecte, posicio=0
+            )
+
+        idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
+        if not respectat and idx_mapa is not None:
+            es_territorial = nivell_demanat(titol_defecte) in (
+                "comarca",
+                "municipi",
+            ) and not es_ranquing_top_n(titol_defecte)
+            if es_territorial:
+                if idx_mapa > 0:
+                    specs.insert(0, specs.pop(idx_mapa))
+            elif idx_mapa > 1:
+                specs.insert(1, specs.pop(idx_mapa))
+        elif respectat and tipus_explicit != "mapa" and idx_mapa is not None and idx_mapa > 1:
+            specs.insert(1, specs.pop(idx_mapa))
+
+        if (
+            not respectat
+            and specs[0].tipus == "barres"
             and specs[0].codificacio.x is not None
             and specs[0].codificacio.x.tipus in _TEMPS
             and len(resultat.files) >= 3
@@ -858,7 +941,12 @@ def ensamblar_visualitzacio(
                 ]
                 if rescats_lin:
                     specs.insert(0, rescats_lin[0])
-        if specs[0].tipus == "taula" and len(specs) > 1:
+
+        if (
+            not (respectat and tipus_explicit == "taula")
+            and specs[0].tipus == "taula"
+            and len(specs) > 1
+        ):
             # Si el agente devolvió `taula` primero junto a un gráfico válido, prioriza el gráfico.
             grafic_idx = next((i for i, s in enumerate(specs) if s.tipus != "taula"), None)
             if grafic_idx is not None:
