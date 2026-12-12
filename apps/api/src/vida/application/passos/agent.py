@@ -17,6 +17,7 @@ from vida.application.ports import (
     GuardaSQLPort,
 )
 from vida.domain.errors import ErrorConsulta, ErrorVida, NoTrobat, SenseDades, SqlBloquejada
+from vida.domain.granularitat import coherent, nivell_demanat, nivell_resultat
 from vida.domain.models import (
     MissatgeAgent,
     NivellSQL,
@@ -111,7 +112,11 @@ _TAULES_DADES = (
 def _es_consulta_auxiliar(sql: str, resultat: Resultat) -> str | None:
     """Detecta consultas exploratorias (`dim_territori` o `SELECT MAX(periode)`) sin datos."""
     sql_min = sql.lower()
-    if "dim_territori" in sql_min and not any(t in sql_min for t in _TAULES_DADES):
+    if (
+        "dim_territori" in sql_min
+        and "count(" not in sql_min
+        and not any(t in sql_min for t in _TAULES_DADES)
+    ):
         return (
             f"Resultat auxiliar sobre dim_territori:\n{_formatar_mostra_eina(resultat)}\n"
             "Ara executa la consulta definitiva sobre la taula de dades amb `executa_sql`."
@@ -194,6 +199,9 @@ async def executar_agent_escalonat(
     ultima_sql: str | None = None
     ultim_resultat_buit: Resultat | None = None
     ultim_model = "alia-40b" if nivell_inicial != "estandard" else "prelude-9b"
+    nivell_dem = nivell_demanat(pregunta)
+    reintent_granularitat_fet = False
+    respatller_granularitat: tuple[Resultat, str, str] | None = None
 
     # ------------------------------------------------------------ Nivel 0: A(nr) 1-shot
     if nivell_inicial == "trivial":
@@ -282,14 +290,36 @@ async def executar_agent_escalonat(
                     elif resultat.files_totals > 0 and not _falta_periode_multiany(
                         sql_validada.sql, resultat
                     ):
-                        return ResultatAgent(
-                            estat="ok",
-                            resultat=resultat,
-                            sql=sql_validada.sql,
-                            motiu=None,
-                            model="alia-40b",
-                            intents=intents,
+                        motiu_gran = coherent(
+                            nivell_dem, nivell_resultat(resultat.columnes, resultat.files)
                         )
+                        if motiu_gran is not None and not reintent_granularitat_fet:
+                            reintent_granularitat_fet = True
+                            respatller_granularitat = (resultat, sql_validada.sql, "alia-40b")
+                            log.info(
+                                "[%s] A(nr) nivell territorial incoherent, reintentant: %s",
+                                consulta_id,
+                                motiu_gran,
+                            )
+                            missatges.append(
+                                MissatgeAgent(
+                                    rol="user",
+                                    contingut=(
+                                        f"La SQL directa `{sql_validada.sql}` no quadra amb el "
+                                        f"nivell territorial demanat: {motiu_gran} Corregeix-la "
+                                        "i crida `executa_sql`."
+                                    ),
+                                )
+                            )
+                        else:
+                            return ResultatAgent(
+                                estat="ok",
+                                resultat=resultat,
+                                sql=sql_validada.sql,
+                                motiu=None,
+                                model="alia-40b",
+                                intents=intents,
+                            )
                     elif resultat.files_totals > 0:
                         log.info(
                             "[%s] A(nr) sobre taula multi-any sense `periode`, escalant",
@@ -537,6 +567,35 @@ async def executar_agent_escalonat(
                             )
                         )
                         continue
+                    motiu_gran = coherent(
+                        nivell_dem, nivell_resultat(resultat.columnes, resultat.files)
+                    )
+                    if (
+                        motiu_gran is not None
+                        and not reintent_granularitat_fet
+                        and intents < MAX_INTENTS
+                    ):
+                        reintent_granularitat_fet = True
+                        respatller_granularitat = (resultat, sql_validada.sql, pas.model)
+                        if nivell_actual == "estandard":
+                            fallades_pr += 1
+                        log.info(
+                            "[%s] Nivell territorial incoherent (intent %d), reintentant: %s",
+                            consulta_id,
+                            intents,
+                            motiu_gran,
+                        )
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="tool",
+                                contingut=(
+                                    f"{motiu_gran} Corregeix la consulta i torna a cridar "
+                                    "`executa_sql`."
+                                ),
+                                crida_id=crida.id,
+                            )
+                        )
+                        continue
                     log.info(
                         "[%s] SQL resolta amb %s en %d intent(s) (%d files)",
                         consulta_id,
@@ -578,6 +637,21 @@ async def executar_agent_escalonat(
         if nivell_actual == "estandard" and fallades_pr >= 1:
             log.info("[%s] Fallada a P(r), escalant a A(r)", consulta_id)
             nivell_actual = "complexa"
+
+    if respatller_granularitat is not None:
+        res_bk, sql_bk, mod_bk = respatller_granularitat
+        log.info(
+            "[%s] Reintent territorial sense millora; seguint amb el resultat previ",
+            consulta_id,
+        )
+        return ResultatAgent(
+            estat="ok",
+            resultat=res_bk,
+            sql=sql_bk,
+            motiu=None,
+            model=mod_bk,
+            intents=intents,
+        )
 
     # G10 (1): si todos los intentos SQL se bloquean, nunca mostrar error SQL_BLOQUEJADA al usuario;
     # las SQL rechazadas ya quedan registradas en GuardaSQLPort.bloquejades().
