@@ -1,5 +1,7 @@
 import type { StateCreator } from 'zustand';
 
+import { audioQueue } from '@/voice/AudioQueue';
+
 import type { VidaStore } from '../store';
 
 export type MidaFont = 'small' | 'large';
@@ -27,6 +29,11 @@ export const createPreferenciesSlice: StateCreator<VidaStore, [], [], Preferenci
   },
 
   setRespostaVeu: (actiu) => {
+    if (actiu) {
+      audioQueue.desbloquejar();
+    } else {
+      audioQueue.clear();
+    }
     set({ respostaVeu: actiu });
   },
 });

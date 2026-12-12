@@ -39,6 +39,21 @@ export async function enviarConsultaVeu(wav: Blob, opcions: OpcionsVeu): Promise
   return (await resposta.json()) as ConsultaCreada;
 }
 
+/** POST /tts: MP3 d'un text («Torna-ho a dir» d'una resposta sense veu). `null` si no es pot. */
+export async function sintetitzarText(text: string): Promise<ArrayBuffer | null> {
+  if (USE_MOCKS) return null;
+  try {
+    const resposta = await fetch(`${API_BASE_URL}/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text.slice(0, 1000) }), // el contracte en permet 1.000
+    });
+    return resposta.ok ? await resposta.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function missatgeDeError(resposta: Response): Promise<string> {
   try {
     const cos = (await resposta.json()) as { error?: { missatge?: unknown } };

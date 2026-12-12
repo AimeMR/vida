@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 
 import { OrbScene } from '@/orb/OrbScene';
+import { ORB_LAYOUT_TRANSITION } from '@/state/orbMachine';
 import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 
@@ -48,32 +49,36 @@ export function ConversaThread() {
       })}
 
       {showPendingTurn ? (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-3"
-        >
+        <div className="flex items-center gap-3">
           <div className="flex w-[56px] shrink-0 justify-center">
             <motion.div
               layoutId="vida-orb-container"
-              transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+              transition={ORB_LAYOUT_TRANSITION}
+              className="shrink-0"
+              style={{ width: 48, height: 48 }}
             >
               <OrbScene size={48} interactive />
             </motion.div>
           </div>
 
-          {estatOrbe === 'error' && errorOrbe ? (
-            <div className="flex items-center gap-2.5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-3 text-sm font-medium text-[#7a231d]">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{errorOrbe}</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-medium text-[var(--text-secondary)]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--orb-shadow)]" />
-              <span>{missatgeEstat || TEXTOS_COMU.processantDefecte}</span>
-            </div>
-          )}
-        </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {estatOrbe === 'error' && errorOrbe ? (
+              <div className="flex items-center gap-2.5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-bg)] px-4 py-3 text-sm font-medium text-[#7a231d]">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{errorOrbe}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-medium text-[var(--text-secondary)]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--orb-shadow)]" />
+                <span>{missatgeEstat || TEXTOS_COMU.processantDefecte}</span>
+              </div>
+            )}
+          </motion.div>
+        </div>
       ) : null}
 
       {!showPendingTurn && estatOrbe === 'error' && errorOrbe ? (
