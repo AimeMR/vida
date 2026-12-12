@@ -3,7 +3,15 @@
 from vida.adapters.outbound.duckdb.cataleg import text_cobertura, text_esquema
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 from vida.domain.errors import NoTrobat
-from vida.domain.models import CoberturaCataleg, ColumnaCataleg, Font, TaulaCataleg
+from vida.domain.models import (
+    CoberturaCataleg,
+    ColumnaCataleg,
+    DimensioCataleg,
+    Font,
+    MesuraCataleg,
+    NivellsCataleg,
+    TaulaCataleg,
+)
 
 _NOM = "poblacio_municipis"
 
@@ -35,6 +43,14 @@ class FakeCataleg:
                 ),
             ],
             exemples=[r.pregunta],
+            nivells=NivellsCataleg(
+                territori=DimensioCataleg(
+                    base="municipi",
+                    disponibles=["municipi", "comarca", "provincia", "catalunya"],
+                    unio="dim_territori",
+                ),
+            ),
+            mesures={"poblacio": MesuraCataleg(agregacio="suma")},
         )
 
     def resum(self) -> str:
@@ -51,6 +67,12 @@ class FakeCataleg:
         if taula != _NOM:
             raise NoTrobat(f"No conec la taula «{taula}».")
         return self._taula()
+
+    def nivells(self, taula: str) -> NivellsCataleg:
+        return self.descriu(taula).nivells
+
+    def mesures(self, taula: str) -> dict[str, MesuraCataleg]:
+        return self.descriu(taula).mesures
 
     def fonts(self) -> list[Font]:
         return resposta_fixture().fonts
