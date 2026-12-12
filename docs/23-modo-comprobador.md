@@ -43,7 +43,7 @@ Fase 2A catdecide-1 ── intencio = "afirmacio" ──┐
             Fase 4: el LLM redacta con fets + Comprovacio; gráfico con el valor dicho marcado
 ```
 
-- **Detección.** Una intención nueva, `afirmacio`, en el triaje de Fase 2A. También se puede forzar con un botón «Comprova-ho» en el composer (campo opcional `mode: "comprovar"` en `POST /consultes`). Por voz basta con la frase: «És cert que…?», «He llegit que…».
+- **Detección.** Una regla en Python, `comprovacio.es_afirmacio()`: no es pregunta ni orden, nombra una medida, tiene verbo y trae una cifra o una comparación. Acierta 18 de 18 frases de prueba. A eso se suma la intención `afirmacio` de Fase 2A: basta con que lo diga una de las dos. `catdecide-1` solo acertó 5 de 11 en la prueba real (A27), con confianza baja y sin `decided`, así que no basta sola. También se puede forzar con el botón «Comprova-ho» (`mode: "comprovar"`). Por voz basta con la frase: «És cert que…?», «He llegit que…».
 - **Extracción.** Una llamada `A(nr)` con un prompt nuevo, `extreure_afirmacio.md`, que devuelve:
 
   ```json
@@ -51,7 +51,7 @@ Fase 2A catdecide-1 ── intencio = "afirmacio" ──┐
    "valor":2000000,"unitat":"habitants","comparador":"igual"}
   ```
 
-  `valor` sale ya normalizado por el modelo, pero Python lo vuelve a leer de la frase («2 milions», «el 20 %», «uns 17.000 euros») para no fiarse solo del modelo. Si falta el territorio o la medida, se pide con un `aclariment` de tipo `text`, como ahora.
+  `valor` sale ya normalizado por el modelo, pero Python lo vuelve a leer de la frase («2 milions», «el 20 %», «uns 17.000 euros») para no fiarse solo del modelo. Con Aina real (A27) la extracción sale bien en 9 de 9 frases, en unos 2 s. Tiene dos fallos que A28 corrige en Python: el comparador («uns» llega como `igual`) y «la de Madrid» en una frase de provincias (llega como «Comunidad de Madrid»). Si falta el territorio o la medida, se pide con un `aclariment` de tipo `text`, como ahora.
 - **Consulta.** Se reformula la afirmación como pregunta y se pasa al agente de Fase 3 tal cual. Así se aprovecha todo lo que ya funciona: catálogo, guarda SQL, niveles y Catalunya/España.
 - **Veredicto.** Lo decide Python, nunca el LLM (§4).
 - **Redacción.** El LLM recibe los `fets` y la `Comprovacio`. La verificación numérica de Fase 4 tiene que aceptar también el valor afirmado, porque el texto lo cita.

@@ -154,6 +154,42 @@ def any_de(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+# ------------------------------------------------------------------ detectar
+
+_RE_MESURA = re.compile(
+    r"\b(?:habitants|poblacio|poblad[ae]s?|gent|persones|renda|cobra|cobren|guanya|guanyen|"
+    r"sou|salari|atur|aturats)\b"
+)
+_RE_COMPARACIO = re.compile(r"\b(?:mes|menys|doble|triple|quadruple|meitat)\b")
+_RE_INTERROGATIU = re.compile(
+    r"^(?:quin|quina|quins|quines|quant|quants|quanta|quantes|com|on|quan|per\s+que|que|"
+    r"mostra|ensenya|dona|digues|compara|fes|vull|llista|busca|calcula|dibuixa|pinta|evolucio)\b"
+)
+_RE_VERB = re.compile(
+    r"\b(?:te|tenen|tenia|tenien|es|son|era|eren|hi\s+ha|hi\s+havia|viuen|vivien|cobra|cobren|"
+    r"guanya|guanyen|supera|superen|arriba|arriben|baixa|puja|creix|ha|han|esta|estan)\b"
+)
+_RE_PREFIX_AFIRMACIO = re.compile(
+    r"^(?:es\s+(?:cert|veritat|real)\s+que|he\s+llegit\s+que|diuen\s+que|he\s+sentit\s+que|"
+    r"m'han\s+dit\s+que|comprova(?:-ho)?(?:\s+que)?)\b"
+)
+
+
+def es_afirmacio(text: str) -> bool:
+    """Una afirmación con un dato que se puede comprobar (no una pregunta).
+
+    «Barcelona té 2 milions d'habitants», «És cert que a Catalunya es cobra més que a Madrid?».
+    «Barcelona té 2 milions d'habitants?» es una pregunta: se responde con el dato (§9).
+    """
+    net = _net(text).strip(" .!¡¿")
+    prefix = bool(_RE_PREFIX_AFIRMACIO.match(net))
+    if not prefix and (net.endswith("?") or _RE_INTERROGATIU.match(net)):
+        return False
+    if not _RE_MESURA.search(net) or not _RE_VERB.search(net):
+        return False
+    return llegir_quantitat(net) is not None or bool(_RE_COMPARACIO.search(net))
+
+
 # ------------------------------------------------------------------ veredicto
 
 

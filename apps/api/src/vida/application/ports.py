@@ -8,6 +8,7 @@ from typing import Protocol
 
 from vida.domain.models import (
     Aclariment,
+    Afirmacio,
     Camp,
     Comanda,
     ConsultaBloquejada,
@@ -72,6 +73,13 @@ class AgentLLMPort(Protocol):
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
         """Una pregunta corta + 2–4 opciones dentro de la cobertura real (`aclariment.md`)."""
+        ...
+
+    async def extreure_afirmacio(self, frase: str) -> Afirmacio:
+        """Modo comprobador (A27, `docs/23`): qué afirma la frase, sin comprobarlo.
+
+        `extreure_afirmacio.md` con `alia-40b` rápido. Lanza `ValueError` si no sale JSON.
+        """
         ...
 
     async def resumir(self, fets: list[Fet]) -> str: ...

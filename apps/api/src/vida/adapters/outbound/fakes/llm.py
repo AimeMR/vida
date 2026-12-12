@@ -3,6 +3,7 @@
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 from vida.domain.models import (
     Aclariment,
+    Afirmacio,
     Camp,
     ChartSpec,
     CodificacioProposta,
@@ -97,6 +98,19 @@ class FakeLLM:
         aclariment = resposta_fixture("resposta_aclariment.json").aclariment
         assert aclariment is not None
         return aclariment
+
+    async def extreure_afirmacio(self, frase: str) -> Afirmacio:
+        """La afirmación del fixture del modo comprobador (Barcelona, 2 milions)."""
+        c = resposta_fixture("resposta_comprovacio.json").comprovacio
+        assert c is not None
+        return Afirmacio(
+            text=c.afirmacio,
+            tipus=c.tipus,
+            territoris=[v.territori for v in c.valors[:1]],
+            mesura="poblacio",
+            valor=c.valor_afirmat,
+            unitat=c.unitat,
+        )
 
     async def resumir(self, fets: list[Fet]) -> str:
         return "Resum de mostra generat pel fake (Dades de mostra)."
