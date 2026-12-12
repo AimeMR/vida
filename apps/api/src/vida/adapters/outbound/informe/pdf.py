@@ -35,7 +35,8 @@ from vida.adapters.outbound.informe.grafics import (
     dibuixar_grafic,
     format_valor,
 )
-from vida.domain.models import Camp, DadesInforme, Fet, Fila, Resposta
+from vida.adapters.outbound.informe.mapa import dibuixar_mapa
+from vida.domain.models import Camp, ChartSpec, DadesInforme, Fet, Fila, Geo, Resposta
 
 A4 = (8.27, 11.69)  # polzades
 MARGE = 0.08
@@ -48,6 +49,7 @@ MAX_COLUMNES_TAULA = 6
 MAX_FETS = 8
 MAX_LINIES_SQL = 8
 ALT_GRAFIC = 0.27
+ALT_MAPA = 0.36  # el mapa necessita més alçada que un gràfic de barres
 ALT_FILA_TAULA = 0.019
 
 
@@ -185,6 +187,8 @@ def _grafic(doc: _Document, r: Resposta) -> None:
         1 - 2 * MARGE - 0.12,
         ALT_GRAFIC - 0.04,
     )
+    if spec.tipus == "mapa" and spec.geo is not None and _mapa(doc, spec, spec.geo, titol):
+        return
     ax = fig.add_axes(caixa)
     if not dibuixar_grafic(ax, spec):
         fig.delaxes(ax)
@@ -198,6 +202,29 @@ def _grafic(doc: _Document, r: Resposta) -> None:
             mida=7.5,
             color=TEXT_SUAU,
         )
+
+
+def _mapa(doc: _Document, spec: ChartSpec, geo: Geo, titol: float) -> bool:
+    """Mapa coroplètic de veritat (E14) i, al costat, el top de territoris. `False` si no es pot."""
+    alt = ALT_MAPA
+    fig = doc.assegurar(titol + alt)
+    base = doc.y - titol - alt
+    amplada = 1 - 2 * MARGE
+    ax_mapa = fig.add_axes((MARGE, base, amplada * 0.64, alt))
+    ax_ranquing = fig.add_axes((MARGE + amplada * 0.67, base + 0.01, amplada * 0.33, alt - 0.02))
+    capa = geo.capes[0] if geo.capes else None
+    camp = (
+        Camp(camp=capa.camp_valor, etiqueta=capa.etiqueta, tipus="decimal", unitat=capa.unitat)
+        if capa is not None
+        else None
+    )
+    if not dibuixar_mapa(ax_mapa, ax_ranquing, geo, lambda v: format_valor(v, camp)):
+        fig.delaxes(ax_mapa)
+        fig.delaxes(ax_ranquing)
+        return False
+    fig.text(MARGE, doc.y, spec.titol, fontsize=10, fontweight="bold", color=TEXT, va="top")
+    doc.espai(titol + alt + 0.012)
+    return True
 
 
 def _taula(doc: _Document, r: Resposta) -> None:
