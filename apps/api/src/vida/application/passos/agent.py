@@ -181,6 +181,33 @@ def _te_filtre_codi_inventat(pregunta: str, sql: str) -> bool:
     return bool(_RE_FILTRE_CODI_INVENTAT.search(sql))
 
 
+def _es_resultat_tot_nul(resultat: Resultat) -> bool:
+    """R3: `SELECT SUM(...)` sobre 0 filas coincidentes devuelve 1 fila con NULL."""
+    return (
+        resultat.files_totals == 1
+        and bool(resultat.files)
+        and all(v is None for v in resultat.files[0].values())
+    )
+
+
+def _falta_filtre_entitat(pregunta: str, sql: str, resultat: Resultat) -> str | None:
+    """R2: si la pregunta no pide desglose territorial (p. ej. «poblacio de lleida») pero
+    la SQL devuelve > 100 filas sin filtrar por municipi/comarca, exige filtrar."""
+    if resultat.files_totals <= 100 or nivell_demanat(pregunta) is not None:
+        return None
+    q_min = pregunta.lower()
+    if any(w in q_min for w in ("tots", "totes", "llista", "distribuci", "histogram")):
+        return None
+    sql_min = sql.lower()
+    if any(k in sql_min for k in ("municipi =", "municipi ilike", "comarca =", "comarca ilike")):
+        return None
+    return (
+        f"La pregunta demana una dada concreta però la SQL retorna {resultat.files_totals} files "
+        "sense filtrar pel municipi o comarca. Afegeix `WHERE municipi = '...'` "
+        "(o `comarca ILIKE '...'`) i torna a cridar `executa_sql`."
+    )
+
+
 def _es_count_zero_fals(pregunta: str, sql: str, resultat: Resultat) -> bool:
     """F10: `SELECT COUNT(*)` que devuelve 0 cuando el usuario no preguntó «quants?»."""
     if "count(" not in sql.lower() or _RE_PREGUNTA_CONTEO.search(pregunta):
@@ -433,6 +460,19 @@ async def executar_agent_escalonat(
                                 ),
                             )
                         )
+                    elif _es_resultat_tot_nul(resultat):
+                        intents_zero_files += 1
+                        ultim_resultat_buit = resultat
+                        log.info("[%s] A(nr) SUM=NULL (0 coincidències), escalant", consulta_id)
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="user",
+                                contingut=(
+                                    f"La SQL directa `{sql_validada.sql}` ha retornat NULL "
+                                    f"(cap fila coincident). {_MISSATGE_ZERO_FILES}"
+                                ),
+                            )
+                        )
                     elif _es_count_zero_fals(pregunta, sql_validada.sql, resultat):
                         ultim_resultat_buit = resultat
                         log.info("[%s] A(nr) COUNT(*)=0 fals, escalant a A(r)", consulta_id)
@@ -456,6 +496,10 @@ async def executar_agent_escalonat(
                             "[%s] A(nr) sense rang d'anys explícit, escalant a A(r)", consulta_id
                         )
                         missatges.append(MissatgeAgent(rol="user", contingut=msg_rang))
+                    elif _falta_filtre_entitat(pregunta, sql_validada.sql, resultat) is not None:
+                        msg_ent = _falta_filtre_entitat(pregunta, sql_validada.sql, resultat) or ""
+                        log.info("[%s] A(nr) sense filtre d'entitat, escalant a A(r)", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_ent))
                     elif resultat.files_totals > 0 and not _falta_periode_multiany(
                         sql_validada.sql, resultat
                     ):
@@ -714,6 +758,30 @@ async def executar_agent_escalonat(
                     continue
 
                 ultima_sql = sql_validada.sql
+                if _es_resultat_tot_nul(resultat):
+                    intents_zero_files += 1
+                    ultim_resultat_buit = resultat
+                    if intents_zero_files > MAX_VERIFICACIONS_ZERO:
+                        return ResultatAgent(
+                            estat="sense_dades",
+                            resultat=resultat,
+                            sql=sql_validada.sql,
+                            motiu=_MOTIU_ZERO_FILES,
+                            model=pas.model,
+                            intents=intents,
+                        )
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=(
+                                f"La consulta ha retornat NULL (cap fila coincident). "
+                                f"{_MISSATGE_ZERO_FILES}"
+                            ),
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
+
                 if _es_count_zero_fals(pregunta, sql_validada.sql, resultat):
                     intents_zero_files += 1
                     ultim_resultat_buit = resultat
@@ -776,9 +844,18 @@ async def executar_agent_escalonat(
                             MissatgeAgent(rol="tool", contingut=msg_rang_loop, crida_id=crida.id)
                         )
                         continue
-                    if intents < MAX_INTENTS and _falta_periode_multiany(
-                        sql_validada.sql, resultat
-                    ):
+                    msg_ent_loop = (
+                        _falta_filtre_entitat(pregunta, sql_validada.sql, resultat)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_ent_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_ent_loop, crida_id=crida.id)
+                        )
+                        continue
+                    # R2: nunca aceptar sumas multi-año sin `periode` (ni en el último intento).
+                    if _falta_periode_multiany(sql_validada.sql, resultat):
                         missatges.append(
                             MissatgeAgent(
                                 rol="tool",

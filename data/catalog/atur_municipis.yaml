@@ -19,10 +19,11 @@ columnes:
   - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
   - { camp: comarca, etiqueta: Comarca, tipus: text }
   - { camp: taxa_atur, etiqueta: Taxa d'atur registral, tipus: percentatge, unitat: "%" }
-  - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: habitants }
+  - { camp: poblacio, etiqueta: Població total del municipi (NO persones a l'atur), tipus: enter, unitat: habitants }
 exemples:
   - "Quins municipis del Bages tenen més atur?"
 pistes:
+  - "ATENCIÓ: la columna `poblacio` és la població total del municipi (només serveix de pes), MAI el nombre de persones a l'atur. Per respondre sobre atur usa SEMPRE `taxa_atur` (o `v_atur_comarques` per comarques)."
   - "Per comarques, millor v_atur_comarques. Si cal un altre agregat: mitjana ponderada SUM(taxa_atur * poblacio) / SUM(poblacio) agrupant per codi_comarca, comarca."
   - "Un municipi concret: filtra pel nom exacte (municipi = '…') o per codi_municipi, no amb ILIKE '%…%'."
 

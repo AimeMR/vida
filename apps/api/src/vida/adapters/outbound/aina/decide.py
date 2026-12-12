@@ -238,15 +238,15 @@ class AinaDecisio:
                 if isinstance(answers.get("nomes_explicacio_previa"), dict):
                     ans_exp = answers["nomes_explicacio_previa"]
                     nomes_explicacio = str(ans_exp.get("choice", "")).strip().lower() == "true"
-                    conf_exp = _acotar_confianca(ans_exp.get("confidence"))
-                    decidit_explicacio = bool(ans_exp.get("decided", False)) or (
-                        nomes_explicacio and conf_exp >= 0.65
-                    )
+                    # R1: exigir `decided == True` estricto en catdecide-1 para evitar falsos
+                    # atajos cuando el usuario cambia año o entidad (E25, Jordi_2).
+                    decidit_explicacio = bool(ans_exp.get("decided", False))
                 q_min = pregunta.lower()
                 if (
                     not decidit_explicacio
                     and any(s in q_min for s in _SENYALS_RESUM_PREVI)
                     and not any(ch.isdigit() for ch in q_min)
+                    and not any(w in q_min for w in ("compar", "versus", " vs "))
                 ):
                     nomes_explicacio = True
                     decidit_explicacio = True

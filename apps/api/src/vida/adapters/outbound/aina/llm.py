@@ -40,7 +40,7 @@ MODEL_ALIA = "alia-40b"
 MODEL_PRELUDE = "prelude-9b"
 
 TIMEOUT_SQL_DIRECTA_S = 18.0
-TIMEOUT_AGENT_SQL_S = 28.0
+TIMEOUT_AGENT_SQL_S = 22.0
 TIMEOUT_SINTESI_S = 22.0
 TIMEOUT_AUXILIAR_S = 15.0
 MAX_CONTEXT_TOKENS = 32768
@@ -529,7 +529,9 @@ class AinaLLM:
                     historial_json.append(
                         MissatgeAgent(
                             rol="assistant",
-                            contingut=json.dumps({"estat": "sql", "sql": sql_prev}, ensure_ascii=False),
+                            contingut=json.dumps(
+                                {"estat": "sql", "sql": sql_prev}, ensure_ascii=False
+                            ),
                         )
                     )
                     continue
@@ -552,7 +554,9 @@ class AinaLLM:
         if not net.startswith("{"):
             match_inline = _RE_SQL_UTILITZADA.search(net)
             if match_inline:
-                return RespostaSqlDirecta(estat="sql", sql=match_inline.group(1).strip().rstrip(";"))
+                return RespostaSqlDirecta(
+                    estat="sql", sql=match_inline.group(1).strip().rstrip(";")
+                )
             if _RE_SQL_PLANA.match(net):
                 return RespostaSqlDirecta(estat="sql", sql=net.rstrip(";").strip())
         directa = RespostaSqlDirecta.model_validate_json(net)

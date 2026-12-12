@@ -26,19 +26,19 @@ Retorna UN ÚNIC objecte JSON vàlid (res fora del JSON) amb 3 camps: `text_resp
 - Distribució d'1 mesura (≥ 30 files sense demanar mapa) → `histograma` (`y: [m]`)
 - Altres: `pastis` (2–6 categories positives), `treemap`, `area`, `dispersio`, `bombolla`, `caixa`, `dendrograma`, `marimekko`.
 
-## Format JSON obligatori (compacte, res fora del JSON)
+## Format JSON obligatori (compacte, res fora del JSON; usa xifres reals de `fets`/`mostra`, MAI els marcadors de l'exemple)
 ```json
 {
-  "text_resposta": "**Terrassa** és el municipi més poblat del Vallès Occidental amb 225.277 habitants, seguit de Sabadell.",
-  "explicacio": "Consulta el padró municipal del darrer any filtrant pel Vallès Occidental i ordenant per població.",
+  "text_resposta": "**<Entitat A>** lidera el rànquing amb <X> habitants, seguida de <Entitat B>.",
+  "explicacio": "Consulta el conjunt de dades del darrer any ordenat de més a menys.",
   "visualitzacions": [
     {
       "tipus": "barres",
-      "titol": "Municipis més poblats del Vallès Occidental",
-      "subtitol": "Darrer any · habitants",
+      "titol": "Títol breu en català",
+      "subtitol": "Període · unitat",
       "puntuacio": 0.95,
-      "motiu": "Compara la població entre els municipis de la comarca.",
-      "codificacio": {"x": "municipi", "y": ["poblacio"]},
+      "motiu": "Compara el valor entre les categories.",
+      "codificacio": {"x": "nom_columna_x", "y": ["nom_columna_y"]},
       "opcions": {"orientacio": "horitzontal", "ordre": "desc"}
     }
   ]
