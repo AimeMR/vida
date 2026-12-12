@@ -2,10 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   ChartColumn,
   FileSpreadsheet,
+  Moon,
   PanelLeftClose,
   Search,
   Settings,
   ShieldAlert,
+  Sun,
   Trash2,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -48,6 +50,10 @@ export function HistoryDrawer() {
   const novaConversa = useVida((s) => s.novaConversa);
   const midaFont = useVida((s) => s.midaFont);
   const setMidaFont = useVida((s) => s.setMidaFont);
+  const tema = useVida((s) => s.tema);
+  const setTema = useVida((s) => s.setTema);
+  const mostrarBarretina = useVida((s) => s.mostrarBarretina);
+  const setMostrarBarretina = useVida((s) => s.setMostrarBarretina);
   const queryClient = useQueryClient();
 
   const [cercaInput, setCercaInput] = useState('');
@@ -222,7 +228,7 @@ export function HistoryDrawer() {
                                 aria-label={TEXTOS_HISTORIAL.veureGrafics}
                                 className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer ${
                                   graficsActius
-                                    ? 'bg-[var(--accent-primary)] text-[var(--text-primary)] shadow-xs'
+                                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-xs'
                                     : 'text-[var(--text-secondary)] opacity-75 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] group-hover:opacity-100'
                                 }`}
                               >
@@ -246,7 +252,7 @@ export function HistoryDrawer() {
                               type="button"
                               onClick={() => void handleEsborrarUna(conv.conversa_id)}
                               title={TEXTOS_HISTORIAL.esborrarConversa}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-bg)] hover:text-[#7a231d] cursor-pointer"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-bg)] hover:text-[var(--error-text)] cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -296,6 +302,57 @@ export function HistoryDrawer() {
             />
           </div>
 
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-semibold">{TEXTOS_HISTORIAL.tema}</span>
+            <Tabs
+              value={tema}
+              onChange={setTema}
+              options={[
+                {
+                  value: 'light',
+                  label: TEXTOS_HISTORIAL.temaClar,
+                  icon: <Sun className="h-3.5 w-3.5" />,
+                },
+                {
+                  value: 'dark',
+                  label: TEXTOS_HISTORIAL.temaFosc,
+                  icon: <Moon className="h-3.5 w-3.5" />,
+                },
+              ]}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                {TEXTOS_HISTORIAL.barretina}
+              </div>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {TEXTOS_HISTORIAL.barretinaDesc}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mostrarBarretina}
+              aria-label={TEXTOS_HISTORIAL.barretina}
+              onClick={() => setMostrarBarretina(!mostrarBarretina)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                mostrarBarretina
+                  ? 'border-[var(--orb-shadow)] bg-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-sidebar)]'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 rounded-full shadow-xs transition-transform ${
+                  mostrarBarretina
+                    ? 'translate-x-5 bg-[var(--accent-primary-foreground)]'
+                    : 'translate-x-1 bg-[var(--text-secondary)]'
+                }`}
+              />
+            </button>
+          </div>
+
           <div className="border-t border-[var(--border-subtle)] pt-4">
             {!confirmEsborrar ? (
               <Button variant="destructive" size="sm" onClick={() => setConfirmEsborrar(true)}>
@@ -304,7 +361,7 @@ export function HistoryDrawer() {
               </Button>
             ) : (
               <div className="flex flex-col gap-2.5 rounded-2xl bg-[var(--error-bg)]/60 p-3">
-                <p className="text-xs font-semibold text-[#7a231d]">
+                <p className="text-xs font-semibold text-[var(--error-text)]">
                   {TEXTOS_HISTORIAL.confirmarEsborrar}
                 </p>
                 <div className="flex gap-2">
@@ -359,7 +416,7 @@ export function HistoryDrawer() {
                   <span className="font-mono">{item.consulta_id}</span>
                   <span>{formatDataHora(item.data)}</span>
                 </div>
-                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-[var(--bg-surface)] p-2 font-mono text-xs text-[#7a231d]">
+                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-[var(--bg-surface)] p-2 font-mono text-xs text-[var(--error-text)]">
                   {item.sql}
                 </pre>
                 <p className="mt-1.5 text-xs text-[var(--text-primary)]">{item.motiu}</p>

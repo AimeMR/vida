@@ -56,7 +56,7 @@ export function InformeDialog() {
             <a
               href={getInformeFitxerUrl(informeId)}
               download
-              className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--accent-primary-hover)] transition-colors"
+              className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--accent-primary-foreground)] hover:bg-[var(--accent-primary-hover)] transition-colors"
             >
               <Download className="h-4 w-4" />
               {TEXTOS_INFORME.descarregarPdf}
@@ -65,7 +65,7 @@ export function InformeDialog() {
         ) : null}
 
         {isError ? (
-          <div className="rounded-2xl bg-[var(--error-bg)] p-4 text-sm text-[#7a231d]">
+          <div className="rounded-2xl bg-[var(--error-bg)] p-4 text-sm text-[var(--error-text)]">
             {estatInforme.data?.error?.error.missatge ?? TEXTOS_INFORME.error}
           </div>
         ) : null}

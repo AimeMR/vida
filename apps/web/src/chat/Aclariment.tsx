@@ -252,12 +252,12 @@ export function Aclariment({ resposta }: { resposta: Resposta }) {
       <div
         className={
           esBloquejada
-            ? 'flex items-center gap-1.5 text-xs font-bold text-[#7a231d]'
+            ? 'flex items-center gap-1.5 text-xs font-bold text-[var(--error-text)]'
             : 'flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]'
         }
       >
         {esBloquejada ? (
-          <ShieldAlert className="h-4 w-4 shrink-0 text-[#c94136]" />
+          <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--error-soft)]" />
         ) : (
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--amber-series)]" />
         )}
@@ -265,7 +265,9 @@ export function Aclariment({ resposta }: { resposta: Resposta }) {
       </div>
       <p
         className={
-          esBloquejada ? 'text-xs text-[#7a231d]/85' : 'text-xs text-[var(--text-secondary)]'
+          esBloquejada
+            ? 'text-xs text-[var(--error-text)]/85'
+            : 'text-xs text-[var(--text-secondary)]'
         }
       >
         {descripcio}

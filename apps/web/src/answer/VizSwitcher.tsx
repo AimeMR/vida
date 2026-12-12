@@ -65,7 +65,7 @@ function buildSpecTabLabel(spec: ChartSpec, allSpecs: ChartSpec[]): string {
   return qualifiers.length > 0 ? `${baseLabel} (${qualifiers.join(' · ')})` : baseLabel;
 }
 
-const PILL_ACTIVE = 'bg-[var(--accent-primary)] text-[var(--text-primary)] shadow-xs';
+const PILL_ACTIVE = 'bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-xs';
 const PILL_INACTIVE =
   'bg-[var(--bg-sidebar)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]';
 

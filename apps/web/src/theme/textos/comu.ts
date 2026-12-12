@@ -34,6 +34,11 @@ export const TEXTOS_COMU = {
     tooltipSilenciada: 'Resposta per veu desactivada (fes clic per activar)',
   },
 
+  temaToggle: {
+    canviarAFosc: 'Canvia a mode fosc',
+    canviarAClar: 'Canvia a mode clar',
+  },
+
   vizSelector: {
     automatic: 'Gràfic automàtic',
     etiqueta: 'Tipus de gràfic',

@@ -15,6 +15,7 @@ import { VizSwitcher } from '@/answer/VizSwitcher';
 import type { Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DownloadMenu } from '@/export/DownloadMenu';
+import { PowerBiMenu } from '@/export/PowerBiMenu';
 import { MiniOrb, OrbScene } from '@/orb/OrbScene';
 import { ORB_LAYOUT_TRANSITION } from '@/state/orbMachine';
 import { useVida } from '@/state/store';
@@ -139,7 +140,7 @@ export function RespostaCard({ resposta, showActiveOrb, highlighted = false }: R
                 />
               ) : effectiveTaula ? (
                 <div className="flex items-center">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-foreground)] shadow-xs">
                     <Table2 className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       {TEXTOS_COMU.tipusGrafic.taula} ({effectiveTaula.files_totals})
@@ -185,6 +186,7 @@ export function RespostaCard({ resposta, showActiveOrb, highlighted = false }: R
                     consultaId={resposta.consulta_id}
                     conversaId={resposta.conversa_id}
                   />
+                  <PowerBiMenu consultaId={resposta.consulta_id} />
                   <Button
                     variant="secondary"
                     size="sm"
