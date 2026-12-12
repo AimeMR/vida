@@ -252,6 +252,16 @@ A partir de `Resultat` (o del `Resultat` previo si viene del atajo de follow-up)
 
 ---
 
+### Modo comprobador (`docs/23`)
+
+Si la frase es una afirmación con una cifra (regla en Python `es_afirmacio` o intención `afirmacio` de `catdecide-1`) o llega con `mode: "comprovar"`, el pipeline cambia en tres puntos:
+
+1. **Extracción** con `alia-40b` (`prompts/extreure_afirmacio.md`): tipo, territorios, medida, año, valor y comparador; Python vuelve a leer el valor de la frase.
+2. **Consulta:** la población (municipio, provincia, Catalunya, España) y la renta de España van con SQL determinista; el resto, por el agente de Fase 3 con la afirmación reformulada como pregunta. No se ofrecen niveles D62.
+3. **Veredicto y síntesis:** el veredicto lo decide `domain/comprovacio.py`, nunca el LLM. La síntesis recibe el veredicto y la diferencia ya calculados, y la verificación de cifras acepta el valor afirmado. Por voz, la primera frase empieza por el veredicto («No ben bé: …»).
+
+Resultados con Aina real: `docs/23` §11 (9/9 en cuatro tandas).
+
 ## 4. Política global de timeouts, límites y resiliencia
 
 | Parámetro / Situación | Valor / Acción exacta |

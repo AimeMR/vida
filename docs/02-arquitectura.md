@@ -30,7 +30,7 @@ flowchart LR
 
     API -- "HTTPS (clave solo aquí)" --> AINA["API Aina · BSC<br/>hackathon-api.applied-intelligence.bsc.es/v1<br/>prelude-9b · alia-40b · whisper-ca · matxa-tts · catdecide-1"]
 
-    OPEN["Dades obertes<br/>Idescat · Dades Obertes Cat"] -. "make ingest (antes de la demo)" .-> DUCK
+    OPEN["Dades obertes<br/>Idescat · Dades Obertes Cat · INE"] -. "make ingest (antes de la demo)" .-> DUCK
     API -. "xlsx · csv · pbids" .-> PBI["Power BI Desktop"]
 ```
 

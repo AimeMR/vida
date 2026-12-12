@@ -63,7 +63,7 @@ apps/web/
    │  ├─ App.tsx                   # elige layout según store.layout
    │  ├─ LayoutInici.tsx
    │  └─ LayoutConversa.tsx
-   ├─ chat/                        # ConversaThread, MissatgeUsuari, RespostaCard, Aclariment
+   ├─ chat/                        # ConversaThread, MissatgeUsuari, RespostaCard, Aclariment, ComprovacioBadge (veredicto, docs/23)
    ├─ answer/
    │  ├─ VizRenderer.tsx           # elige ECharts o MapLibre según spec.tipus
    │  ├─ chartFactory/             # un fichero por tipo: barres.ts, linia.ts, … (16)
@@ -72,7 +72,7 @@ apps/web/
    │  ├─ DataTable.tsx
    │  ├─ QueryExplainer.tsx        # pestañas "En paraules" / "SQL"
    │  └─ FontBadge.tsx
-   ├─ composer/                    # TextComposer, VizSelector, FontInput
+   ├─ composer/                    # TextComposer (con el botón «Comprova-ho»), VizSelector, FontInput
    ├─ history/                     # HistoryDrawer (Aimé, extra)
    ├─ export/                      # DownloadMenu, PowerBiMenu (Aimé) · InformeDialog (Gerard)
    ├─ components/ui/               # generados por shadcn (no se editan a mano salvo estilos)
@@ -83,7 +83,7 @@ apps/web/
    ├─ state/                       # ESTADO
    │  ├─ store.ts                  # Zustand: combina los slices (Jose)
    │  ├─ orbMachine.ts             # 8 estados y transiciones (Jose)
-   │  ├─ slices/                   # conversa, artefactes, orbe, preferencies (Jose) · veu (Enric) · informe (Gerard)
+   │  ├─ slices/                   # conversa, artefactes, orbe, preferencies (Jose; `modeComprovar`) · veu (Enric) · informe (Gerard)
    │  └─ queries/                  # converses, fonts, salut (Aimé) · informes (Gerard) · pont (Enric)
    ├─ api/                         # SERVICIOS
    │  ├─ schema.d.ts               # generado, no se edita
