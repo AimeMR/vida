@@ -1,0 +1,318 @@
+{
+  "consulta_id": "cq_0051",
+  "conversa_id": "cv_01",
+  "estat": "ok",
+  "pregunta": "Població per províncies d'Espanya el 2025",
+  "text_resposta": "**Madrid** és la província més poblada d'Espanya el 2025, amb 7.137.031 habitants, seguida de **Barcelona**, amb 5.983.325.",
+  "audio_url": null,
+  "consulta": {
+    "sql": "SELECT codi_provincia, provincia, SUM(poblacio) AS poblacio FROM poblacio_municipis_espanya WHERE periode = 2025 GROUP BY codi_provincia, provincia ORDER BY poblacio DESC LIMIT 6",
+    "explicacio": "He sumat la població de tots els municipis de cada província l'any 2025 i he agafat les sis més poblades.",
+    "origen_explicacio": "plantilla"
+  },
+  "visualitzacio": {
+    "principal": {
+      "id": "c1",
+      "tipus": "mapa",
+      "titol": "Població per província, 2025",
+      "subtitol": "Dades de mostra (fixture)",
+      "puntuacio": 0.93,
+      "motiu": "Codis de província d'Espanya i una mesura: mapa de coropletes",
+      "codificacio": {
+        "x": {
+          "camp": "provincia",
+          "etiqueta": "Província",
+          "tipus": "text",
+          "unitat": null
+        },
+        "y": [
+          {
+            "camp": "poblacio",
+            "etiqueta": "Població",
+            "tipus": "enter",
+            "unitat": "habitants"
+          }
+        ],
+        "serie": null,
+        "mida": null,
+        "jerarquia": []
+      },
+      "opcions": {
+        "mode_mapa": "coropleta"
+      },
+      "dades": {
+        "columnes": [
+          {
+            "camp": "codi_provincia",
+            "etiqueta": "Codi província",
+            "tipus": "codi_geo",
+            "unitat": null
+          },
+          {
+            "camp": "provincia",
+            "etiqueta": "Província",
+            "tipus": "text",
+            "unitat": null
+          },
+          {
+            "camp": "poblacio",
+            "etiqueta": "Població",
+            "tipus": "enter",
+            "unitat": "habitants"
+          }
+        ],
+        "files": [
+          {
+            "codi_provincia": "28",
+            "provincia": "Madrid",
+            "poblacio": 7137031
+          },
+          {
+            "codi_provincia": "08",
+            "provincia": "Barcelona",
+            "poblacio": 5983325
+          },
+          {
+            "codi_provincia": "46",
+            "provincia": "València",
+            "poblacio": 2758633
+          },
+          {
+            "codi_provincia": "03",
+            "provincia": "Alacant",
+            "poblacio": 2030037
+          },
+          {
+            "codi_provincia": "41",
+            "provincia": "Sevilla",
+            "poblacio": 1976624
+          },
+          {
+            "codi_provincia": "29",
+            "provincia": "Màlaga",
+            "poblacio": 1791092
+          }
+        ]
+      },
+      "geo": {
+        "nivell": "provincia",
+        "ambit": "espanya",
+        "camp_codi": "codi_provincia",
+        "capes": [
+          {
+            "camp_valor": "poblacio",
+            "etiqueta": "Població 2025",
+            "unitat": "habitants",
+            "valors": {
+              "28": 7137031,
+              "08": 5983325,
+              "46": 2758633,
+              "03": 2030037,
+              "41": 1976624,
+              "29": 1791092
+            }
+          }
+        ],
+        "etiquetes": {
+          "28": "Madrid",
+          "08": "Barcelona",
+          "46": "València",
+          "03": "Alacant",
+          "41": "Sevilla",
+          "29": "Màlaga"
+        },
+        "alternatiu": {
+          "nivell": "ccaa",
+          "ambit": "espanya",
+          "camp_codi": "codi_ccaa",
+          "capes": [
+            {
+              "camp_valor": "poblacio",
+              "etiqueta": "Població 2025",
+              "unitat": "habitants",
+              "valors": {
+                "01": 8666412,
+                "09": 8146265,
+                "13": 7137031,
+                "10": 5415843
+              }
+            }
+          ],
+          "etiquetes": {
+            "01": "Andalusia",
+            "09": "Catalunya",
+            "13": "Comunitat de Madrid",
+            "10": "Comunitat Valenciana"
+          }
+        }
+      },
+      "mostreig": null
+    },
+    "alternatives": [
+      {
+        "id": "c2",
+        "tipus": "barres",
+        "titol": "Població per província, 2025",
+        "subtitol": null,
+        "puntuacio": 0.75,
+        "motiu": "Poques categories i una mesura: barres ordenades",
+        "codificacio": {
+          "x": {
+            "camp": "provincia",
+            "etiqueta": "Província",
+            "tipus": "text",
+            "unitat": null
+          },
+          "y": [
+            {
+              "camp": "poblacio",
+              "etiqueta": "Població",
+              "tipus": "enter",
+              "unitat": "habitants"
+            }
+          ],
+          "serie": null,
+          "mida": null,
+          "jerarquia": []
+        },
+        "opcions": {
+          "orientacio": "horitzontal"
+        },
+        "dades": {
+          "columnes": [
+            {
+              "camp": "codi_provincia",
+              "etiqueta": "Codi província",
+              "tipus": "codi_geo",
+              "unitat": null
+            },
+            {
+              "camp": "provincia",
+              "etiqueta": "Província",
+              "tipus": "text",
+              "unitat": null
+            },
+            {
+              "camp": "poblacio",
+              "etiqueta": "Població",
+              "tipus": "enter",
+              "unitat": "habitants"
+            }
+          ],
+          "files": [
+            {
+              "codi_provincia": "28",
+              "provincia": "Madrid",
+              "poblacio": 7137031
+            },
+            {
+              "codi_provincia": "08",
+              "provincia": "Barcelona",
+              "poblacio": 5983325
+            },
+            {
+              "codi_provincia": "46",
+              "provincia": "València",
+              "poblacio": 2758633
+            },
+            {
+              "codi_provincia": "03",
+              "provincia": "Alacant",
+              "poblacio": 2030037
+            },
+            {
+              "codi_provincia": "41",
+              "provincia": "Sevilla",
+              "poblacio": 1976624
+            },
+            {
+              "codi_provincia": "29",
+              "provincia": "Màlaga",
+              "poblacio": 1791092
+            }
+          ]
+        },
+        "geo": null,
+        "mostreig": null
+      }
+    ]
+  },
+  "taula": {
+    "columnes": [
+      {
+        "camp": "codi_provincia",
+        "etiqueta": "Codi província",
+        "tipus": "codi_geo",
+        "unitat": null
+      },
+      {
+        "camp": "provincia",
+        "etiqueta": "Província",
+        "tipus": "text",
+        "unitat": null
+      },
+      {
+        "camp": "poblacio",
+        "etiqueta": "Població",
+        "tipus": "enter",
+        "unitat": "habitants"
+      }
+    ],
+    "files": [
+      {
+        "codi_provincia": "28",
+        "provincia": "Madrid",
+        "poblacio": 7137031
+      },
+      {
+        "codi_provincia": "08",
+        "provincia": "Barcelona",
+        "poblacio": 5983325
+      },
+      {
+        "codi_provincia": "46",
+        "provincia": "València",
+        "poblacio": 2758633
+      },
+      {
+        "codi_provincia": "03",
+        "provincia": "Alacant",
+        "poblacio": 2030037
+      },
+      {
+        "codi_provincia": "41",
+        "provincia": "Sevilla",
+        "poblacio": 1976624
+      },
+      {
+        "codi_provincia": "29",
+        "provincia": "Màlaga",
+        "poblacio": 1791092
+      }
+    ],
+    "files_totals": 6,
+    "truncada": false
+  },
+  "fonts": [
+    {
+      "id": "ine_padro",
+      "nom": "INE · Xifres oficials del padró per municipi",
+      "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=29005",
+      "data_actualitzacio": "2026-12-12",
+      "taules": [
+        "poblacio_municipis_espanya"
+      ]
+    }
+  ],
+  "aclariment": null,
+  "guio": null,
+  "informe_id": null,
+  "temps_ms": {
+    "stt": 0,
+    "llm": 2100,
+    "sql": 14,
+    "grafic": 3,
+    "tts": 0
+  },
+  "creada": "2026-12-12T10:00:00Z"
+}
