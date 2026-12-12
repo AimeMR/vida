@@ -28,6 +28,8 @@ Documentación única del proyecto. Las reglas para personas e IA están en `/AG
 | [22 · Datos disponibles](22-datos-disponibles.md) | Qué datos hay (temas, ámbitos, niveles, años), qué no hay y preguntas probadas con Aina: para acotar las preguntas de la demo | Todos |
 | [23 · Modo comprobador](23-modo-comprobador.md) | Modo comprobador: comprobar con datos una afirmación del usuario; diseño, plan y resultados (A25–A31 ✅, Aimé, D65) | Todos |
 | [24 · Guion de la demo](24-guio-demo.md) | Pitch de 3 minutos paso a paso: quién habla, frases exactas, plan B, preguntas de reserva y qué no preguntar (A12) | Todos |
+| [24 · Validación del comprobador](24-validacion-comprobador.md) | Sistema de validación no determinista del modo comprobador (6 técnicas, 3 niveles, banco `C01`–`C30`, metamórficos `MC01`–`MC06`, oráculos `INV-C01`–`INV-C12`, Nivel 0 `N0-C01`–`N0-C12` y trazas JSONL) | Aimé, Gerard |
+| [25 · Informe de validación del comprobador](25-proves-comprovador.md) | Resultados reales (Nivel 0 + Nivel 2: 39 subcasos, `pass^3`, `MC01`–`MC06`, voz E2E, juez `JC1`–`JC4`), fallos `FC01`–`FC10` con `[PETICIÓ]` y comparativa A/B | Aimé, Gerard |
 | [Decisiones](decisiones.md) | D01–D62 y pendientes | Todos |
 
 ## Esquema en una imagen

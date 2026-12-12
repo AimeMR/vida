@@ -7,6 +7,7 @@ from vida.domain.models import (
     Camp,
     ChartSpec,
     CodificacioProposta,
+    Comprovacio,
     CridaEina,
     Fet,
     Fila,
@@ -110,6 +111,20 @@ class FakeLLM:
             mesura="poblacio",
             valor=c.valor_afirmat,
             unitat=c.unitat,
+        )
+
+    async def sintetitzar_comprovacio(
+        self,
+        comprovacio: Comprovacio,
+        fets: list[Fet],
+        mostra: list[Fila],
+    ) -> SintesiResposta:
+        r = resposta_fixture("resposta_comprovacio.json")
+        return SintesiResposta(
+            text_resposta=r.text_resposta,
+            explicacio=r.consulta.explicacio if r.consulta else None,
+            frases_veu=["Barcelona tenia 1.713.247 habitants el 2025, un 16,7 % menys."],
+            visualitzacions=[],
         )
 
     async def resumir(self, fets: list[Fet]) -> str:

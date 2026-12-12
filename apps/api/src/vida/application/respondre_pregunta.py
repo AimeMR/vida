@@ -42,7 +42,6 @@ from vida.domain.comprovacio import (
     amb_alternativa,
     comprovar,
     es_afirmacio,
-    instruccio_sintesi,
     pregunta_de,
 )
 from vida.domain.errors import ErrorVida, NoTrobat, TempsEsgotat
@@ -69,6 +68,7 @@ from vida.domain.models import (
     PropostaVisualitzacio,
     Resposta,
     Resultat,
+    SintesiResposta,
     Taula,
     TempsMs,
     TipusGrafic,
@@ -466,13 +466,17 @@ class RespondrePregunta:
 
         if origen is None:
             cobertura = self.cataleg.cobertura()
-            triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
+            # Ola 1.1: saltar catdecide-1 (Fase 2A) cuando el modo comprobador ya está confirmado.
+            comprovar_directe = p.mode == "comprovar" or es_afirmacio(p.pregunta)
+            triatge = (
+                None
+                if comprovar_directe
+                else await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
+            )
 
             # ---------------------------------------------------- Modo comprobador (A28)
-            if (
-                p.mode == "comprovar"
-                or es_afirmacio(p.pregunta)
-                or (triatge.intencio == "afirmacio" and triatge.decidit)
+            if comprovar_directe or (
+                triatge is not None and triatge.intencio == "afirmacio" and triatge.decidit
             ):
                 afirmacio = await passos_comprovacio.extreure(p.pregunta, self.llm, p.consulta_id)
                 if afirmacio is not None:
@@ -514,8 +518,13 @@ class RespondrePregunta:
                     p.preguntar_nivells = False
                     log.info("[%s] mode comprovador: %s", p.consulta_id, p.pregunta)
 
+            # Si falló la extracción tras saltar 2A, volver al flujo normal con triaje ahora.
+            if p.afirmacio is None and triatge is None:
+                triatge = await self.decisio.triar(p.pregunta, cobertura, ctx.torn_previ)
+
             if (
                 p.afirmacio is None
+                and triatge is not None
                 and triatge.intencio == "cobertura"
                 and triatge.confianca >= LLINDAR_COBERTURA
             ):
@@ -537,6 +546,7 @@ class RespondrePregunta:
 
             if (
                 p.afirmacio is None
+                and triatge is not None
                 and triatge.intencio == "fora_abast"
                 and triatge.confianca >= LLINDAR_FORA_ABAST
             ):
@@ -551,6 +561,7 @@ class RespondrePregunta:
 
             cal_aclarir = (
                 p.afirmacio is None
+                and triatge is not None
                 and triatge.intencio in ("ambigua", "no_ho_diu")
                 and triatge.confianca >= LLINDAR_ACLARIMENT
                 and ctx.torn_previ is None
@@ -577,7 +588,11 @@ class RespondrePregunta:
             if (
                 p.afirmacio is None
                 and (
-                    (triatge.nomes_explicacio_previa and triatge.decidit_explicacio)
+                    (
+                        triatge is not None
+                        and triatge.nomes_explicacio_previa
+                        and triatge.decidit_explicacio
+                    )
                     or es_reformulacio(p.pregunta)
                 )
                 and ctx.ultim_torn is not None
@@ -599,6 +614,7 @@ class RespondrePregunta:
             if p.afirmacio is not None and motiu_fora is not None:
                 c_fora = comprovar(p.afirmacio, None).model_copy(update={"motiu": motiu_fora})
                 text_fora = f"**{ETIQUETES_VEREDICTE['no_comprovable']}.** {motiu_fora}"
+                temps.llm = _ms(t_inici)
                 if p.resposta_veu:
                     await self._fase(p, "parlant")
                 return (
@@ -609,8 +625,7 @@ class RespondrePregunta:
                     None,
                 )
 
-            # Modo comprobador: la población con SQL determinista (el agente falla con los
-            # totales y mezcla ciudad y provincia).
+            # Modo comprobador: SQL determinista para población, paro y renta (Catalunya + España).
             if not reutilitzat and p.afirmacio is not None:
                 directe = await passos_comprovacio.resultat_directe(
                     p.afirmacio,
@@ -626,6 +641,29 @@ class RespondrePregunta:
                     sql_usada = directe.sql
                     temps.sql = directe.temps_ms
                     reutilitzat_directe = True
+                else:
+                    motiu_renda = await passos_comprovacio.municipi_sense_renda_cat(
+                        p.afirmacio,
+                        p.afirmacio_espanya,
+                        guarda=self.guarda,
+                        consulta=self.consulta,
+                        consulta_id=p.consulta_id,
+                    )
+                    if motiu_renda is not None:
+                        c_ren = comprovar(p.afirmacio, None).model_copy(
+                            update={"motiu": motiu_renda}
+                        )
+                        text_ren = f"**{ETIQUETES_VEREDICTE['no_comprovable']}.** {motiu_renda}"
+                        temps.llm = _ms(t_inici)
+                        if p.resposta_veu:
+                            await self._fase(p, "parlant")
+                        return (
+                            self._resposta(
+                                p, temps, estat="sense_dades", text=text_ren, comprovacio=c_ren
+                            ),
+                            [text_ren.replace("**", "")],
+                            None,
+                        )
 
             # ---------------------------------------------------- Fases 2B + 3: Complejidad + SQL
             if not reutilitzat and not reutilitzat_directe:
@@ -760,14 +798,28 @@ class RespondrePregunta:
         if p.afirmacio is not None:
             comprovacio = await self._comprovar(p, p.afirmacio, resultat, sql_usada)
             fets = [*fets, *_fets_comprovacio(comprovacio)]
-        sintesi = await self.llm.sintetitzar_resposta(
-            pregunta=instruccio_sintesi(comprovacio) if comprovacio else p.pregunta,
-            sql=None if reutilitzat else sql_usada,
-            esquema_resultat=resultat.columnes,
-            fets=fets,
-            mostra=mostra,
-            tipus_preferit=p.tipus_preferit,
-        )
+        if comprovacio is not None:
+            if comprovacio.veredicte == "no_comprovable":
+                # Sin veredicto el texto es fijo: no gastar una llamada LLM en Fase 4.
+                motiu_nc = comprovacio.motiu or TEXT_SENSE_DADES
+                sintesi = SintesiResposta(
+                    text_resposta=motiu_nc,
+                    explicacio=None,
+                    frases_veu=[motiu_nc],
+                    visualitzacions=[],
+                )
+            else:
+                # Ola 3.1: síntesis ligera (solo 1–2 frases); gráfico ensamblado en Python (< 1 ms).
+                sintesi = await self.llm.sintetitzar_comprovacio(comprovacio, fets, mostra)
+        else:
+            sintesi = await self.llm.sintetitzar_resposta(
+                pregunta=p.pregunta,
+                sql=None if reutilitzat else sql_usada,
+                esquema_resultat=resultat.columnes,
+                fets=fets,
+                mostra=mostra,
+                tipus_preferit=p.tipus_preferit,
+            )
 
         t_grafic = time.perf_counter()
         if (
@@ -950,6 +1002,15 @@ def _fets_comprovacio(c: Comprovacio) -> list[Fet]:
     if c.diferencia_pct is not None:
         fets.append(
             Fet(clau="diferencia", descripcio="Diferència en %", valor=abs(c.diferencia_pct))
+        )
+    if c.diferencia_punts is not None:
+        fets.append(
+            Fet(
+                clau="diferencia_punts",
+                descripcio="Diferència en punts",
+                valor=abs(c.diferencia_punts),
+                unitat="punts",
+            )
         )
     return fets
 
