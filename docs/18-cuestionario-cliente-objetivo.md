@@ -1,165 +1,165 @@
-# 18 · Cuestionario: cliente objetivo para el rediseño de la UI
+# 18 · Qüestionari: client objectiu per al redisseny de la UI
 
-Lo rellenan las cuatro personas del equipo por separado, en 10 minutos y sin hablarlo antes. Si se puede, también una persona de fuera (mentor del reto o jurado). Después se juntan las respuestas en la §6. El resultado es el brief del rediseño: Jose rediseña la UI (J15, `p02-web/redisseny`) y Enric los gráficos y los mapas (E14). Reparto en D64.
+L'emplenen les quatre persones de l'equip per separat, en 10 minuts i sense parlar-ne abans. Si es pot, també una persona de fora (mentor del repte o jurat). Després s'ajunten les respostes a la §6. El resultat és el *brief* del redisseny: el Jose redissenya la UI (J15, `p02-web/redisseny`) i l'Enric els gràfics i els mapes (E14). Repartiment a D64.
 
-Marca **una** opción salvo que se diga otra cosa. «Otra» siempre vale.
+Marca **una** opció llevat que s'indiqui el contrari. «Una altra» sempre val.
 
-## 1. Quién usa VIDA
+## 1. Qui fa servir VIDA
 
-**P1. ¿Quién es el usuario principal?** (una)
-- [x] Ciudadano curioso, sin formación en datos
-- [ ] Periodista o divulgador que busca una cifra y un gráfico para publicar
-- [ ] Técnico de ayuntamiento o consejo comarcal que prepara informes
-- [ ] Analista o investigador que luego sigue en Excel o Power BI
-- [ ] Cargo político o directivo que necesita la respuesta en 10 segundos
-- [ ] Docente o estudiante
-- [ ] Otra:
+**P1. Qui és l'usuari principal?** (una)
+- [x] Ciutadà curiós, sense formació en dades
+- [ ] Periodista o divulgador que busca una xifra i un gràfic per publicar
+- [ ] Tècnic d'ajuntament o consell comarcal que prepara informes
+- [ ] Analista o investigador que després continua a Excel o Power BI
+- [ ] Càrrec polític o directiu que necessita la resposta en 10 segons
+- [ ] Docent o estudiant
+- [ ] Una altra:
 
-**P2. ¿Y el secundario?** Escoge otro de la lista de P1, o «ninguno».
-- [x] Técnico de ayuntamiento o consejo comarcal que prepara informes
+**P2. I el secundari?** Tria'n un altre de la llista de P1, o «cap».
+- [x] Tècnic d'ajuntament o consell comarcal que prepara informes
 
-**P3. ¿Cuánto sabe de datos?**
-- [x] Nada: no distingue una media de una mediana
-- [ ] Lee gráficos, pero no hace tablas
-- [ ] Usa Excel con soltura
-- [ ] Sabe SQL o Power BI
+**P3. Quant en sap, de dades?**
+- [x] Res: no distingeix una mitjana d'una mediana
+- [ ] Llegeix gràfics, però no fa taules
+- [ ] Fa servir Excel amb soltesa
+- [ ] Sap SQL o Power BI
 
-**P4. ¿Conoce las fuentes (Idescat, padrón, SEPE…)?**
-- [x] No sabe ni que existen
-- [ ] Le suenan
-- [ ] Las usa y quiere ver de dónde sale cada cifra
+**P4. Coneix les fonts (Idescat, padró, SEPE…)?**
+- [x] No sap ni que existeixen
+- [ ] Li sonen
+- [ ] Les fa servir i vol veure d'on surt cada xifra
 
-## 2. Contexto de uso
+## 2. Context d'ús
 
-**P5. ¿Dónde y en qué aparato?** (una)
-- [x] Portátil o sobremesa, en la oficina
-- [ ] Móvil, por la calle
-- [ ] Tableta o pantalla táctil (kiosco, sala de reuniones)
-- [ ] Pantalla grande proyectada, delante de otras personas
+**P5. On i en quin aparell?** (una)
+- [x] Portàtil o sobretaula, a l'oficina
+- [ ] Mòbil, pel carrer
+- [ ] Tauleta o pantalla tàctil (quiosc, sala de reunions)
+- [ ] Pantalla gran projectada, davant d'altres persones
 
-**P6. ¿Voz o texto?**
-- [ ] Sobre todo voz (manos ocupadas, accesibilidad, rapidez)
-- [x] Mitad y mitad
-- [ ] Sobre todo texto (oficina, ruido, privacidad)
+**P6. Veu o text?**
+- [ ] Sobretot veu (mans ocupades, accessibilitat, rapidesa)
+- [x] Meitat i meitat
+- [ ] Sobretot text (oficina, soroll, privacitat)
 
-**P7. ¿Cada cuánto lo usa?**
-- [ ] Una vez, por curiosidad
-- [ ] De vez en cuando, cuando le surge una pregunta
-- [x] Cada semana, como herramienta de trabajo
+**P7. Cada quant el fa servir?**
+- [ ] Una vegada, per curiositat
+- [ ] De tant en tant, quan li sorgeix una pregunta
+- [x] Cada setmana, com a eina de treball
 
-**P8. ¿Cuánto dura una sesión típica?**
-- [ ] 1 pregunta y se va
-- [x] 2–4 preguntas encadenadas (follow-ups)
-- [x] Una exploración larga que acaba en un informe
+**P8. Quant dura una sessió típica?**
+- [ ] 1 pregunta i se'n va
+- [x] 2–4 preguntes encadenades (*follow-ups*)
+- [x] Una exploració llarga que acaba en un informe
 
-## 3. Qué espera de la respuesta
+## 3. Què espera de la resposta
 
-**P9. ¿Qué tiene que ver primero?** (ordena del 1 al 5)
-- [1] La frase con la respuesta
-- [3] El gráfico
+**P9. Què ha de veure primer?** (ordena de l'1 al 5)
+- [1] La frase amb la resposta
+- [3] El gràfic
 - [4] El mapa
-- [2] La tabla
-- [5] La fuente y la consulta (confianza)
+- [2] La taula
+- [5] La font i la consulta (confiança)
 
-**P10. ¿Qué se lleva al acabar?** (varias)
-- [x] Nada, le basta con saberlo
-- [x] Una imagen del gráfico (PNG/SVG)
+**P10. Què s'emporta en acabar?** (diverses)
+- [x] Res, en té prou de saber-ho
+- [x] Una imatge del gràfic (PNG/SVG)
 - [x] Un Excel o CSV
 - [x] Un informe PDF
-- [ ] Una conexión a Power BI
-- [ ] Un enlace para compartir
+- [ ] Una connexió a Power BI
+- [ ] Un enllaç per compartir
 
-**P11. ¿Cuánto detalle técnico quiere ver sin pedirlo?**
-- [x] Ninguno: SQL y alternativas, escondidas
-- [ ] Un «com ho he calculat» plegado
-- [ ] Todo a la vista: SQL, alternativas, niveles
+**P11. Quant detall tècnic vol veure sense demanar-ho?**
+- [x] Cap: SQL i alternatives, amagades
+- [ ] Un «com ho he calculat» plegat
+- [ ] Tot a la vista: SQL, alternatives, nivells
 
-**P12. ¿Qué es lo que más le haría desconfiar?** (una)
-- [ ] Una cifra sin fuente
-- [x] Un gráfico que no encaja con la pregunta
-- [ ] Que tarde mucho sin decir qué hace
-- [ ] Que no entienda bien el catalán hablado
+**P12. Què és el que més el faria desconfiar?** (una)
+- [ ] Una xifra sense font
+- [x] Un gràfic que no encaixa amb la pregunta
+- [ ] Que trigui molt sense dir què fa
+- [ ] Que no entengui bé el català parlat
 
-## 4. Tono e identidad
+## 4. To i identitat
 
-**P13. ¿Qué tres palabras tiene que transmitir la interfaz?** (escoge tres)
+**P13. Quines tres paraules ha de transmetre la interfície?** (tria'n tres)
 - [x] Institucional / oficial
-- [x] Cercana / amable
-- [ ] Tecnológica / futurista
-- [ ] Sobria / profesional
-- [ ] Juguetona / sorprendente
-- [ ] Rápida / directa
-- [x] Transparente / fiable
-- [ ] Catalana / de aquí
+- [x] Propera / amable
+- [ ] Tecnològica / futurista
+- [ ] Sòbria / professional
+- [ ] Juganera / sorprenent
+- [ ] Ràpida / directa
+- [x] Transparent / fiable
+- [ ] Catalana / d'aquí
 
-**P14. ¿Qué papel tiene el orbe?**
-- [x] Protagonista: es la cara de VIDA y está siempre visible
-- [ ] Solo en el inicio y mientras habla
-- [ ] Decorativo: puede ser pequeño o desaparecer
+**P14. Quin paper té l'orbe?**
+- [x] Protagonista: és la cara de VIDA i és sempre visible
+- [ ] Només a l'inici i mentre parla
+- [ ] Decoratiu: pot ser petit o desaparèixer
 
 **P15. Tema de color.**
-- [ ] Claro
-- [ ] Oscuro
-- [x] Los dos, con interruptor
+- [ ] Clar
+- [ ] Fosc
+- [x] Tots dos, amb interruptor
 
-**P16. Una referencia visual que te guste** (web, app o producto) **y por qué.** Respuesta corta.
+**P16. Una referència visual que t'agradi** (web, app o producte) **i per què.** Resposta curta.
 
-## 5. Demo y jurado
+## 5. Demo i jurat
 
-**P17. En el pitch, ¿para quién diseñamos?**
-- [x] Para el jurado: impacto visual en 3 minutos
-- [ ] Para el usuario real de P1: que el jurado se crea que lo usaría
-- [ ] Para los dos, pero manda el usuario real
+**P17. Al pitch, per a qui dissenyem?**
+- [x] Per al jurat: impacte visual en 3 minuts
+- [ ] Per a l'usuari real de P1: que el jurat es cregui que el faria servir
+- [ ] Per a tots dos, però mana l'usuari real
 
-**P18. ¿Qué momento de la demo tiene que ser el «wow»?** (una)
-- [x] Preguntar por voz y que el orbe responda
-- [ ] El mapa de Catalunya con niveles
-- [ ] El follow-up encadenado («I a Lleida?»)
-- [x] Descargar el informe o el Excel
-- [ ] La guarda bloqueando un ataque
+**P18. Quin moment de la demo ha de ser el «wow»?** (una)
+- [x] Preguntar per veu i que l'orbe respongui
+- [ ] El mapa de Catalunya amb nivells
+- [ ] El seguiment (*follow-up*) encadenat («I a Lleida?»)
+- [x] Descarregar l'informe o l'Excel
+- [ ] La guarda bloquejant un atac
 
-**P19. ¿Qué quitarías de la pantalla actual?** Respuesta corta.
-por ahora nada
+**P19. Què trauries de la pantalla actual?** Resposta curta.
+de moment res
 
-**P20. ¿Qué falta?** Respuesta corta.
-mejor calidad de graficos (mas impresionantes) y mapas 3D más faciles de entender
+**P20. Què falta?** Resposta curta.
+millor qualitat de gràfics (més impressionants) i mapes 3D més fàcils d'entendre
 
-## 6. Brief del rediseño (contestado por Aimé y Jose, 12 dic)
+## 6. Brief del redisseny (contestat per l'Aimé i el Jose, 12 des)
 
-**Lectura en una frase:** diseñamos para que el jurado vea en 3 minutos a un **ciudadano sin formación en datos** que pregunta por voz y entiende la respuesta, y para que el **técnico municipal** que prepara informes cada semana tenga el Excel y el PDF a un clic.
+**Lectura en una frase:** dissenyem perquè el jurat vegi en 3 minuts un **ciutadà sense formació en dades** que pregunta per veu i entén la resposta, i perquè el **tècnic municipal** que prepara informes cada setmana tingui l'Excel i el PDF a un clic.
 
-| Bloque | Respuesta del equipo | Qué cambia en la UI |
+| Bloc | Resposta de l'equip | Què canvia a la UI |
 | --- | --- | --- |
-| Usuario (P1–P4) | Principal: ciudadano curioso, no sabe de datos ni conoce las fuentes. Secundario: técnico de ayuntamiento o consejo comarcal que prepara informes | Vocabulario llano en catalán, sin jerga («mitjana», no «media aritmètica ponderada»). El SQL y la consulta técnica, plegados. La fuente se nombra en lenguaje llano («Dades de l'Idescat, 2024») |
-| Aparato y modo (P5–P6) | Portátil u ordenador de oficina; mitad voz, mitad texto | Layout de escritorio (no hace falta optimizar para móvil). El micrófono (orbe) y el composer pesan lo mismo: los dos visibles siempre |
-| Uso (P7–P8) | Semanal (el técnico); sesiones de 2–4 follow-ups o exploraciones largas que acaban en informe | Follow-ups sugeridos bajo la card. El informe de la conversación se ve sin buscarlo (botón en la cabecera de la conversación, no solo en la card) |
-| Jerarquía (P9, P11) | Orden: **1 frase · 2 tabla · 3 gráfico · 4 mapa · 5 fuente**. Nada técnico a la vista: SQL y alternativas, escondidos | La card empieza por la frase. La tabla es compacta (primeras filas, «veure-ho tot» para el resto) y va antes que el gráfico. Mapa después. `QueryExplainer` y `VizSwitcher` plegados por defecto (las alternativas, tras un «Altres gràfics») |
-| Salidas (P10) | Puede no llevarse nada, o PNG/SVG, Excel/CSV o PDF. Power BI no | En primer plano en la card: imagen, Excel y PDF. CSV y Parquet en el menú. Power BI, fuera del primer plano |
-| Confianza (P12) | Lo que más desconfía: un gráfico que no encaja con la pregunta | El título del gráfico repite la pregunta en palabras llanas. El `motiu` del agente, visible en una línea bajo el gráfico (no solo en tooltip) |
-| Tono y orbe (P13–P15) | Institucional, cercana y transparente. Orbe protagonista, siempre visible. Claro y oscuro con interruptor | (J15) Tokens nuevos en `theme/tokens.css` con una paleta sobria e institucional (no pastel juguetón), con esquinas y textos amables. El orbe nunca desaparece; en el chat sigue a la izquierda (D04) con un tamaño digno. Tema oscuro activo con interruptor (**D63**, sustituye la parte de D39 que lo dejaba fuera) |
-| Demo (P17–P18) | Para el jurado: impacto visual. Momentos «wow»: preguntar por voz y que el orbe responda, y descargar el informe o el Excel | Se pule primero: (1) inicio con orbe → pregunta por voz → transición → card; (2) la descarga del PDF/Excel al final de la demo |
-| Quitar / falta (P19–P20) | No se quita nada. Faltan gráficos más impresionantes y mapas 3D más fáciles de entender | Gráficos: animación de entrada, paleta nueva, etiquetas de valor, títulos claros (E14). Mapa 3D: leyenda de altura y color, cámara inicial que se entienda, etiquetas de las comarcas más altas y tooltip con el nombre y la cifra (E14) |
+| Usuari (P1–P4) | Principal: ciutadà curiós, no sap de dades ni coneix les fonts. Secundari: tècnic d'ajuntament o consell comarcal que prepara informes | Vocabulari planer en català, sense argot («mitjana», no «mitjana aritmètica ponderada»). La SQL i la consulta tècnica, plegades. La font s'anomena en llenguatge planer («Dades de l'Idescat, 2024») |
+| Aparell i mode (P5–P6) | Portàtil o ordinador d'oficina; meitat veu, meitat text | Disseny d'escriptori (no cal optimitzar per a mòbil). El micròfon (orbe) i el composer pesen igual: tots dos visibles sempre |
+| Ús (P7–P8) | Setmanal (el tècnic); sessions de 2–4 *follow-ups* o exploracions llargues que acaben en informe | Seguiments suggerits sota la targeta. L'informe de la conversa es veu sense buscar-lo (botó a la capçalera de la conversa, no només a la targeta) |
+| Jerarquia (P9, P11) | Ordre: **1 frase · 2 taula · 3 gràfic · 4 mapa · 5 font**. Res tècnic a la vista: SQL i alternatives, amagades | La targeta comença per la frase. La taula és compacta (primeres files, «veure-ho tot» per a la resta) i va abans que el gràfic. Mapa després. `QueryExplainer` i `VizSwitcher` plegats per defecte (les alternatives, rere un «Altres gràfics») |
+| Sortides (P10) | Pot no emportar-se res, o PNG/SVG, Excel/CSV o PDF. Power BI no | En primer pla a la targeta: imatge, Excel i PDF. CSV i Parquet al menú. Power BI, fora del primer pla |
+| Confiança (P12) | El que més fa desconfiar: un gràfic que no encaixa amb la pregunta | El títol del gràfic repeteix la pregunta en paraules planeres. El `motiu` de l'agent, visible en una línia sota el gràfic (no només en tooltip) |
+| To i orbe (P13–P15) | Institucional, propera i transparent. Orbe protagonista, sempre visible. Clar i fosc amb interruptor | (J15) Tokens nous a `theme/tokens.css` amb una paleta sòbria i institucional (no pastel juganer), amb cantonades i textos amables. L'orbe no desapareix mai; al xat continua a l'esquerra (D04) amb una mida digna. Tema fosc actiu amb interruptor (**D63**, substitueix la part de D39 que el deixava fora) |
+| Demo (P17–P18) | Per al jurat: impacte visual. Moments «wow»: preguntar per veu i que l'orbe respongui, i descarregar l'informe o l'Excel | Es poleix primer: (1) inici amb orbe → pregunta per veu → transició → targeta; (2) la descàrrega del PDF/Excel al final de la demo |
+| Treure / falta (P19–P20) | No es treu res. Falten gràfics més impressionants i mapes 3D més fàcils d'entendre | Gràfics: animació d'entrada, paleta nova, etiquetes de valor, títols clars (E14). Mapa 3D: llegenda d'alçada i color, càmera inicial que s'entengui, etiquetes de les comarques més altes i tooltip amb el nom i la xifra (E14) |
 
-P16 (referencia visual) quedó sin contestar. Si alguien tiene una, la apunta en la descripción del PR de J15.
+P16 (referència visual) va quedar sense contestar. Si algú en té una, l'apunta a la descripció del PR de J15.
 
-### Fichas del cliente objetivo
+### Fitxes del client objectiu
 
 ```
-Marta · vecina de Manresa, 45 años · portátil de casa · voz y texto
-Quiere: saber cómo está su comarca (paro, población) sin buscar en webs oficiales
-Sabe: nada de datos; no conoce el Idescat
-Se lleva: nada, o una imagen del gráfico para enviarla por WhatsApp
-Desconfía si: el gráfico no tiene que ver con lo que ha preguntado
+Marta · veïna de Manresa, 45 anys · portàtil de casa · veu i text
+Vol: saber com està la seva comarca (atur, població) sense buscar en webs oficials
+Sap: res de dades; no coneix l'Idescat
+S'emporta: res, o una imatge del gràfic per enviar-la per WhatsApp
+Desconfia si: el gràfic no té res a veure amb el que ha preguntat
 Pregunta típica: «Quanta gent hi ha a l'atur al Bages?»
 ```
 
 ```
-Jordi · técnico del consejo comarcal del Pallars · ordenador de la oficina · mitad voz, mitad texto
-Quiere: preparar el informe semanal en minutos, comparando comarcas y años
-Sabe: Excel con soltura; no quiere ver SQL
-Se lleva: Excel de la consulta y el PDF de la conversación
-Desconfía si: el gráfico no encaja con la pregunta o falta la fuente en el PDF
+Jordi · tècnic del consell comarcal del Pallars · ordinador de l'oficina · meitat veu, meitat text
+Vol: preparar l'informe setmanal en minuts, comparant comarques i anys
+Sap: Excel amb soltesa; no vol veure SQL
+S'emporta: Excel de la consulta i el PDF de la conversa
+Desconfia si: el gràfic no encaixa amb la pregunta o falta la font al PDF
 Pregunta típica: «Evolució de la població del Pallars Sobirà des del 2015» → «I comparat amb el Pallars Jussà?»
 ```
 
-Las preguntas típicas de las fichas se cruzan con las preguntas seguras del informe E2E de Gerard (`docs/19`, G13): la demo usa las que salen en los dos.
+Les preguntes típiques de les fitxes es creuen amb les preguntes segures de l'informe E2E del Gerard (`docs/19`, G13): la demo fa servir les que surten a tots dos.

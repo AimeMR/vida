@@ -1,4 +1,4 @@
-"""Catálogo de fuentes y tablas (Aimé, P3-3)."""
+"""Catàleg de fonts i taules (Aimé, P3-3)."""
 
 from fastapi import APIRouter
 

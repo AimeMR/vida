@@ -1,4 +1,4 @@
-// Gravadora única de l'app (dueño: Enric — P9-3).
+// Gravadora única de l'app (propietari: Enric — P9-3).
 //
 // Una sola sessió de micròfon compartida per tots els orbes: qualsevol toc l'obre o la tanca.
 // - vad-web (Silero v5) detecta la veu i talla sol després de 1,2 s de silenci.

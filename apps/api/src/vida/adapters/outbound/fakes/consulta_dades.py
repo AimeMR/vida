@@ -1,4 +1,4 @@
-"""Fake de ConsultaDadesPort: la tabla de `resposta_barres.json` para cualquier SQL (Aimé)."""
+"""Fake de ConsultaDadesPort: la taula de `resposta_barres.json` per a qualsevol SQL (Aimé)."""
 
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 from vida.domain.models import Resultat, SqlValidada

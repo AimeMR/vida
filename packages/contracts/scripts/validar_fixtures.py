@@ -1,7 +1,7 @@
-"""Valida los fixtures contra openapi.yaml.
+"""Valida els fixtures contra openapi.yaml.
 
-Uso: python packages/contracts/scripts/validar_fixtures.py packages/contracts
-Requiere: pyyaml, jsonschema (>= 4.18).
+Ús: python packages/contracts/scripts/validar_fixtures.py packages/contracts
+Requereix: pyyaml, jsonschema (>= 4.18).
 """
 
 import json
@@ -25,7 +25,7 @@ def validar(esquema: str, dades: object) -> None:
 
 FX = ROOT / "fixtures"
 
-# Fichero JSON → esquema (los arrays se validan elemento a elemento)
+# Fitxer JSON → esquema (els arrays es validen element a element)
 MAPA = {
     "resposta_*.json": "Resposta",
     "frases_pont.json": "FrasePont",

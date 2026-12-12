@@ -1,49 +1,49 @@
-# 01 · Visión y alcance
+# 01 · Visió i abast
 
-## Qué es VIDA (Visualització Intel·ligent de Dades Analítiques)
+## Què és VIDA (Visualització Intel·ligent de Dades Analítiques)
 
-Un asistente que se usa sobre todo con la voz, en catalán, para preguntar a datos abiertos de Cataluña (reto 4 de AinaHack 2026). El usuario pregunta y VIDA responde con:
+Un assistent que s'utilitza sobretot amb la veu, en català, per preguntar a dades obertes de Catalunya (repte 4 d'AinaHack 2026). L'usuari pregunta i VIDA respon amb:
 
-- texto (Markdown limitado) y voz,
-- un gráfico recomendado y 0–3 alternativas,
-- la tabla de resultados,
-- la consulta en palabras y en SQL,
-- la fuente,
-- descarga en Excel, CSV o Parquet, conexión con Power BI e informe en PDF.
+- text (Markdown limitat) i veu,
+- un gràfic recomanat i 0–3 alternatives,
+- la taula de resultats,
+- la consulta en paraules i en SQL,
+- la font,
+- descàrrega en Excel, CSV o Parquet, connexió amb Power BI i informe en PDF.
 
-Pantalla de inicio: un orbe 3D. Con la primera respuesta, el orbe se va a la izquierda y el centro pasa a ser la conversación.
+Pantalla d'inici: un orbe 3D. Amb la primera resposta, l'orbe se'n va a l'esquerra i el centre passa a ser la conversa.
 
-## Alcance de la v1 (hackathon)
+## Abast de la v1 (hackató)
 
-La demo de 24 h tiene que ser lo más bonita y funcional posible. **El MVP tiene que estar en `main` a las 8:00 del 12 de diciembre como muy tarde (D51).** Lo que no es MVP solo se empieza cuando el MVP de esa persona está integrado.
+La demo de 24 h ha de ser tan bonica i funcional com sigui possible. **L'MVP ha de ser a `main` a les 8:00 del 12 de desembre com a molt tard (D51).** El que no és MVP només es comença quan l'MVP d'aquella persona està integrat.
 
-| Bloque | MVP (antes de las 8:00) | Después del MVP |
+| Bloc | MVP (abans de les 8:00) | Després de l'MVP |
 | --- | --- | --- |
-| Preguntas | Texto y voz (push-to-talk + vad-web), respuesta por SSE | — |
-| Voz | whisper, matxa por frases, cola de audio | Frases puente, «Torna-ho a dir» |
-| Orbe | three.js con los 8 estados (D47) y la transición a la izquierda | Deformación táctil gaussiana (D46) |
-| Respuesta | Texto, tabla (hasta 2.000 filas), consulta en palabras y SQL, fuente | — |
-| Estados especiales | Mensaje + 4 preguntas genéricas (D49) | — |
-| Gráficos | Selección coherente por el agente (`alia-40b` rápido) + validación/ensamblado `ChartSpec` en Python (D58); plantillas MVP (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`, `mapa`) | Los 9 tipos restantes del catálogo de 16 |
-| Mapas | Coropleta y extrusión 3D | Calor y comparativa |
-| Salidas | Excel de una respuesta (D52) | Power BI (URL CSV, `.pbids`), Excel de la conversación, Parquet, PNG/SVG |
-| Informe | **PDF activado manualmente desde la card (requisito mínimo, D52, D59)** | — (fuera del router de voz/respuestas, D59) |
-| Historial | Guardar conversaciones | Listar, buscar, borrar |
-| Seguridad | Guarda SQL, solo lectura, rate limit | Página de consultas bloqueadas para el pitch |
-| Modo comprobador | — | **Hecho en i4** (`docs/23`, D65): comprueba con datos una afirmación del usuario («Barcelona té 2 milions d'habitants») y da un veredicto decidido en Python |
-| Ámbito | Catalunya (municipio, comarca, provincia) | **España en i4** (`docs/21`, `docs/22`): población por municipio y renta por provincia y comunidad, del INE |
-| Accesibilidad | Sin requisitos formales (D50) | — |
+| Preguntes | Text i veu (push-to-talk + vad-web), resposta per SSE | — |
+| Veu | whisper, matxa per frases, cua d'àudio | Frases pont, «Torna-ho a dir» |
+| Orbe | three.js amb els 8 estats (D47) i la transició a l'esquerra | Deformació tàctil gaussiana (D46) |
+| Resposta | Text, taula (fins a 2.000 files), consulta en paraules i SQL, font | — |
+| Estats especials | Missatge + 4 preguntes genèriques (D49) | — |
+| Gràfics | Selecció coherent per l'agent (`alia-40b` ràpid) + validació/assemblatge `ChartSpec` en Python (D58); plantilles MVP (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`, `mapa`) | Els 9 tipus restants del catàleg de 16 |
+| Mapes | Coropleta i extrusió 3D | Calor i comparativa |
+| Sortides | Excel d'una resposta (D52) | Power BI (URL CSV, `.pbids`), Excel de la conversa, Parquet, PNG/SVG |
+| Informe | **PDF activat manualment des de la card (requisit mínim, D52, D59)** | — (fora del router de veu/respostes, D59) |
+| Historial | Desar converses | Llistar, cercar, esborrar |
+| Seguretat | Guarda SQL, només lectura, rate limit | Pàgina de consultes bloquejades per al pitch |
+| Mode comprovador | — | **Fet a i4** (`docs/23`, D65): comprova amb dades una afirmació de l'usuari («Barcelona té 2 milions d'habitants») i dona un veredicte decidit en Python |
+| Àmbit | Catalunya (municipi, comarca, província) | **Espanya a i4** (`docs/21`, `docs/22`): població per municipi i renda per província i comunitat, de l'INE |
+| Accessibilitat | Sense requisits formals (D50) | — |
 
-**Fuera de la v1:** usuarios y login, subida de ficheros, WebRTC. (El tema oscuro entra con el rediseño, D63.)
+**Fora de la v1:** usuaris i login, pujada de fitxers, WebRTC. (El tema fosc entra amb el redisseny, D63.)
 
 ## Roadmap posterior
 
-Lo que se queda fuera de la v1, y por qué: autenticación (Auth.js o Keycloak) · PostgreSQL con pg_trgm + unaccent · Redis · S3/MinIO · Arrow IPC o DuckDB-Wasm · LiveKit/WebRTC para conversación continua · deck.gl para millones de puntos · sandbox si algún día se ejecuta Python generado.
+El que queda fora de la v1, i per què: autenticació (Auth.js o Keycloak) · PostgreSQL amb pg_trgm + unaccent · Redis · S3/MinIO · Arrow IPC o DuckDB-Wasm · LiveKit/WebRTC per a conversa contínua · deck.gl per a milions de punts · sandbox si algun dia s'executa Python generat.
 
-## Restricciones
+## Restriccions
 
-- 24 h, 4 personas en parejas (frontend: Jose y Enric; backend: Gerard y Aimé; Aimé integra).
-- La wifi de la sala no es fiable: la demo funciona sin red salvo las llamadas a Aina (TopoJSON local, fuentes locales, el mapa base del ICGC es opcional).
-- Base 15.5: nada de marcas de terceros en la UI.
-- Licencia Apache-2.0.
-- Sin tests (decisión del equipo). La verificación es `make check` + recorrido manual con fakes y mocks.
+- 24 h, 4 persones en parelles (frontend: Jose i Enric; backend: Gerard i Aimé; l'Aimé integra).
+- La wifi de la sala no és fiable: la demo funciona sense xarxa excepte les crides a Aina (TopoJSON local, fonts locals, el mapa base de l'ICGC és opcional).
+- Base 15.5: res de marques de tercers a la UI.
+- Llicència Apache-2.0.
+- Sense tests (decisió de l'equip). La verificació és `make check` + recorregut manual amb fakes i mocks.

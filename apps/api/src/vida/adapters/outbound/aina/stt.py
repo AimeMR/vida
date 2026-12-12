@@ -1,11 +1,11 @@
-"""TranscripcioPort con whisper-large-v3-ca (Enric, P9-1). Referencia: docs/13, «Voz».
+"""TranscripcioPort amb whisper-large-v3-ca (Enric, P9-1). Referència: docs/13, «Veu».
 
-- WAV (lo normal, sale de vad-web): se envía tal cual.
-- WebM (respaldo): Whisper no lo acepta. Se convierte a OGG/Opus mono con ffmpeg, sin
-  shell, por pipe, con demuxer forzado, sin protocolos de red y cortado a 30 s.
-- `language="ca"`: la voz es solo en catalán (TTS y STT son de catalán).
-- Texto vacío o una alucinación típica de Whisper sobre silencio → `AudioInvalid`.
-  Nunca se registra el audio en los logs.
+- WAV (l'habitual, surt de vad-web): s'envia tal qual.
+- WebM (suport alternatiu): Whisper no l'accepta. Es converteix a OGG/Opus mono amb ffmpeg,
+  sense shell, per pipe, amb demuxer forçat, sense protocols de xarxa i tallat a 30 s.
+- `language="ca"`: la veu és només en català (TTS i STT són de català).
+- Text buit o una al·lucinació típica de Whisper sobre silenci → `AudioInvalid`.
+  No es registra mai l'àudio als logs.
 """
 
 import asyncio
@@ -28,7 +28,7 @@ MISSATGE_NO_DISPONIBLE = (
 DURADA_MAXIMA_S = 30
 TIMEOUT_FFMPEG_S = 15
 
-# Frases que Whisper inventa sobre silencio o ruido (comparadas sin acentos ni puntuación).
+# Frases que Whisper inventa sobre silenci o soroll (comparades sense accents ni puntuació).
 _AL_LUCINACIONS = frozenset(
     {
         "subtitols realitzats per la comunitat d amara org",
@@ -89,7 +89,7 @@ def _es_al_lucinacio(text: str) -> bool:
 
 
 async def _webm_a_ogg(audio: bytes) -> bytes:
-    """WebM → OGG/Opus mono 32 kbps, máximo `DURADA_MAXIMA_S`. Lanza `AudioInvalid` si falla."""
+    """WebM → OGG/Opus mono 32 kbps, màxim `DURADA_MAXIMA_S`. Llança `AudioInvalid` si falla."""
     proces = await asyncio.create_subprocess_exec(
         "ffmpeg",
         "-hide_banner", "-loglevel", "error", "-nostdin",

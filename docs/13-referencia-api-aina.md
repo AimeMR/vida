@@ -1,27 +1,27 @@
-# 13 · Referencia de la API de Aina (AINA Hack 2026 · BSC)
+# 13 · Referència de l'API d'Aina (AINA Hack 2026 · BSC)
 
-Resumen técnico normativo de la guía oficial de modelos ([`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html)) aplicado al pipeline definitivo de VIDA (D56–D59). Para endpoints, nombres de modelo, cabeceras y cuotas, este documento es la referencia exacta.
+Resum tècnic normatiu de la guia oficial de models ([`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html)) aplicat al pipeline definitiu de VIDA (D56–D59). Per a endpoints, noms de model, capçaleres i quotes, aquest document és la referència exacta.
 
-## Conexión, límites y modelos
+## Connexió, límits i models
 
-Una sola clave de equipo sirve para los **5 modelos usados por VIDA**, todos bajo `https://hackathon-api.applied-intelligence.bsc.es/v1` y **todos invocables con el SDK `openai` (`AsyncOpenAI`)**.
+Una sola clau d'equip serveix per als **5 models utilitzats per VIDA**, tots sota `https://hackathon-api.applied-intelligence.bsc.es/v1` i **tots invocables amb l'SDK `openai` (`AsyncOpenAI`)**.
 
 - **URL base:** `https://hackathon-api.applied-intelligence.bsc.es/v1`
-- **Autenticación:** cabecera `Authorization: Bearer <AINA_API_KEY>`. La clave vive solo en `apps/api/.env` y nunca va al código, frontend ni Git.
-- **Límites de uso por equipo:** **60 peticiones por minuto (RPM)** y **20 peticiones simultáneas** (`429` si se supera). La clave caduca el 14 de diciembre de 2026.
-- **Chat web de pruebas:** `hackathon.applied-intelligence.bsc.es` (útil para probar prompts en G1).
+- **Autenticació:** capçalera `Authorization: Bearer <AINA_API_KEY>`. La clau viu només a `apps/api/.env` i no va mai al codi, al frontend ni a Git.
+- **Límits d'ús per equip:** **60 peticions per minut (RPM)** i **20 peticions simultànies** (`429` si se supera). La clau caduca el 14 de desembre de 2026.
+- **Xat web de proves:** `hackathon.applied-intelligence.bsc.es` (útil per provar prompts a G1).
 
-| Modelo (ID exacto) | Endpoint | Para qué | Uso en VIDA | Puerto |
+| Model (ID exacte) | Endpoint | Per a què | Ús a VIDA | Port |
 | --- | --- | --- | --- | --- |
-| `alia-40b` | `POST /chat/completions` | Lenguaje (modo rápido o con razonamiento) | **Rápido `A(nr)`:** SQL trivial 1-shot, síntesis + selección visual JSON (Fase 4), aclaraciones, resumen PDF · **Razonamiento `A(r)`:** SQL compleja y respaldo del agente | `AgentLLMPort` |
-| `prelude-9b` | `POST /chat/completions` | Lenguaje compacto con razonamiento y llamada a herramientas | **Estándar `P(r)`:** agente SQL con tool calling y primer escalado desde `A(nr)` | `AgentLLMPort` |
-| `catdecide-1` | `POST /chat/completions` | Decisión tipada (`choice`, `noul`, `score`) con probabilidades calibradas | **Fase 2A:** cobertura BD + intención + atajo follow-up · **Fase 2B:** complejidad SQL (`score` 0/1/2) | `DecisioPort` |
-| `whisper-large-v3-ca` | `POST /audio/transcriptions` | Voz → texto en catalán | Preguntas por voz (Fase 1) | `TranscripcioPort` |
-| `matxa-tts-ca` | `POST /audio/speech` | Texto → voz en catalán (`mp3` o `wav`) | Respuesta hablada frase a frase y frases puente (Fase 5) | `VeuPort` |
-| `salamandra-ta-7b` | `POST /chat/completions` | Traducción ca/es/en | No se usa en la v1 | — |
+| `alia-40b` | `POST /chat/completions` | Llenguatge (mode ràpid o amb raonament) | **Ràpid `A(nr)`:** SQL trivial 1-shot, síntesi + selecció visual JSON (Fase 4), aclariments, resum PDF · **Raonament `A(r)`:** SQL complexa i respatller de l'agent | `AgentLLMPort` |
+| `prelude-9b` | `POST /chat/completions` | Llenguatge compacte amb raonament i crida a eines | **Estàndard `P(r)`:** agent SQL amb tool calling i primer escalat des de `A(nr)` | `AgentLLMPort` |
+| `catdecide-1` | `POST /chat/completions` | Decisió tipada (`choice`, `noul`, `score`) amb probabilitats calibrades | **Fase 2A:** cobertura BD + intenció + drecera follow-up · **Fase 2B:** complexitat SQL (`score` 0/1/2) | `DecisioPort` |
+| `whisper-large-v3-ca` | `POST /audio/transcriptions` | Veu → text en català | Preguntes per veu (Fase 1) | `TranscripcioPort` |
+| `matxa-tts-ca` | `POST /audio/speech` | Text → veu en català (`mp3` o `wav`) | Resposta parlada frase a frase i frases pont (Fase 5) | `VeuPort` |
+| `salamandra-ta-7b` | `POST /chat/completions` | Traducció ca/es/en | No es fa servir a la v1 | — |
 
 ```python
-# adapters/outbound/aina/client.py — compartido por llm, decide, stt y tts
+# adapters/outbound/aina/client.py — compartit per llm, decide, stt i tts
 from openai import AsyncOpenAI
 
 def crear_client(base_url: str, api_key: str, timeout_s: float = 45.0) -> AsyncOpenAI:
@@ -29,30 +29,30 @@ def crear_client(base_url: str, api_key: str, timeout_s: float = 45.0) -> AsyncO
         base_url=base_url,                 # https://hackathon-api.applied-intelligence.bsc.es/v1
         api_key=api_key or "sense-clau",
         timeout=timeout_s,
-        max_retries=1,                     # controlado por el orquestador para no congelar 408/429
+        max_retries=1,                     # controlat per l'orquestrador per no congelar 408/429
     )
 ```
 
-> **Nota sobre `max_retries`:** la guía oficial advierte que el SDK de OpenAI reintenta automáticamente errores `408` y conexión, pudiendo bloquear varios minutos con `max_retries=3`. En VIDA usamos `stream=True` en llamadas con razonamiento y gestionamos el escalado explícitamente en `passos/agent.py`.
+> **Nota sobre `max_retries`:** la guia oficial adverteix que l'SDK d'OpenAI reintenta automàticament errors `408` i de connexió, cosa que pot bloquejar uns quants minuts amb `max_retries=3`. A VIDA fem servir `stream=True` a les crides amb raonament i gestionem l'escalat explícitament a `passos/agent.py`.
 
 ---
 
-## CatDecide-1 · `POST /chat/completions` (Fases 2A y 2B)
+## CatDecide-1 · `POST /chat/completions` (Fases 2A i 2B)
 
-`catdecide-1` **sí usa `POST /chat/completions` con el SDK `openai`** (no existe `/v1/systemone` en la plataforma del evento). El objeto `{state, questions}` se envía serializado como string JSON dentro de `messages[0].content`, y la respuesta llega como string JSON en `choices[0].message.content`. **No admite `temperature` ni `max_tokens`.**
+`catdecide-1` **sí que fa servir `POST /chat/completions` amb l'SDK `openai`** (no existeix `/v1/systemone` a la plataforma de l'esdeveniment). L'objecte `{state, questions}` s'envia serialitzat com a cadena JSON dins de `messages[0].content`, i la resposta arriba com a cadena JSON a `choices[0].message.content`. **No admet `temperature` ni `max_tokens`.**
 
-| `type` | `criteria` | `choice` devuelve | Umbral calibrado de ejemplo (guía) |
+| `type` | `criteria` | `choice` retorna | Llindar calibrat d'exemple (guia) |
 | --- | --- | --- | --- |
-| `choice` | objeto `id: descripció` (2 o más opciones) | el `id` más probable | ~98,6 % |
-| `noul` | ninguno | `"true"` o `"false"` | ~96,0 % |
-| `score` | lista de niveles, de menos a más | índice en texto (`"0"`, `"1"`, `"2"`...) | ~98,5 % (`within_one`) |
+| `choice` | objecte `id: descripció` (2 o més opcions) | l'`id` més probable | ~98,6 % |
+| `noul` | cap | `"true"` o `"false"` | ~96,0 % |
+| `score` | llista de nivells, de menys a més | índex en text (`"0"`, `"1"`, `"2"`...) | ~98,5 % (`within_one`) |
 
-**Buenas prácticas de la guía aplicadas a VIDA:**
-- Separar **2A (plano semántico: cobertura + intención + follow-up)** y **2B (plano técnico: complejidad SQL)** para mantener cada `state` limpio y evitar interferencias entre decisiones dispares.
-- Describir siempre cada opción con palabras claras (nunca códigos vacíos) e incluir `"no_ho_diu": "El text no ho diu"` en `choice`.
-- El texto del `state` puede influir en la respuesta: no meter tablas crudas ni texto no confiable largo.
+**Bones pràctiques de la guia aplicades a VIDA:**
+- Separar **2A (pla semàntic: cobertura + intenció + follow-up)** i **2B (pla tècnic: complexitat SQL)** per mantenir cada `state` net i evitar interferències entre decisions dispars.
+- Descriure sempre cada opció amb paraules clares (mai codis buits) i incloure `"no_ho_diu": "El text no ho diu"` a `choice`.
+- El text del `state` pot influir en la resposta: no hi poseu taules crues ni text no confiable llarg.
 
-### Fase 2A: Triaje de cobertura, intención y atajo follow-up
+### Fase 2A: Triatge de cobertura, intenció i drecera follow-up
 
 ```python
 # adapters/outbound/aina/decide.py — Fase 2A
@@ -96,7 +96,7 @@ async def triar(client: AsyncOpenAI, pregunta: str, cobertura_bd: str, torn_prev
     return data["answers"]
 ```
 
-### Fase 2B: Puntuación `score` de complejidad SQL (solo si 2A pide consultar BD)
+### Fase 2B: Puntuació `score` de complexitat SQL (només si 2A demana consultar BD)
 
 ```python
 # adapters/outbound/aina/decide.py — Fase 2B
@@ -133,28 +133,28 @@ async def puntuar_complexitat(
 
 ---
 
-## Modelos de lenguaje: `alia-40b` y `prelude-9b`
+## Models de llenguatge: `alia-40b` i `prelude-9b`
 
-Los dos razonan por defecto. **El contexto máximo es de 32.768 tokens** (compartidos entre prompt y `max_tokens`; si la suma lo supera, devuelve `400`).
+Tots dos raonen per defecte. **El context màxim és de 32.768 tokens** (compartits entre prompt i `max_tokens`; si la suma ho supera, retorna `400`).
 
-- **Desactivar el razonamiento:** `extra_body={"chat_template_kwargs": {"enable_thinking": False}}`.
-- **Respuesta y razonamiento:** el texto final va en `message.content`; el razonamiento va en `message.reasoning_content` (no mostrar al usuario).
-- **Streaming obligatorio con razonamiento:** `stream=True` (en streaming llegan primero `delta.reasoning_content` y luego `delta.content` / `delta.tool_calls`). Sin streaming, las peticiones de más de ~2 min fallan con **`408`**.
-- **Advertencias críticas de la guía:**
-  - Sin razonamiento, `prelude-9b` suele pedir confirmación en lugar de llamar a las herramientas.
-  - En modo rápido (`A(nr)`), `alia-40b` es poco fiable para inferencia lógica compleja (por eso solo se usa para SQL trivial 1-shot con escalado inmediato, redacción/JSON post-SQL y aclaraciones).
-  - `frequency_penalty: 0.2` en `alia-40b` solo debe usarse **con razonamiento** (ayuda a evitar bucles de repetición).
+- **Desactivar el raonament:** `extra_body={"chat_template_kwargs": {"enable_thinking": False}}`.
+- **Resposta i raonament:** el text final va a `message.content`; el raonament va a `message.reasoning_content` (no mostrar a l'usuari).
+- **Streaming obligatori amb raonament:** `stream=True` (en streaming arriben primer `delta.reasoning_content` i després `delta.content` / `delta.tool_calls`). Sense streaming, les peticions de més de ~2 min fallen amb **`408`**.
+- **Advertiments crítics de la guia:**
+  - Sense raonament, `prelude-9b` sol demanar confirmació en lloc de cridar les eines.
+  - En mode ràpid (`A(nr)`), `alia-40b` és poc fiable per a inferència lògica complexa (per això només es fa servir per a SQL trivial 1-shot amb escalat immediat, redacció/JSON post-SQL i aclariments).
+  - `frequency_penalty: 0.2` a `alia-40b` només s'ha de fer servir **amb raonament** (ajuda a evitar bucles de repetició).
 
-### Perfiles exactos en VIDA
+### Perfils exactes a VIDA
 
-| Perfil | Modelo | `temperature` | `top_p` | `frequency_penalty` | `max_tokens` | Razonamiento | `stream` | Uso en VIDA |
+| Perfil | Model | `temperature` | `top_p` | `frequency_penalty` | `max_tokens` | Raonament | `stream` | Ús a VIDA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `A(nr)` SQL trivial | `alia-40b` | `0.1` | — | — | `1024` | no | no | Fase 3 Nivel 0 (1-shot JSON sin tools) |
-| `P(r)` estándar | `prelude-9b` | `0.6` | `0.95` | — | `16384` | **sí** | **sí** | Fase 3 Nivel 1 (agente SQL + tools) |
-| `A(r)` razonamiento | `alia-40b` | `0.1` | — | `0.2` | `16384` | **sí** | **sí** | Fase 3 Nivel 2 (SQL compleja y respaldo) |
-| `A(nr)` post-SQL | `alia-40b` | `0.1` | — | — | `2048` | no | no | Fase 4 (JSON único: redacción + explicación + frases voz + visualizaciones), aclaración y resumen PDF |
+| `A(nr)` SQL trivial | `alia-40b` | `0.1` | — | — | `1024` | no | no | Fase 3 Nivell 0 (1-shot JSON sense tools) |
+| `P(r)` estàndard | `prelude-9b` | `0.6` | `0.95` | — | `16384` | **sí** | **sí** | Fase 3 Nivell 1 (agent SQL + tools) |
+| `A(r)` raonament | `alia-40b` | `0.1` | — | `0.2` | `16384` | **sí** | **sí** | Fase 3 Nivell 2 (SQL complexa i respatller) |
+| `A(nr)` post-SQL | `alia-40b` | `0.1` | — | — | `2048` | no | no | Fase 4 (JSON únic: redacció + explicació + frases veu + visualitzacions), aclariment i resum PDF |
 
-### Ejemplo · Fase 3: Agente SQL con streaming y herramientas (`P(r)` / `A(r)`)
+### Exemple · Fase 3: Agent SQL amb streaming i eines (`P(r)` / `A(r)`)
 
 ```python
 TOOLS = [
@@ -188,21 +188,21 @@ TOOLS = [
     },
 ]
 
-# Llamada con stream=True (timeout=45s) y reconstrucción de tool_calls + finish_reason
+# Crida amb stream=True (timeout=45s) i reconstrucció de tool_calls + finish_reason
 stream = await client.chat.completions.create(
-    model="prelude-9b",                   # o "alia-40b" en Nivel 2
+    model="prelude-9b",                   # o "alia-40b" al Nivell 2
     messages=messages,
     tools=TOOLS,
-    temperature=0.6, top_p=0.95,          # en alia-40b (r): temperature=0.1, frequency_penalty=0.2
+    temperature=0.6, top_p=0.95,          # a alia-40b (r): temperature=0.1, frequency_penalty=0.2
     max_tokens=16384,
     stream=True,
     timeout=45.0,
 )
-# Acumular delta.content, delta.tool_calls (por index) y chunk.choices[0].finish_reason.
-# Si finish_reason == "length" y no hay content ni tool_calls -> escalar a A(r).
+# Acumular delta.content, delta.tool_calls (per index) i chunk.choices[0].finish_reason.
+# Si finish_reason == "length" i no hi ha content ni tool_calls -> escalar a A(r).
 ```
 
-### Ejemplo · Fase 4: Llamada única JSON post-SQL (`A(nr)`)
+### Exemple · Fase 4: Crida única JSON post-SQL (`A(nr)`)
 
 ```python
 r = await client.chat.completions.create(
@@ -221,18 +221,18 @@ sintesi = SintesiResposta.model_validate_json(_netejar_bloc_json(r.choices[0].me
 
 ---
 
-## Voz: `whisper-large-v3-ca` y `matxa-tts-ca`
+## Veu: `whisper-large-v3-ca` i `matxa-tts-ca`
 
 ### `whisper-large-v3-ca` · `POST /audio/transcriptions`
 
-| Campo | Valor |
+| Camp | Valor |
 | --- | --- |
-| Formato petición | `multipart/form-data` |
+| Format petició | `multipart/form-data` |
 | `model` | `whisper-large-v3-ca` |
 | `language` | `ca` |
-| `file` | **WAV, MP3 o OGG/Opus** (WebM se convierte con `ffmpeg -i in.webm -ac 1 -c:a libopus -b:a 32k out.ogg`) |
-| Duración | hasta 10 min enteros; más largo o pesado → `400` |
-| No usar | `response_format="verbose_json"` (devuelve texto vacío); usar el `json` por defecto |
+| `file` | **WAV, MP3 o OGG/Opus** (WebM es converteix amb `ffmpeg -i in.webm -ac 1 -c:a libopus -b:a 32k out.ogg`) |
+| Durada | fins a 10 min sencers; més llarg o pesat → `400` |
+| No fer servir | `response_format="verbose_json"` (retorna text buit); fer servir el `json` per defecte |
 
 ```python
 r = await client.audio.transcriptions.create(
@@ -246,15 +246,15 @@ text = r.text
 
 ### `matxa-tts-ca` · `POST /audio/speech`
 
-| Campo | Valor |
+| Camp | Valor |
 | --- | --- |
-| Formato petición | JSON |
+| Format petició | JSON |
 | `model` | `matxa-tts-ca` |
-| `input` | texto en catalán normalizado (sin Markdown; fechas en letras: «12 de desembre», no «12/12») |
+| `input` | text en català normalitzat (sense Markdown; dates en lletres: «12 de desembre», no «12/12») |
 | `voice` | **cadena** de `"0"` a `"7"` (`str(settings.tts_voice)`) |
-| `response_format` | `mp3` (por defecto devuelve `wav` a 22.050 Hz) |
-| `speed` | opcional (`1` normal, `1.5` más rápido) |
-| Concurrencia VIDA | frase a frase con `asyncio.Semaphore(2)` para proteger los **60 RPM / 20 concurrentes** |
+| `response_format` | `mp3` (per defecte retorna `wav` a 22.050 Hz) |
+| `speed` | opcional (`1` normal, `1.5` més ràpid) |
+| Concurrència VIDA | frase a frase amb `asyncio.Semaphore(2)` per protegir els **60 RPM / 20 concurrents** |
 
 ```python
 async with semaphore_tts:   # asyncio.Semaphore(2)
@@ -270,16 +270,16 @@ async with semaphore_tts:   # asyncio.Semaphore(2)
 
 ---
 
-## Errores HTTP y manejo operativo en VIDA
+## Errors HTTP i gestió operativa a VIDA
 
-| Error | Causa según la guía | Acción exacta en VIDA |
+| Error | Causa segons la guia | Acció exacta a VIDA |
 | --- | --- | --- |
-| `401` | Clave inválida, mal definida o URL base equivocada | Revisar `AINA_API_KEY` y `AINA_BASE_URL` (`hackathon-api.applied-intelligence.bsc.es/v1`); `GET /salut` marca `caigut` |
-| `403` | ID de model incorrecto o no disponible | Verificar IDs exactos con `GET /v1/models` |
-| `400` | Contexto > 32.768 tokens (prompt + `max_tokens`) o audio demasiado largo | Agente: bajar `max_tokens` si el prompt crece y mantener historial en ≤ 3 turnos. Audio: `AUDIO_MASSA_LLARG` |
-| `408` | Petición sin streaming > ~2 min (y SDK reintenta solo) | `stream=True` obligatorio en `P(r)` y `A(r)` + timeout 45 s por llamada + `max_retries=1` |
-| `429` | Superados **60 req/min** o **20 concurrentes** por equipo | `Semaphore(2)` en TTS, backoff breve en reintentos, sin llamadas redundantes |
-| `finish_reason == "length"` vacío | El razonamiento consumió todos los tokens | Escalar a `A(r)` (o error controlado si ya está en `A(r)`) |
-| Bucle repetitivo en razonamiento | Pasa con algunos prompts | Mantener `frequency_penalty=0.2` en `A(r)`, vigilar timeout de 45 s |
+| `401` | Clau invàlida, mal definida o URL base equivocada | Revisar `AINA_API_KEY` i `AINA_BASE_URL` (`hackathon-api.applied-intelligence.bsc.es/v1`); `GET /salut` marca `caigut` |
+| `403` | ID de model incorrecte o no disponible | Verificar IDs exactes amb `GET /v1/models` |
+| `400` | Context > 32.768 tokens (prompt + `max_tokens`) o àudio massa llarg | Agent: baixar `max_tokens` si el prompt creix i mantenir l'historial en ≤ 3 torns. Àudio: `AUDIO_MASSA_LLARG` |
+| `408` | Petició sense streaming > ~2 min (i l'SDK reintenta sol) | `stream=True` obligatori a `P(r)` i `A(r)` + timeout 45 s per crida + `max_retries=1` |
+| `429` | Superats **60 req/min** o **20 concurrents** per equip | `Semaphore(2)` a TTS, backoff breu en reintents, sense crides redundants |
+| `finish_reason == "length"` buit | El raonament ha consumit tots els tokens | Escalar a `A(r)` (o error controlat si ja és a `A(r)`) |
+| Bucle repetitiu en raonament | Passa amb alguns prompts | Mantenir `frequency_penalty=0.2` a `A(r)`, vigilar timeout de 45 s |
 
-**Fuente oficial:** [`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html) · Plataforma BSC (`https://hackathon-api.applied-intelligence.bsc.es/v1`).
+**Font oficial:** [`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html) · Plataforma BSC (`https://hackathon-api.applied-intelligence.bsc.es/v1`).

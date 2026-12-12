@@ -1,99 +1,99 @@
-# 21 · Datos de España (INE y SEPE) · investigación de A19
+# 21 · Dades d'Espanya (INE i SEPE) · recerca d'A19
 
-> **Estado (12 dic):** fase 1 hecha en `p03-datos/espanya` (contrato en `contract/geo-espanya`): `ine_padro` e `ine_renda` en `make ingest`, cuatro tablas nuevas con su catálogo y `geo.py` con `ambit`. El mapa ya pinta `provincia` y `ccaa` con `ambit: espanya` (Enric, E14, PR #64). Los niveles de D62 para España también están hechos (`docs/16` §5.5). Fases 2 y 3 sin empezar.
+> **Estat (12 des):** fase 1 feta a `p03-datos/espanya` (contracte a `contract/geo-espanya`): `ine_padro` i `ine_renda` a `make ingest`, quatre taules noves amb el seu catàleg i `geo.py` amb `ambit`. El mapa ja pinta `provincia` i `ccaa` amb `ambit: espanya` (Enric, E14, PR #64). Els nivells de D62 per a Espanya també estan fets (`docs/16` §5.5). Fases 2 i 3 sense començar.
 
-Primer paso de A19: qué datos sirven para el ámbito Espanya, cómo se descargan y cómo encajan con lo que ya tenemos. Todo lo de abajo está probado el 12 dic 2026 con descargas reales; las cifras son de esas descargas.
+Primer pas d'A19: quines dades serveixen per a l'àmbit Espanya, com es descarreguen i com encaixen amb el que ja tenim. Tot el que segueix està provat el 12 des 2026 amb descàrregues reals; les xifres són d'aquestes descàrregues.
 
-## 1. Resumen
+## 1. Resum
 
-| Fuente | Tabla | Nivel más fino | Años | Descarga | ¿Entra? |
+| Font | Taula | Nivell més fi | Anys | Descàrrega | Hi entra? |
 | --- | --- | --- | --- | --- | --- |
-| INE · Padrón (operación 22, DPOP) | **29005** «Cifras oficiales del padrón por municipio» (municipio × sexo) | Municipio (8.132 vivos, 8.138 con los desaparecidos) | 1996–2026 | Un CSV de 28 MB, ~30 s | **Sí, fase 1** |
-| INE · Padrón | 2852 «Población por provincias y sexo» | Provincia | 1996–2026 | API JSON o CSV pequeño | No hace falta: sale de agregar 29005 |
-| INE · ADRH (operación 353) | **53689** «Indicadores de renta media» (España, CCAA, provincia, isla) | Provincia | 2015–2024 | Un CSV de 0,4 MB, ~1 s | **Sí, fase 1** |
-| INE · ADRH | «Indicadores de renta media y mediana», **una tabla por provincia** (54: 52 provincias, Ceuta y Melilla; ids 30656…31295) | Municipio, distrito y sección censal | 2015–2024 | 54 CSV de ~3 MB (~4 s cada uno) | Sí, fase 2 |
-| SEPE · Paro registrado por municipio | `Paro_por_municipios_<año>_csv.csv` (datos.gob.es `ea0041513`) | Municipio × mes, con sexo, edad y sector | 2006–2026 (CSV anual y XLS por semestre) | Un CSV por año, ~10 MB, ~13 s | Sí, fase 3 |
-| INE · Censo anual (operación 463) | 68065 (municipio × sexo) | Municipio | 2021–2026 | — | No: el padrón da lo mismo con serie más larga |
-| INE · Padrón | 33781 / 33956 (municipio × edad) | Municipio | 2003–2022 | Una tabla por provincia; los metadatos de 33781 pesan 15 MB | No por ahora: solo haría falta para una pirámide o una tasa de paro de España |
+| INE · Padró (operació 22, DPOP) | **29005** «Xifres oficials del padró per municipi» (municipi × sexe) | Municipi (8.132 vius, 8.138 amb els desapareguts) | 1996–2026 | Un CSV de 28 MB, ~30 s | **Sí, fase 1** |
+| INE · Padró | 2852 «Població per províncies i sexe» | Província | 1996–2026 | API JSON o CSV petit | No cal: surt d'agregar 29005 |
+| INE · ADRH (operació 353) | **53689** «Indicadors de renda mitjana» (Espanya, CCAA, província, illa) | Província | 2015–2024 | Un CSV de 0,4 MB, ~1 s | **Sí, fase 1** |
+| INE · ADRH | «Indicadors de renda mitjana i mediana», **una taula per província** (54: 52 províncies, Ceuta i Melilla; ids 30656…31295) | Municipi, districte i secció censal | 2015–2024 | 54 CSV de ~3 MB (~4 s cadascun) | Sí, fase 2 |
+| SEPE · Atur registrat per municipi | `Paro_por_municipios_<año>_csv.csv` (datos.gob.es `ea0041513`) | Municipi × mes, amb sexe, edat i sector | 2006–2026 (CSV anual i XLS per semestre) | Un CSV per any, ~10 MB, ~13 s | Sí, fase 3 |
+| INE · Cens anual (operació 463) | 68065 (municipi × sexe) | Municipi | 2021–2026 | — | No: el padró dona el mateix amb sèrie més llarga |
+| INE · Padró | 33781 / 33956 (municipi × edat) | Municipi | 2003–2022 | Una taula per província; les metadades de 33781 pesen 15 MB | No per ara: només caldria per a una piràmide o una taxa d'atur d'Espanya |
 
-**Recomendación:** fase 1 (padrón municipal y renta por provincia y CCAA). Con eso ya funcionan «Població per províncies d'Espanya» y «Renda mitjana per comunitats» con mapa. Las fases 2 y 3 solo si sobra tiempo.
+**Recomanació:** fase 1 (padró municipal i renda per província i CCAA). Amb això ja funcionen «Població per províncies d'Espanya» i «Renda mitjana per comunitats» amb mapa. Les fases 2 i 3 només si sobra temps.
 
-## 2. Cómo se descarga
+## 2. Com es descarrega
 
-Sin clave, sin registro y sin límites publicados. Las dos rutas del INE:
+Sense clau, sense registre i sense límits publicats. Les dues rutes de l'INE:
 
 ```bash
-# CSV completo de una tabla (separador ';', UTF-8 con BOM, miles con '.', decimales con ',')
+# CSV complet d'una taula (separador ';', UTF-8 amb BOM, milers amb '.', decimals amb ',')
 curl -o 29005.csv https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv
 
-# API JSON (Tempus): metadatos y series
-curl https://servicios.ine.es/wstempus/js/ES/GRUPOS_TABLA/29005        # dimensiones: Municipios, Sexo
-curl https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/353     # todas las tablas del ADRH
+# API JSON (Tempus): metadades i sèries
+curl https://servicios.ine.es/wstempus/js/ES/GRUPOS_TABLA/29005        # dimensions: Municipios, Sexo
+curl https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/353     # totes les taules de l'ADRH
 curl "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/DPOP160?nult=5"
 ```
 
-**Si `make ingest` no puede descargar** (por ejemplo, un error de certificado): abre `https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv` y `…/53689.csv` en el navegador, guárdalos como `data/raw/ine_padro.csv` y `data/raw/ine_renda.csv` y pasa `uv run vida-ingest carrega` (en `apps/api`). La lectura acepta la marca BOM y cualquier final de línea.
+**Si `make ingest` no pot descarregar** (per exemple, un error de certificat): obre `https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv` i `…/53689.csv` al navegador, desa'ls com a `data/raw/ine_padro.csv` i `data/raw/ine_renda.csv` i passa `uv run vida-ingest carrega` (a `apps/api`). La lectura accepta la marca BOM i qualsevol final de línia.
 
-**Usar el CSV, no la API JSON**: la API devuelve una serie por combinación (24.399 series en 68065) y los metadatos de algunas tablas no caben en una respuesta (33781 corta el JSON a los 15 MB). El CSV llega entero de una vez.
+**Fer servir el CSV, no l'API JSON**: l'API retorna una sèrie per combinació (24.399 sèries a 68065) i les metadades d'algunes taules no caben en una resposta (33781 talla el JSON als 15 MB). El CSV arriba sencer d'una vegada.
 
-SEPE: `https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos/Paro_por_municipios_<año>_csv.csv`. La lista de ficheros sale de `https://datos.gob.es/apidata/catalog/dataset/ea0041513-paro-registrado-por-municipio.json`.
+SEPE: `https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos/Paro_por_municipios_<año>_csv.csv`. La llista de fitxers surt de `https://datos.gob.es/apidata/catalog/dataset/ea0041513-paro-registrado-por-municipio.json`.
 
-**Licencia:** INE, reutilización libre citando la fuente («Fuente: INE»). SEPE en datos.gob.es, reutilización libre con atribución (Ley 37/2007 y RD 1495/2011). Las dos son compatibles con la demo; la fuente va en el catálogo (`font`).
+**Llicència:** INE, reutilització lliure citant la font («Font: INE»). SEPE a datos.gob.es, reutilització lliure amb atribució (Llei 37/2007 i RD 1495/2011). Totes dues són compatibles amb la demo; la font va al catàleg (`font`).
 
-## 3. Forma de cada fichero
+## 3. Forma de cada fitxer
 
-**Padrón 29005**: `Municipios;Sexo;Periodo;Total`
+**Padró 29005**: `Municipios;Sexo;Periodo;Total`
 ```
 08019 Barcelona;Total;2025;1.731.649
 ```
-- `Municipios` = código INE de 5 dígitos + espacio + nombre. Sexo: `Total`, `Hombres`, `Mujeres`.
-- 756.834 filas; 26.310 vacías (municipios que aún no existían o ya no existen ese año): se descartan.
-- No trae fila de total nacional ni de provincia: se agrega.
-- **Comprobado:** Catalunya 2024 en el INE = **8.034.743**, igual que nuestra `poblacio_municipis` (947 municipios). Son la misma cifra oficial.
+- `Municipios` = codi INE de 5 dígits + espai + nom. Sexe: `Total`, `Hombres`, `Mujeres`.
+- 756.834 files; 26.310 de buides (municipis que encara no existien o ja no existeixen aquell any): es descarten.
+- No porta fila de total nacional ni de província: s'agrega.
+- **Comprovat:** Catalunya 2024 a l'INE = **8.034.743**, igual que la nostra `poblacio_municipis` (947 municipis). Són la mateixa xifra oficial.
 
-**Renta 53689**: `Total Nacional;Comunidades y Ciudades Autónomas;Provincias;Islas;Indicadores de renta media;Periodo;Total`
-- El nivel de cada fila se sabe por qué columna viene rellena (CCAA vacía = España; provincia vacía = CCAA; etc.). Viene con **nombres, no códigos**: hay que mapear nombre → código INE (52 provincias y 19 CCAA, tabla fija).
-- Indicadores: renta neta media por persona y por hogar, media y mediana por unidad de consumo, renta bruta media por persona y por hogar. 4.920 filas.
+**Renda 53689**: `Total Nacional;Comunidades y Ciudades Autónomas;Provincias;Islas;Indicadores de renta media;Periodo;Total`
+- El nivell de cada fila se sap per quina columna ve omplerta (CCAA buida = Espanya; província buida = CCAA; etc.). Ve amb **noms, no codis**: cal mapejar nom → codi INE (52 províncies i 19 CCAA, taula fixa).
+- Indicadors: renda neta mitjana per persona i per llar, mitjana i mediana per unitat de consum, renda bruta mitjana per persona i per llar. 4.920 files.
 
-**Renta municipal (54 tablas)**: `Municipios;Distritos;Secciones;<indicador>;Periodo;Total`. Las filas con `Distritos` y `Secciones` vacíos son el municipio; el resto se descarta. Incluye todos los municipios (también los de menos de 5.000 habitantes, a diferencia de Idescat) y también País Vasco y Navarra.
+**Renda municipal (54 taules)**: `Municipios;Distritos;Secciones;<indicador>;Periodo;Total`. Les files amb `Distritos` i `Secciones` buits són el municipi; la resta es descarta. Inclou tots els municipis (també els de menys de 5.000 habitants, a diferència de l'Idescat) i també el País Basc i Navarra.
 
-**Paro SEPE**: ISO-8859-1, CRLF, una línea de título antes de la cabecera. Columnas: mes (`202510`), CCAA, provincia, `Codigo Municipio` (5 dígitos), total y desgloses por sexo × edad y por sector. **Los valores menores de 5 vienen como `<5`, también en el total**: se guardan como nulo y el catálogo lo avisa. Es un número de parados, no una tasa: para la tasa haría falta la población de 16 a 64 años (tablas por edad de la fila 33781). Para un dato anual, media de los 12 meses o el mes de diciembre (a decidir en la fase 3).
+**Atur SEPE**: ISO-8859-1, CRLF, una línia de títol abans de la capçalera. Columnes: mes (`202510`), CCAA, província, `Codigo Municipio` (5 dígits), total i desglossaments per sexe × edat i per sector. **Els valors menors de 5 venen com a `<5`, també al total**: es desen com a nul i el catàleg ho avisa. És un nombre d'aturats, no una taxa: per a la taxa caldria la població de 16 a 64 anys (taules per edat de la fila 33781). Per a una dada anual, mitjana dels 12 mesos o el mes de desembre (a decidir a la fase 3).
 
-## 4. Cómo encaja con lo que ya hay
+## 4. Com encaixa amb el que ja hi ha
 
-**Códigos.** El INE usa el código de 5 dígitos (`PPMMM`, provincia + municipio). Idescat usa 6: los mismos 5 + un dígito de control (`08019` → `080193`). Provincia = 2 dígitos, CCAA = 2 dígitos (`01` Andalucía … `09` Cataluña … `19` Melilla).
-- Las geometrías de España de `public/geo/` (PR #24) **ya usan estos códigos**: municipios `04001`, provincias `04`, CCAA `01`–`19`. No hace falta tocarlas.
+**Codis.** L'INE fa servir el codi de 5 dígits (`PPMMM`, província + municipi). L'Idescat en fa servir 6: els mateixos 5 + un dígit de control (`08019` → `080193`). Província = 2 dígits, CCAA = 2 dígits (`01` Andalusia … `09` Catalunya … `19` Melilla).
+- Les geometries d'Espanya de `public/geo/` (PR #24) **ja fan servir aquests codis**: municipis `04001`, províncies `04`, CCAA `01`–`19`. No cal tocar-les.
 
-**`dim_territori_espanya`** (nueva, sin dependencias nuevas): municipio (5 dígitos) y nombre salen del CSV del padrón; la provincia son los 2 primeros dígitos; la CCAA sale de una tabla fija provincia → CCAA (52 filas) en el código de ingesta. Columnas: `codi_municipi`, `municipi`, `codi_provincia`, `provincia`, `codi_ccaa`, `ccaa`. El diccionario oficial del INE (`diccionario26.xlsx`) no se usa porque leer xlsx necesitaría `fastexcel`, que no está en `docs/03`.
+**`dim_territori_espanya`** (nova, sense dependències noves): municipi (5 dígits) i nom surten del CSV del padró; la província són els 2 primers dígits; la CCAA surt d'una taula fixa província → CCAA (52 files) al codi d'ingesta. Columnes: `codi_municipi`, `municipi`, `codi_provincia`, `provincia`, `codi_ccaa`, `ccaa`. El diccionari oficial de l'INE (`diccionario26.xlsx`) no es fa servir perquè llegir xlsx necessitaria `fastexcel`, que no és a `docs/03`.
 
-**Tablas nuevas** (nombres provisionales):
+**Taules noves** (noms provisionals):
 
-| Tabla | Columnas | Niveles (D62) | Medidas |
+| Taula | Columnes | Nivells (D62) | Mesures |
 | --- | --- | --- | --- |
 | `poblacio_municipis_espanya` | `periode`, `codi_municipi`, `municipi`, `codi_provincia`, `provincia`, `codi_ccaa`, `ccaa`, `poblacio`, `homes`, `dones` | `municipi` → `provincia` → `ccaa` → `espanya` (unio `dim_territori_espanya`) | `suma` |
-| `renda_espanya` | `periode`, `nivell`, `codi`, `nom`, indicadores | Solo `provincia`, `ccaa`, `espanya` (los publica el INE; no se calculan) | `no_agregable` |
-| `renda_municipis_espanya` (fase 2) | como `renda_municipis` | `municipi` (los niveles superiores, con `equivalents: [renda_espanya]`) | `no_agregable` |
-| `atur_municipis_espanya` (fase 3) | `periode`, `mes`, códigos, `parats`, desgloses | `municipi` → … → `espanya` | `suma` (con el aviso de `<5`) |
+| `renda_espanya` | `periode`, `nivell`, `codi`, `nom`, indicadors | Només `provincia`, `ccaa`, `espanya` (els publica l'INE; no es calculen) | `no_agregable` |
+| `renda_municipis_espanya` (fase 2) | com `renda_municipis` | `municipi` (els nivells superiors, amb `equivalents: [renda_espanya]`) | `no_agregable` |
+| `atur_municipis_espanya` (fase 3) | `periode`, `mes`, codis, `parats`, desglossaments | `municipi` → … → `espanya` | `suma` (amb l'avís de `<5`) |
 
-Fuera de Catalunya no hay comarcas (las comarcas agrarias del MAPA son otra división): el nivel intermedio es la provincia.
+Fora de Catalunya no hi ha comarques (les comarques agràries del MAPA són una altra divisió): el nivell intermedi és la província.
 
-**Catalunya sale dos veces** (en las tablas catalanas y en las de España). El catálogo tiene que dejarlo claro en las `pistes`: para Catalunya, municipios y comarcas, las tablas catalanas; para España, provincias o CCAA, las `_espanya`.
+**Catalunya surt dues vegades** (a les taules catalanes i a les d'Espanya). El catàleg ho ha de deixar clar a les `pistes`: per a Catalunya, municipis i comarques, les taules catalanes; per a Espanya, províncies o CCAA, les `_espanya`.
 
-## 5. Qué hace falta fuera de la ingesta
+## 5. Què cal fora de la ingesta
 
-La ingesta sola no pinta el mapa de España. También hace falta:
+La ingesta sola no pinta el mapa d'Espanya. També cal:
 
-1. **Contrato** (Aimé, rama `contract/…`): `Geo.nivell` y `GeoNivell.nivell` solo admiten `comarca` y `municipi`. Hay que añadir `provincia` y `ccaa` (y decidir cómo se distingue un municipio de España de uno catalán: por la longitud del código o con un campo opcional `ambit`).
-2. **`domain/geo.py`** (Aimé): hoy completa los códigos de municipio a 6 dígitos (Idescat), y un código INE de 5 se convertiría en otro distinto. Tiene que reconocer el ámbito y los niveles nuevos.
-3. **Mapa** (`answer/map/`, ahora de Enric por D64): `geometries.ts` ya detecta códigos de España; hay que comprobar que pinta con `nivell: provincia | ccaa` cuando el contrato lo permita. Va como petición a Enric (§3 de `docs/12`).
-4. **`domain/nivells.py` y el bloque `nivells`** (Aimé): los niveles `provincia`, `ccaa` y `espanya` con `unio: dim_territori_espanya`.
+1. **Contracte** (Aimé, branca `contract/…`): `Geo.nivell` i `GeoNivell.nivell` només admeten `comarca` i `municipi`. Cal afegir `provincia` i `ccaa` (i decidir com es distingeix un municipi d'Espanya d'un de català: per la longitud del codi o amb un camp opcional `ambit`).
+2. **`domain/geo.py`** (Aimé): avui completa els codis de municipi a 6 dígits (Idescat), i un codi INE de 5 es convertiria en un altre de diferent. Ha de reconèixer l'àmbit i els nivells nous.
+3. **Mapa** (`answer/map/`, ara de l'Enric per D64): `geometries.ts` ja detecta codis d'Espanya; cal comprovar que pinta amb `nivell: provincia | ccaa` quan el contracte ho permeti. Va com a petició a l'Enric (§3 de `docs/12`).
+4. **`domain/nivells.py` i el bloc `nivells`** (Aimé): els nivells `provincia`, `ccaa` i `espanya` amb `unio: dim_territori_espanya`.
 
-## 6. Plan de A19
+## 6. Pla d'A19
 
-| Fase | Qué | Ficheros | Cuánto | Preguntas que permite |
+| Fase | Què | Fitxers | Quant | Preguntes que permet |
 | --- | --- | --- | --- | --- |
-| 1 | Padrón 29005 + `dim_territori_espanya` + renta 53689, catálogo y pistas; contrato y `geo.py` para `provincia`/`ccaa`; petición a Enric para el mapa | `cli/{fonts,transformacions,ingest}.py`, `data/catalog/`, `data/sql/vistes.sql`, `packages/contracts/`, `domain/{models,geo,nivells}.py` | ~3 h | «Població per províncies d'Espanya», «Quines són les comunitats amb més renda per persona?», «Evolució de la població de Madrid des del 2000» |
-| 2 | Renta municipal (54 CSV) | `cli/`, `data/catalog/` | ~1 h | «Renda per persona als municipis de Sevilla» |
-| 3 | Paro SEPE (un CSV por año, a elegir cuántos) | `cli/`, `data/catalog/` | ~1,5 h | «Atur registrat per províncies el 2025» (en número de parados, no en tasa) |
+| 1 | Padró 29005 + `dim_territori_espanya` + renda 53689, catàleg i pistes; contracte i `geo.py` per a `provincia`/`ccaa`; petició a l'Enric per al mapa | `cli/{fonts,transformacions,ingest}.py`, `data/catalog/`, `data/sql/vistes.sql`, `packages/contracts/`, `domain/{models,geo,nivells}.py` | ~3 h | «Població per províncies d'Espanya», «Quines són les comunitats amb més renda per persona?», «Evolució de la població de Madrid des del 2000» |
+| 2 | Renda municipal (54 CSV) | `cli/`, `data/catalog/` | ~1 h | «Renda per persona als municipis de Sevilla» |
+| 3 | Atur SEPE (un CSV per any, a triar quants) | `cli/`, `data/catalog/` | ~1,5 h | «Atur registrat per províncies el 2025» (en nombre d'aturats, no en taxa) |
 
-Antes de la fase 1 hay que decidir el punto 1 de la §5 (cómo se distingue el ámbito en `Geo`), porque es un cambio de contrato.
+Abans de la fase 1 cal decidir el punt 1 de la §5 (com es distingeix l'àmbit a `Geo`), perquè és un canvi de contracte.

@@ -1,77 +1,77 @@
-# 11 · Plan de implementación
+# 11 · Pla d'implementació
 
-VIDA se construye en **16 partes**, cada una con **un solo dueño de punta a punta** (backend, frontend y fixture). Las tareas concretas, los ficheros de cada persona y el orden están en [`12-tareas-por-persona.md`](12-tareas-por-persona.md).
+VIDA es construeix en **16 parts**, cadascuna amb **un únic propietari de punta a punta** (backend, frontend i fixture). Les tasques concretes, els fitxers de cada persona i l'ordre són a [`12-tareas-por-persona.md`](12-tareas-por-persona.md).
 
-- **Corte del MVP: 8:00 del 12 de diciembre (D51).** Si h 0 = 10:00, el corte es la h 22. Primero se termina e integra lo MVP; los extras solo cuando el MVP propio está en la fase.
-- **El informe PDF es MVP; Power BI es extra (D52).**
-- **Horas relativas** al inicio (h 0). Si cambia la hora de inicio, se desplaza todo igual.
+- **Tall de l'MVP: 8:00 del 12 de desembre (D51).** Si h 0 = 10:00, el tall és a la h 22. Primer s'acaba i s'integra l'MVP; els extres només quan l'MVP propi ja és a la fase.
+- **L'informe PDF és MVP; Power BI és extra (D52).**
+- **Hores relatives** a l'inici (h 0). Si canvia l'hora d'inici, es desplaça tot igual.
 
-## Partes
+## Parts
 
-| Parte | Dueño | Horas | MVP | Extra |
+| Part | Propietari | Hores | MVP | Extra |
 | --- | --- | --- | --- | --- |
-| P1 Plataforma API | Aimé | 0–3 | Todo | — |
-| P2 Plataforma web | Jose | 0–3 | Todo (incluye `orbMachine` con 8 estados, D47) | — |
-| P3 Datos | Aimé | 3–6 | Todo | — |
-| P4 Pipeline IA y Visualización | Gerard | 0–10, 14–19 | Router 2A/2B (`catdecide-1`), agente SQL escalonado (`A(nr)→P(r)→A(r)`), post-SQL JSON (`A(nr)`), validador/ensamblador `visualitzacio.py`, adaptación de `respondre_pregunta.py` (D56–D60) | — |
-| P5 Orquestación base | Aimé | 6–9 | Base `RespondrePregunta`, `fets.py`, Parquet, SQLite, `settings`/`bootstrap` oficial BSC y `cobertura()` en catálogo | — |
-| P6 Respuesta | Jose | 3–8 | Card, tabla, consulta, 4 gráficos base, composer, 4 preguntas genéricas (D49) | — |
-| P7 Visualización (cálculo + frontend) | Jose | 8–14 | `estadistica.py`, `mostreig.py`; plantillas `chartFactory` MVP (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`); `VizSwitcher` | 9 tipos restantes, PNG/SVG |
-| P8 Seguridad | Enric | 0–3 | Guarda SQL, ficheros | Página de bloqueadas |
-| P9 Voz | Enric | 3–10 | whisper, TTS por frases (`Semaphore(2)`), vad-web, cola de audio | Frases puente, «Torna-ho a dir» |
-| P10 Orbe (escena) | Enric | 10–16 | Shader con los 8 estados, `nivellAudio`, rendimiento | — |
-| P11 Mapas | Aimé | 12–16 | `geo.py` (`geo.capes`), coropleta, extrusión | Calor, comparativa |
-| P12 Salidas | Aimé | 9–12 | Excel de una respuesta | Power BI (URL CSV, `.pbids`), Excel de la conversación, Parquet |
-| P13 Historial | Aimé | Extra | (el guardado ya está en P5) | Listar, buscar, borrar |
-| P14 Informe PDF | Gerard | 10–14 | **PDF manual desde la card (D52, D59)** | — (retirado el informe por voz, D59) |
-| P15 Demo | Aimé | 18–22 | Ensayo general (consultas libres + cobertura BD + follow-ups), plan B con fakes, pitch (sin caché hardcodeada) | — |
-| P16 Orbe táctil | Jose | Extra (desde h 15) | — | Deformación gaussiana (D46) |
+| P1 Plataforma API | Aimé | 0–3 | Tot | — |
+| P2 Plataforma web | Jose | 0–3 | Tot (inclou `orbMachine` amb 8 estats, D47) | — |
+| P3 Dades | Aimé | 3–6 | Tot | — |
+| P4 Pipeline IA i Visualització | Gerard | 0–10, 14–19 | Encaminador 2A/2B (`catdecide-1`), agent SQL esglaonat (`A(nr)→P(r)→A(r)`), post-SQL JSON (`A(nr)`), validador/assemblador `visualitzacio.py`, adaptació de `respondre_pregunta.py` (D56–D60) | — |
+| P5 Orquestració base | Aimé | 6–9 | Base `RespondrePregunta`, `fets.py`, Parquet, SQLite, `settings`/`bootstrap` oficial BSC i `cobertura()` al catàleg | — |
+| P6 Resposta | Jose | 3–8 | Card, taula, consulta, 4 gràfics base, composer, 4 preguntes genèriques (D49) | — |
+| P7 Visualització (càlcul + frontend) | Jose | 8–14 | `estadistica.py`, `mostreig.py`; plantilles `chartFactory` MVP (`barres`, `linia`, `kpi`, `taula`, `piramide`, `histograma`); `VizSwitcher` | 9 tipus restants, PNG/SVG |
+| P8 Seguretat | Enric | 0–3 | Guarda SQL, fitxers | Pàgina de bloquejades |
+| P9 Veu | Enric | 3–10 | whisper, TTS per frases (`Semaphore(2)`), vad-web, cua d'àudio | Frases pont, «Torna-ho a dir» |
+| P10 Orbe (escena) | Enric | 10–16 | Shader amb els 8 estats, `nivellAudio`, rendiment | — |
+| P11 Mapes | Aimé | 12–16 | `geo.py` (`geo.capes`), coropleta, extrusió | Calor, comparativa |
+| P12 Sortides | Aimé | 9–12 | Excel d'una resposta | Power BI (URL CSV, `.pbids`), Excel de la conversa, Parquet |
+| P13 Historial | Aimé | Extra | (el desat ja és a P5) | Llistar, cercar, esborrar |
+| P14 Informe PDF | Gerard | 10–14 | **PDF manual des de la card (D52, D59)** | — (retirat l'informe per veu, D59) |
+| P15 Demo | Aimé | 18–22 | Assaig general (consultes lliures + cobertura BD + follow-ups), pla B amb fakes, pitch (sense memòria cau hardcodejada) | — |
+| P16 Orbe tàctil | Jose | Extra (des de h 15) | — | Deformació gaussiana (D46) |
 
-**Gerard asume el desarrollo íntegro del nuevo pipeline agéntico (D60)** —incluyendo `domain/visualitzacio.py` (validador/ensamblador de propuestas del agente) y la adaptación del flujo en `respondre_pregunta.py`— liberando a Jose del motor de puntuación heurístico (`perfil.py`). **P11 Mapas sigue siendo de Aimé** y **la transición del orbe, de Jose**.
+**En Gerard assumeix el desenvolupament íntegre del nou pipeline agèntic (D60)** —incloent-hi `domain/visualitzacio.py` (validador/assemblador de propostes de l'agent) i l'adaptació del flux a `respondre_pregunta.py`— alliberant en Jose del motor de puntuació heurístic (`perfil.py`). **P11 Mapes continua sent de l'Aimé** i **la transició de l'orbe, d'en Jose**.
 
-## Dependencias
+## Dependències
 
 ```mermaid
 flowchart LR
-    B["P1 API · P2 Web<br/>h 0–3<br/>desbloquean todo"] --> P3["P3 Datos · Aimé"]
+    B["P1 API · P2 Web<br/>h 0–3<br/>desbloquegen tot"] --> P3["P3 Dades · Aimé"]
     B --> P4["P4 IA · Gerard"]
-    B --> P8["P8 Seguridad · Enric"]
-    B --> P6["P6 Respuesta · Jose"]
-    B --> P9["P9 Voz · Enric"]
-    P3 --> P5["P5 Orquestación · Aimé<br/>h 9"]
+    B --> P8["P8 Seguretat · Enric"]
+    B --> P6["P6 Resposta · Jose"]
+    B --> P9["P9 Veu · Enric"]
+    P3 --> P5["P5 Orquestració · Aimé<br/>h 9"]
     P4 --> P5
     P8 --> P5
     P5 --> P12["P12 Excel · Aimé"]
     P5 --> P14["P14 Informe PDF · Gerard"]
-    P6 --> P7["P7 Visualización · Jose"]
-    P7 --> P11["P11 Mapas · Aimé"]
+    P6 --> P7["P7 Visualització · Jose"]
+    P7 --> P11["P11 Mapes · Aimé"]
     P9 --> P10["P10 Orbe · Enric"]
-    P10 --> P16["P16 Orbe táctil · Jose<br/>(extra)"]
+    P10 --> P16["P16 Orbe tàctil · Jose<br/>(extra)"]
 ```
 
-P5 es el cuello de botella: necesita datos, agente y guarda SQL antes de la h 9. Mientras no estén, todos trabajan contra fakes y mocks.
+P5 és el coll d'ampolla: necessita dades, agent i guarda SQL abans de la h 9. Mentre no hi siguin, tothom treballa contra fakes i mocks.
 
-## Fases e integraciones
+## Fases i integracions
 
-Ramas por fase (D45, D54): `main` ← `fase/<integración>` ← `pNN-<parte>/<tarea>`. Reglas completas en [`10-flujo-de-trabajo.md`](10-flujo-de-trabajo.md).
+Branques per fase (D45, D54): `main` ← `fase/<integració>` ← `pNN-<part>/<tasca>`. Regles completes a [`10-flujo-de-trabajo.md`](10-flujo-de-trabajo.md).
 
-| Fase | Horas | Entra | Se comprueba al mergear a `main` |
+| Fase | Hores | Hi entra | Es comprova en fusionar a `main` |
 | --- | --- | --- | --- |
-| `fase/i1-esqueleto` | 0–3 | P1, P2, P8 | `make fakes` + `make mocks` muestran `resposta_barres.json` por SSE |
-| `fase/i2-text` | 3–9 | P3, P4, P5, P6 | Texto → router 2A/2B → agente escalonado → síntesis + visualización coherente + tabla + SQL + cobertura BD |
-| `fase/i3-veu-informe` | 9–14 | P9, P12, P14 | 3 preguntas por voz seguidas (con follow-up); Excel y PDF manual desde la card |
-| `fase/i4-visual` | 14–18 | ~~P7, P10, P11~~ (llegaron con `i3`) · **pruebas de punta a punta (G13, G14) y cliente objetivo (A21)** | Informe E2E con dos pasadas, preguntas de la demo elegidas, brief del rediseño y fallos graves arreglados o con plan B |
-| `fase/i5-mvp` | 18–22 | P4-afinar, P15 y lo MVP que falte | **8:00 · `v1.0-mvp`:** batería general (datos, follow-ups, `fora_abast`, `sense_dades`), por texto y voz, sin hardcodeos |
-| `fase/i6-extres` | 22 → pitch | Extras por prioridad | `v1.0-demo` antes del pitch |
+| `fase/i1-esqueleto` | 0–3 | P1, P2, P8 | `make fakes` + `make mocks` mostren `resposta_barres.json` per SSE |
+| `fase/i2-text` | 3–9 | P3, P4, P5, P6 | Text → encaminador 2A/2B → agent esglaonat → síntesi + visualització coherent + taula + SQL + cobertura BD |
+| `fase/i3-veu-informe` | 9–14 | P9, P12, P14 | 3 preguntes per veu seguides (amb follow-up); Excel i PDF manual des de la card |
+| `fase/i4-visual` | 14–18 | ~~P7, P10, P11~~ (van arribar amb `i3`) · **proves de punta a punta (G13, G14) i client objectiu (A21)** | Informe E2E amb dues passades, preguntes de la demo triades, brief del redisseny i fallades greus arreglades o amb pla B |
+| `fase/i5-mvp` | 18–22 | P4-afinar, P15 i l'MVP que falti | **8:00 · `v1.0-mvp`:** bateria general (dades, follow-ups, `fora_abast`, `sense_dades`), per text i veu, sense hardcodejos |
+| `fase/i6-extres` | 22 → pitch | Extres per prioritat | `v1.0-demo` abans del pitch |
 
-**Prioridad de los extras** (para que la demo sea lo más bonita posible): 1) orbe táctil, 2) frases puente, 3) tipos de gráfico restantes, 4) calor y comparativa, 5) historial, 6) Power BI, 7) página de bloqueadas.
+**Prioritat dels extres** (perquè la demo sigui tan vistosa com es pugui): 1) orbe tàctil, 2) frases pont, 3) tipus de gràfic restants, 4) calor i comparativa, 5) historial, 6) Power BI, 7) pàgina de bloquejades.
 
-Si una parte no llega a su integración, entra en la siguiente fase y `main` sigue con su fake o su mock.
+Si una part no arriba a la seva integració, entra a la fase següent i `main` continua amb el seu fake o el seu mock.
 
-**Cómo ha ido (h 16,5):** `i3` se integra a la h 16,5 con lo suyo y también con lo previsto para `i4` (orbe, gráficos ensamblados, mapas) y los niveles de D62. `i4` queda para los arreglos de la batería real; `i5` sigue siendo el corte del MVP a las 8:00.
+**Com ha anat (h 16,5):** `i3` s'integra a la h 16,5 amb el que li toca i també amb el que estava previst per a `i4` (orbe, gràfics assemblats, mapes) i els nivells de D62. `i4` queda per als arranjaments de la bateria real; `i5` continua sent el tall de l'MVP a les 8:00.
 
-**Definición de `i4` (12 dic):** tres líneas, detalle en `docs/12` §0b. **(1)** Gerard hace las pruebas de punta a punta (G13): puntos fuertes y flojos, velocidad, calidad y las preguntas de la demo; si acepta, diseña también el ensayo (A12 → G14). **(2)** Rediseño de la UI: primero el cliente objetivo con el cuestionario de `docs/18` (A21), después Jose rediseña la UI (J15) y Enric los gráficos y los mapas (E14). **(3)** Aimé investiga los datos del INE y los ingiere (A19). **(4)** Aimé implementa el modo comprobador de `docs/23` (✅ hecho, A25–A31) (A25–A31, D65). Todo extra; reparto en D64 y D65.
+**Definició d'`i4` (12 des):** tres línies, detall a `docs/12` §0b. **(1)** En Gerard fa les proves de punta a punta (G13): punts forts i febles, velocitat, qualitat i les preguntes de la demo; si accepta, dissenya també l'assaig (A12 → G14). **(2)** Redisseny de la UI: primer el client objectiu amb el qüestionari de `docs/18` (A21), després en Jose redissenya la UI (J15) i l'Enric els gràfics i els mapes (E14). **(3)** L'Aimé investiga les dades de l'INE i les ingereix (A19). **(4)** L'Aimé implementa el mode comprovador de `docs/23` (✅ fet, A25–A31) (A25–A31, D65). Tot extra; repartiment a D64 i D65.
 
-**Cierre de `i4` (12 dic, PR #78 a `main`):** entran G13 y las mejoras experimentales (`docs/19`, `docs/20`), el rediseño de Jose y Enric (J15 y E14, con detalles pendientes), los datos de España del INE (A19, fases 2 y 3 pendientes), los arreglos de G13, el modo comprobador completo (A25–A31) y el guion de la demo verificado (`docs/24`). Pendiente para después: ensayos de la demo, F8 y F13 de G13, y los detalles de J15 y E14.
+**Tancament d'`i4` (12 des, PR #78 a `main`):** hi entren G13 i les millores experimentals (`docs/19`, `docs/20`), el redisseny d'en Jose i l'Enric (J15 i E14, amb detalls pendents), les dades d'Espanya de l'INE (A19, fases 2 i 3 pendents), els arranjaments de G13, el mode comprovador complet (A25–A31) i el guió de la demo verificat (`docs/24`). Pendent per a després: assajos de la demo, F8 i F13 de G13, i els detalls de J15 i E14.
 
-**Apertura de `i5` (12 dic):** `fase/i5-mvp` sale de `main` con todo `i4`. Recoge todo lo pendiente; la lista y sus dueños están en `docs/12` §0c.
+**Obertura d'`i5` (12 des):** `fase/i5-mvp` surt de `main` amb tot `i4`. Recull tot el que queda pendent; la llista i els seus propietaris són a `docs/12` §0c.

@@ -2,7 +2,7 @@ import type { StateCreator } from 'zustand';
 
 import type { VidaStore } from '../store';
 
-// Informe PDF (dueño: Aimé, cedido por Gerard — D61).
+// Informe PDF (propietari: Aimé, cedit per Gerard — D61).
 
 export interface InformeSlice {
   informeDialogConsultaId: string | null;

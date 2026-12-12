@@ -1,1 +1,1 @@
-"""Fakes: uno por puerto; leen packages/contracts/fixtures."""
+"""Fakes: un per port; llegeixen packages/contracts/fixtures."""

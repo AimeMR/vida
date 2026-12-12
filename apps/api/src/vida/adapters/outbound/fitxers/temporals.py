@@ -1,10 +1,10 @@
-"""FitxersPort en la carpeta temporal, IDs con `secrets.token_urlsafe` (Enric, P8-3).
+"""FitxersPort a la carpeta temporal, IDs amb `secrets.token_urlsafe` (Enric, P8-3).
 
-Seguridad (docs/09): el usuario solo ve IDs aleatorios y nunca da una ruta.
-- `desar` solo acepta extensiones de la lista blanca y crea el fichero sin sobrescribir.
-- `obrir` solo acepta IDs con el formato de `token_urlsafe`; nada de `../`, `/` ni `.`.
-- La ruta final se comprueba que siga dentro de la carpeta.
-- Los ficheros de más de `ANTIGUITAT_MAXIMA_S` se borran al guardar uno nuevo.
+Seguretat (docs/09): l'usuari només veu IDs aleatoris i no dona mai una ruta.
+- `desar` només accepta extensions de la llista blanca i crea el fitxer sense sobreescriure.
+- `obrir` només accepta IDs amb el format de `token_urlsafe`; res de `../`, `/` ni `.`.
+- Es comprova que la ruta final continuï dins de la carpeta.
+- Els fitxers de més d'`ANTIGUITAT_MAXIMA_S` s'esborren en desar-ne un de nou.
 """
 
 import asyncio
@@ -21,7 +21,7 @@ EXTENSIONS_PERMESES = frozenset(
 )
 MIDA_MAXIMA = 50 * 1024 * 1024  # 50 MB
 ANTIGUITAT_MAXIMA_S = 24 * 3600
-_BYTES_ID = 16  # token_urlsafe(16) → 22 caracteres
+_BYTES_ID = 16  # token_urlsafe(16) → 22 caràcters
 _FORMAT_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
 
 
@@ -50,12 +50,12 @@ class FitxersTemporals:
             raise NoTrobat("No he trobat el fitxer.")
         return path
 
-    # ── disco (en un hilo) ──────────────────────────────────────────────────
+    # ── disc (en un fil) ────────────────────────────────────────────────────
 
     def _escriure(self, fitxer_id: str, ext: str, dades: bytes) -> None:
         self._dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._netejar()
-        with (self._dir / f"{fitxer_id}.{ext}").open("xb") as f:  # x: nunca sobrescribe
+        with (self._dir / f"{fitxer_id}.{ext}").open("xb") as f:  # x: no sobreescriu mai
             f.write(dades)
 
     def _buscar(self, fitxer_id: str) -> Path | None:
@@ -74,4 +74,4 @@ class FitxersTemporals:
                 if path.is_file() and path.stat().st_mtime < limit:
                     path.unlink()
             except OSError:
-                pass  # otro proceso lo ha borrado o no se puede: no es crítico
+                pass  # un altre procés l'ha esborrat o no es pot: no és crític

@@ -1,4 +1,4 @@
-"""Fake de GuardaSQLPort: deja pasar SELECT / WITH y bloquea el resto (Enric)."""
+"""Fake de GuardaSQLPort: deixa passar SELECT / WITH i bloqueja la resta (Enric)."""
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -24,7 +24,7 @@ class FakeGuarda:
         raise SqlBloquejada(motiu, sql, consulta_id)
 
     def revisar_pregunta(self, text: str, consulta_id: str | None = None) -> Veredicte:
-        """Fake: deja pasar todas las preguntas, en català."""
+        """Fake: deixa passar totes les preguntes, en català."""
         return Veredicte(permesa=True, idioma="ca")
 
     def bloquejades(self) -> list[ConsultaBloquejada]:

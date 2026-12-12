@@ -1,6 +1,6 @@
 import type { Veredicte } from '@/api/types';
 
-/** Textos del modo comprobador (A29, `docs/23` §7). */
+/** Textos del mode comprovador (A29, `docs/23` §7). */
 export const TEXTOS_COMPROVACIO = {
   veredicte: {
     cert: 'És correcte',

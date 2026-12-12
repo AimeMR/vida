@@ -1,8 +1,8 @@
-"""Datos de España del INE (A19, `docs/21-datos-ine.md`): territorio, padrón y renta.
+"""Dades d'Espanya de l'INE (A19, `docs/21-datos-ine.md`): territori, padró i renda.
 
-Códigos INE como texto: municipio con 5 dígitos (`"08019"`), provincia y CCAA con 2. Son los
-mismos que llevan las geometrías de `apps/web/public/geo/espanya-*.topo.json`, y los nombres
-de provincia y CCAA son también los de esas geometrías.
+Codis INE com a text: municipi amb 5 dígits (`"08019"`), província i CCAA amb 2. Són els
+mateixos que porten les geometries d'`apps/web/public/geo/espanya-*.topo.json`, i els noms
+de província i CCAA són també els d'aquestes geometries.
 """
 
 import io
@@ -12,7 +12,7 @@ import polars as pl
 
 from vida.adapters.inbound.cli.fonts import ruta_csv
 
-# codi INE de provincia → (nom, codi de CCAA)
+# codi INE de província → (nom, codi de CCAA)
 PROVINCIES: dict[str, tuple[str, str]] = {
     "01": ("Araba/Álava", "16"),
     "02": ("Albacete", "08"),
@@ -90,7 +90,7 @@ CCAA: dict[str, str] = {
     "19": "Melilla",
 }
 
-# Nombres tal como vienen en el CSV de renta del INE (tabla 53689) → código
+# Noms tal com venen al CSV de renda de l'INE (taula 53689) → codi
 _PROVINCIA_INE: dict[str, str] = {
     "Alicante/Alacant": "03",
     "Balears, Illes": "07",
@@ -126,9 +126,9 @@ COLS_TERRITORI = ["codi_municipi", "municipi", "codi_provincia", "provincia", "c
 
 
 def _csv(raw: Path, nom: str) -> pl.DataFrame:
-    """Lee el CSV del INE tal como lo guarde la descarga o un navegador.
+    """Llegeix el CSV de l'INE tal com el guardi la descàrrega o un navegador.
 
-    Acepta la marca BOM y cualquier final de línea (`\n`, `\r\n` o `\r\r\n`).
+    Accepta la marca BOM i qualsevol final de línia (`\n`, `\r\n` o `\r\r\n`).
     """
     text = ruta_csv(raw, nom).read_bytes().decode("utf-8-sig")
     linies = (linia.rstrip("\r") for linia in text.split("\n"))
@@ -137,7 +137,7 @@ def _csv(raw: Path, nom: str) -> pl.DataFrame:
 
 
 def _numero(col: str) -> pl.Expr:
-    """`1.731.649` → 1731649 · `14.781,0` → 14781.0 (miles con punto, decimales con coma)."""
+    """`1.731.649` → 1731649 · `14.781,0` → 14781.0 (milers amb punt, decimals amb coma)."""
     return (
         pl.col(col).str.strip_chars().str.replace_all(".", "", literal=True).str.replace(",", ".")
     )
@@ -155,7 +155,7 @@ def _amb_provincia_i_ccaa(df: pl.DataFrame) -> pl.DataFrame:
 
 
 def _padro_net(raw: Path) -> pl.DataFrame:
-    """Padrón en largo: periodo, código y nombre del municipio, sexo y población (sin vacíos)."""
+    """Padró en format llarg: període, codi i nom del municipi, sexe i població (sense buits)."""
     return (
         _csv(raw, "ine_padro")
         .filter(pl.col("Total").str.strip_chars().is_in(["", ".", ".."]).not_())
@@ -170,7 +170,7 @@ def _padro_net(raw: Path) -> pl.DataFrame:
 
 
 def dim_territori_espanya(raw: Path) -> pl.DataFrame:
-    """Municipios vivos en el último año del padrón, con provincia y CCAA."""
+    """Municipis vigents en l'últim any del padró, amb província i CCAA."""
     padro = _padro_net(raw)
     ultim = padro.get_column("periode").max()
     df = (

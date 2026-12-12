@@ -1,47 +1,47 @@
-# 07 · Datos e ingesta
+# 07 · Dades i ingesta
 
 ## Origen
 
-Datos abiertos estáticos, descargados al inicio del proyecto y cargados en DuckDB con `make ingest`. Durante la demo no se consulta ninguna API en directo.
+Dades obertes estàtiques, descarregades a l'inici del projecte i carregades a DuckDB amb `make ingest`. Durant la demo no es consulta cap API en directe.
 
-| Fuente (`data/raw/<nom>.json`) | Dataset | Tabla | Cobertura |
+| Font (`data/raw/<nom>.json`) | Dataset | Taula | Cobertura |
 | --- | --- | --- | --- |
-| `municipis` | Dades Obertes `9aju-tpwc` (Municipis de Catalunya) | `dim_territori` | 947 municipios, 43 comarcas |
-| `padro` | Dades Obertes `t8qj-f8j4` (Padró per municipi, any i sexe) | `poblacio_municipis` | 2009–2025, sin 2018 |
-| `piramide` | Dades Obertes `7yq2-acdk` (Registre central de població del CatSalut) | `piramide_edats` | último año, edad simple |
-| `indicadors` | Dades Obertes `8aaj-ypcb` (Indicadors territorials, Observatori del Territori) | `atur_municipis` | 2023 y 2024 |
-| `renda` | Idescat `taules/v2/rfdbc/21181/25017/mun` (RFDB municipal, JSON-stat) | `renda_municipis` | 2010–2023, municipios > 5.000 hab. (~470) |
-| `ine_padro` (CSV) | INE tabla 29005 (padrón por municipio y sexo) | `dim_territori_espanya`, `poblacio_municipis_espanya` | España, 8.132 municipios, 1996–2026 (sin 1997) |
-| `ine_renda` (CSV) | INE tabla 53689 (ADRH, renta media por CCAA y provincia) | `renda_provincies_espanya`, `renda_ccaa_espanya` | 2015–2024 (País Vasco y Navarra desde 2021) |
+| `municipis` | Dades Obertes `9aju-tpwc` (Municipis de Catalunya) | `dim_territori` | 947 municipis, 43 comarques |
+| `padro` | Dades Obertes `t8qj-f8j4` (Padró per municipi, any i sexe) | `poblacio_municipis` | 2009–2025, sense 2018 |
+| `piramide` | Dades Obertes `7yq2-acdk` (Registre central de població del CatSalut) | `piramide_edats` | últim any, edat simple |
+| `indicadors` | Dades Obertes `8aaj-ypcb` (Indicadors territorials, Observatori del Territori) | `atur_municipis` | 2023 i 2024 |
+| `renda` | Idescat `taules/v2/rfdbc/21181/25017/mun` (RFDB municipal, JSON-stat) | `renda_municipis` | 2010–2023, municipis > 5.000 hab. (~470) |
+| `ine_padro` (CSV) | INE taula 29005 (padró per municipi i sexe) | `dim_territori_espanya`, `poblacio_municipis_espanya` | Espanya, 8.132 municipis, 1996–2026 (sense 1997) |
+| `ine_renda` (CSV) | INE taula 53689 (ADRH, renda mitjana per CCAA i província) | `renda_provincies_espanya`, `renda_ccaa_espanya` | 2015–2024 (País Basc i Navarra des del 2021) |
 
-Las fuentes del INE (A19) se explican en [`21-datos-ine.md`](21-datos-ine.md): códigos INE de 5 dígitos, sin comarcas, y Catalunya aparece también en las tablas `_espanya` con las mismas cifras oficiales. La descarga usa el almacén de certificados del sistema, porque el certificado del INE (FNMT) no está en `certifi`.
+Les fonts de l'INE (A19) s'expliquen a [`21-datos-ine.md`](21-datos-ine.md): codis INE de 5 dígits, sense comarques, i Catalunya apareix també a les taules `_espanya` amb les mateixes xifres oficials. La descàrrega fa servir el magatzem de certificats del sistema, perquè el certificat de l'INE (FNMT) no és a `certifi`.
 
-La fuente de paro no es Idescat (no publica el paro registrado por municipio en su API): es la tasa de paro registral del Observatori del Territori. La pirámide sale del registro del CatSalut, no del padrón, porque es la única fuente abierta por edad simple y municipio.
+La font d'atur no és l'Idescat (no publica l'atur registrat per municipi a la seva API): és la taxa d'atur registral de l'Observatori del Territori. La piràmide surt del registre del CatSalut, no del padró, perquè és l'única font oberta per edat simple i municipi.
 
-> **D19 sigue pendiente:** confirmar con la organización (events@eurecat.org) si darán datasets. Si los dan, entran por la misma ingesta.
+> **D19 continua pendent:** confirmar amb l'organització (events@eurecat.org) si donaran datasets. Si els donen, entren per la mateixa ingesta.
 
 ## Pipeline
 
 ```mermaid
 flowchart LR
-    DL["data/scripts/descarrega_*.py<br/>→ data/raw/ (gitignored)"] --> PL["Polars<br/>limpieza: tipos, códigos con ceros, nombres en snake_case,<br/>municipios con el artículo delante"]
+    DL["data/scripts/descarrega_*.py<br/>→ data/raw/ (gitignored)"] --> PL["Polars<br/>neteja: tipus, codis amb zeros, noms en snake_case,<br/>municipis amb l'article al davant"]
     PL --> DB[("data/vida.duckdb")]
-    PL --> Y["data/catalog/*.yaml<br/>(se revisa a mano)"]
-    DB --> V["vistas v_* semánticas frecuentes"]
+    PL --> Y["data/catalog/*.yaml<br/>(es revisa a mà)"]
+    DB --> V["vistes v_* semàntiques freqüents"]
 ```
 
-- `make ingest` = `uv run vida-ingest todo`: descarga lo que falte en `data/raw/` (`--force` para repetir), carga DuckDB y comprueba el catálogo. También `vida-ingest descarrega [font]`, `carrega` (sin red) y `comprova`.
-- Código: `adapters/inbound/cli/` (`fonts.py` descarga con httpx, `transformacions.py` limpia con Polars, `ingest.py` carga vía Parquet, sin pyarrow). Las vistas están en `data/sql/vistes.sql`. `application/ingerir_dataset.py` comprueba que catálogo y base cuadran: si una tabla no está en el catálogo, el agente no la ve y la guarda la bloquea.
-- La base se escribe en `vida.duckdb.tmp` y se sustituye al final: si la API la tiene abierta, ciérrala antes.
-- **El año se llama `periode`, no `any`:** `any` es palabra reservada en DuckDB y obligaría al LLM a escribir `"any"` entre comillas. En el catálogo su `tipus` sigue siendo `any`.
-- Los años que la fuente publica copiando el anterior (2018 y 2026 del padrón) se descartan en la limpieza.
-- Los códigos territoriales se guardan siempre como `VARCHAR` con ceros a la izquierda (`'08019'` → se completa al de 6 dígitos con `dim_territori`).
-- Toda tabla de hechos con territorio lleva `codi_comarca` o `codi_municipi` que exista en `dim_territori`.
-- La base se abre en runtime con `duckdb.connect(path, read_only=True)`.
+- `make ingest` = `uv run vida-ingest todo`: descarrega el que falti a `data/raw/` (`--force` per repetir), carrega DuckDB i comprova el catàleg. També `vida-ingest descarrega [font]`, `carrega` (sense xarxa) i `comprova`.
+- Codi: `adapters/inbound/cli/` (`fonts.py` descarrega amb httpx, `transformacions.py` neteja amb Polars, `ingest.py` carrega via Parquet, sense pyarrow). Les vistes són a `data/sql/vistes.sql`. `application/ingerir_dataset.py` comprova que el catàleg i la base quadrin: si una taula no és al catàleg, l'agent no la veu i la guarda la bloqueja.
+- La base s'escriu a `vida.duckdb.tmp` i se substitueix al final: si l'API la té oberta, tanca-la abans.
+- **L'any es diu `periode`, no `any`:** `any` és paraula reservada a DuckDB i obligaria l'LLM a escriure `"any"` entre cometes. Al catàleg el seu `tipus` continua sent `any`.
+- Els anys que la font publica copiant l'anterior (2018 i 2026 del padró) es descarten a la neteja.
+- Els codis territorials es guarden sempre com a `VARCHAR` amb zeros a l'esquerra (`'08019'` → es completa al de 6 dígits amb `dim_territori`).
+- Tota taula de fets amb territori porta `codi_comarca` o `codi_municipi` que existeixi a `dim_territori`.
+- La base s'obre en temps d'execució amb `duckdb.connect(path, read_only=True)`.
 
-## Catálogo YAML (con metadatos de cobertura)
+## Catàleg YAML (amb metadades de cobertura)
 
-Uno por tabla o vista en `data/catalog/`. Es la fuente única de verdad para el pipeline agéntico (`CatalegPort`): alimenta tanto la **Barrera 1** (`catdecide-1` Fase 2A vía `cataleg.cobertura()`) como el **contexto de esquema y cobertura** del agente SQL (`cataleg.esquema_complet()`). Por eso las descripciones, etiquetas y límites de cobertura van en catalán y tienen que ser exactos.
+Un per taula o vista a `data/catalog/`. És la font única de veritat per al pipeline agèntic (`CatalegPort`): alimenta tant la **Barrera 1** (`catdecide-1` Fase 2A via `cataleg.cobertura()`) com el **context d'esquema i cobertura** de l'agent SQL (`cataleg.esquema_complet()`). Per això les descripcions, etiquetes i límits de cobertura van en català i han de ser exactes.
 
 ```yaml
 taula: poblacio_municipis
@@ -66,45 +66,45 @@ exemples:
   - "Quins són els municipis més poblats del Vallès Occidental?"
 ```
 
-`tipus` usa los mismos valores que `Camp.tipus` del contrato. El bloque `cobertura` es clave para la doble barrera de BD acotada (D56): permite avisar sin inventar SQL cuando el usuario pide un año ausente (p. ej. 2018 en padrón, 2025 en renta), un municipio < 5.000 hab. en `renda_municipis` o un indicador inexistente en la BD.
+`tipus` fa servir els mateixos valors que `Camp.tipus` del contracte. El bloc `cobertura` és clau per a la doble barrera de BD acotada (D56): permet avisar sense inventar SQL quan l'usuari demana un any absent (p. ex. 2018 al padró, 2025 en renda), un municipi < 5.000 hab. a `renda_municipis` o un indicador inexistent a la BD.
 
-### Bloques `nivells` y `mesures` (D62, `docs/16` §5.1)
+### Blocs `nivells` i `mesures` (D62, `docs/16` §5.1)
 
-Dicen a qué niveles se puede llevar cada tabla y cómo se agrega cada medida al subir de nivel. Los lee `CatalegPort.nivells(taula)` y `CatalegPort.mesures(taula)`; `esquema_complet()` no los incluye.
+Diuen a quins nivells es pot portar cada taula i com s'agrega cada mesura en pujar de nivell. Els llegeixen `CatalegPort.nivells(taula)` i `CatalegPort.mesures(taula)`; `esquema_complet()` no els inclou.
 
 ```yaml
 nivells:
   territori:
-    base: municipi                                   # el nivel más fino de la tabla
+    base: municipi                                   # el nivell més fi de la taula
     disponibles: [municipi, comarca, provincia, catalunya]
-    unio: dim_territori                              # tabla para subir de nivel
+    unio: dim_territori                              # taula per pujar de nivell
     notes: { municipi: "Només municipis de més de 5.000 habitants" }   # opcional
   sexe: { base: per_sexe, disponibles: [per_sexe, total] }
-  equivalents: [atur_municipis]                      # misma medida en otra tabla, a otro nivel
+  equivalents: [atur_municipis]                      # mateixa mesura en una altra taula, a un altre nivell
 mesures:
   poblacio: { agregacio: suma }
-  taxa_atur: { agregacio: ponderada, pes: poblacio }               # taula_pes: None = la misma tabla
+  taxa_atur: { agregacio: ponderada, pes: poblacio }               # taula_pes: None = la mateixa taula
   rfdb_per_habitant: { agregacio: quocient, numerador: "rfdb_milers_eur * 1000", denominador: poblacio, taula_pes: poblacio_municipis }
-  index_rfdb: { agregacio: no_agregable }                          # ese nivel no se ofrece
+  index_rfdb: { agregacio: no_agregable }                          # aquest nivell no s'ofereix
 ```
 
-Dimensiones posibles: `territori`, `sexe`, `edat`, `temps`. `dim_territori` no lleva bloque. Valores de hoy: `poblacio_municipis`, `renda_municipis`, `atur_municipis`, `piramide_edats` y `v_piramide_edats` van de `municipi` a `catalunya`; `v_atur_comarques` solo `comarca` (sin peso, con `equivalents: [atur_municipis]`); `v_poblacio_any` solo `catalunya`.
+Dimensions possibles: `territori`, `sexe`, `edat`, `temps`. `dim_territori` no porta bloc. Valors d'avui: `poblacio_municipis`, `renda_municipis`, `atur_municipis`, `piramide_edats` i `v_piramide_edats` van de `municipi` a `catalunya`; `v_atur_comarques` només `comarca` (sense pes, amb `equivalents: [atur_municipis]`); `v_poblacio_any` només `catalunya`.
 
-## Batería de preguntas de referencia (evaluación, no hardcodeadas)
+## Bateria de preguntes de referència (avaluació, no hardcodejades)
 
-Estas consultas sirven como **batería de prueba y validación** para medir precisión, cobertura y selección visual del pipeline; **no se hardcodean ni se cachean** (D56): el pipeline resuelve cualquier pregunta libre dentro del catálogo y avisa de las que queden fuera. Las vistas `v_*` siguen siendo útiles como capa semántica limpia en DuckDB para simplificar agregaciones frecuentes:
+Aquestes consultes serveixen com a **bateria de prova i validació** per mesurar precisió, cobertura i selecció visual del pipeline; **no es hardcodegen ni es posen en memòria cau** (D56): el pipeline resol qualsevol pregunta lliure dins del catàleg i avisa de les que quedin fora. Les vistes `v_*` continuen sent útils com a capa semàntica neta a DuckDB per simplificar agregacions freqüents:
 
-| Pregunta de referencia | Vista / tabla esperada | Gráfico coherente esperado |
+| Pregunta de referència | Vista / taula esperada | Gràfic coherent esperat |
 | --- | --- | --- |
-| Municipis més poblats d'una comarca | `poblacio_municipis` | `barres` horizontal |
+| Municipis més poblats d'una comarca | `poblacio_municipis` | `barres` horitzontal |
 | Evolució de la població de Catalunya | `v_poblacio_any` | `linia` |
-| Atur per comarques 2023 vs 2024 | `v_atur_comarques` (columnas `taxa_atur_2023`, `taxa_atur_2024`, `variacio_punts`; media ponderada por población) | `mapa` comparativa |
-| Piràmide d'edats d'un municipi | `v_piramide_edats` (grupos de 5 años; `piramide_edats` por edad simple) | `piramide` |
+| Atur per comarques 2023 vs 2024 | `v_atur_comarques` (columnes `taxa_atur_2023`, `taxa_atur_2024`, `variacio_punts`; mitjana ponderada per població) | `mapa` comparativa |
+| Piràmide d'edats d'un municipi | `v_piramide_edats` (grups de 5 anys; `piramide_edats` per edat simple) | `piramide` |
 | Renda per municipi | `renda_municipis` | `mapa` extrusió |
 | Distribució de la renda | `renda_municipis` | `histograma` / `caixa` per comarca |
-| *(Control fuera de BD)* Accidents de trànsit a Barcelona el 2024 | — (Barrera 1: `catdecide-1`) | `estat = fora_abast` |
-| *(Control fuera de cobertura)* Renda municipal de 2025 | — (Barrera 2: agente SQL) | `estat = sense_dades` |
+| *(Control fora de BD)* Accidents de trànsit a Barcelona el 2024 | — (Barrera 1: `catdecide-1`) | `estat = fora_abast` |
+| *(Control fora de cobertura)* Renda municipal de 2025 | — (Barrera 2: agent SQL) | `estat = sense_dades` |
 
-## Ficheros generados (gitignored)
+## Fitxers generats (gitignored)
 
-`data/raw/`, `data/vida.duckdb` (y `vida.duckdb.tmp` si una carga falla), `data/vida_converses.sqlite`, la carpeta temporal (`TMP_DIR`).
+`data/raw/`, `data/vida.duckdb` (i `vida.duckdb.tmp` si una càrrega falla), `data/vida_converses.sqlite`, la carpeta temporal (`TMP_DIR`).

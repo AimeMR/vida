@@ -1,4 +1,4 @@
-"""Fake de RenderInformePort: un PDF de una página (Gerard)."""
+"""Fake de RenderInformePort: un PDF d'una pàgina (Gerard)."""
 
 import tempfile
 from pathlib import Path

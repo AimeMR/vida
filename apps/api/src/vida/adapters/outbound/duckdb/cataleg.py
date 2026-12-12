@@ -27,7 +27,7 @@ def _primera_frase(text: str) -> str:
 
 
 def text_cobertura(taules: list[TaulaCataleg]) -> str:
-    """Resumen breve para `catdecide-1` (Fase 2A): qué hay, dónde y de qué años."""
+    """Resum breu per a `catdecide-1` (Fase 2A): què hi ha, on i de quins anys."""
     linies = ["Dades obertes de Catalunya disponibles:"]
     for t in taules:
         if t.cobertura is None or t.nom.startswith("v_") or t.nom.startswith("dim_"):
@@ -44,7 +44,7 @@ def _columna(c: ColumnaCataleg) -> str:
 
 
 def text_esquema(taules: list[TaulaCataleg]) -> str:
-    """Esquema con cobertura para el agente SQL (D56, barrera 2). DuckDB, solo lectura."""
+    """Esquema amb cobertura per a l'agent SQL (D56, barrera 2). DuckDB, només lectura."""
     blocs = []
     for t in taules:
         linies = [f"### {t.nom}", " ".join(t.descripcio.split())]

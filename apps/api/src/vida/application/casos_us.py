@@ -1,6 +1,6 @@
-"""Lo que `bootstrap.py` construye y los routers reciben: casos de uso + puertos.
+"""Allò que construeix `bootstrap.py` i que reben els routers: casos d'ús + ports.
 
-Los routers solo importan esto (aplicación), nunca `bootstrap.py` ni adaptadores.
+Els routers només importen això (aplicació), mai `bootstrap.py` ni adaptadors.
 """
 
 from dataclasses import dataclass

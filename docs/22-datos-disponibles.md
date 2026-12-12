@@ -1,93 +1,93 @@
-# 22 · Datos disponibles: qué se puede preguntar a VIDA
+# 22 · Dades disponibles: què es pot preguntar a VIDA
 
-Para preparar la demo y orientar las preguntas: qué datos hay en `data/vida.duckdb`, a qué nivel, de qué años y qué **no** hay. Todo lo que no salga aquí, VIDA lo responde como `fora_abast` o `sense_dades` (y está bien que lo haga).
+Per preparar la demo i orientar les preguntes: quines dades hi ha a `data/vida.duckdb`, a quin nivell, de quins anys i què **no** hi ha. Tot el que no surti aquí, VIDA ho respon com a `fora_abast` o `sense_dades` (i està bé que ho faci).
 
-Fuente de verdad: `data/catalog/*.yaml` (lo que lee el agente). Cifras comprobadas en la base el 12 dic 2026.
+Font de veritat: `data/catalog/*.yaml` (el que llegeix l'agent). Xifres comprovades a la base el 12 des 2026.
 
-## 1. Resumen en una tabla
+## 1. Resum en una taula
 
-| Tema | Ámbito | Nivel más fino | Años | Tabla |
+| Tema | Àmbit | Nivell més fi | Anys | Taula |
 | --- | --- | --- | --- | --- |
-| **Población** (total, hombres, mujeres) | Catalunya | Municipio (947) | 2009–2025, sin 2018 | `poblacio_municipis` |
-| **Población** de toda Catalunya por año | Catalunya | Total | 2009–2025, sin 2018 | `v_poblacio_any` |
-| **Población** (total, hombres, mujeres) | España | Municipio (8.132) | 1996–2026, sin 1997 | `poblacio_municipis_espanya` |
-| **Edad** (edad simple y pirámide por grupos de 5 años) | Catalunya | Municipio | Solo 2026 | `piramide_edats`, `v_piramide_edats` |
-| **Paro** (tasa de paro registral) | Catalunya | Municipio | 2023 y 2024 | `atur_municipis`, `v_atur_comarques` |
-| **Renta** familiar disponible bruta (total, por habitante, índex) | Catalunya | Municipio de más de 5.000 hab. (470) | 2010–2023 | `renda_municipis` |
-| **Renta** media (neta y bruta, por persona y por hogar, media y mediana por unidad de consumo) | España | Provincia (52) y comunidad (19) | 2015–2024 | `renda_provincies_espanya`, `renda_ccaa_espanya` |
-| Territorio (para unir) | Catalunya / España | Municipio | Vigente | `dim_territori`, `dim_territori_espanya` |
+| **Població** (total, homes, dones) | Catalunya | Municipi (947) | 2009–2025, sense 2018 | `poblacio_municipis` |
+| **Població** de tota Catalunya per any | Catalunya | Total | 2009–2025, sense 2018 | `v_poblacio_any` |
+| **Població** (total, homes, dones) | Espanya | Municipi (8.132) | 1996–2026, sense 1997 | `poblacio_municipis_espanya` |
+| **Edat** (edat simple i piràmide per grups de 5 anys) | Catalunya | Municipi | Només 2026 | `piramide_edats`, `v_piramide_edats` |
+| **Atur** (taxa d'atur registral) | Catalunya | Municipi | 2023 i 2024 | `atur_municipis`, `v_atur_comarques` |
+| **Renda** familiar disponible bruta (total, per habitant, índex) | Catalunya | Municipi de més de 5.000 hab. (470) | 2010–2023 | `renda_municipis` |
+| **Renda** mitjana (neta i bruta, per persona i per llar, mitjana i mediana per unitat de consum) | Espanya | Província (52) i comunitat (19) | 2015–2024 | `renda_provincies_espanya`, `renda_ccaa_espanya` |
+| Territori (per unir) | Catalunya / Espanya | Municipi | Vigent | `dim_territori`, `dim_territori_espanya` |
 
-Cuatro temas (**población, edad, paro y renta**) y dos ámbitos (**Catalunya** y **España**). Nada más.
+Quatre temes (**població, edat, atur i renda**) i dos àmbits (**Catalunya** i **Espanya**). Res més.
 
-## 2. Qué se puede preguntar, tema a tema
+## 2. Què es pot preguntar, tema a tema
 
-### Población
+### Població
 
-- **Catalunya:** por municipio, comarca, provincia o total; por sexo; evolución 2009–2025 (2018 no existe en la fuente). Mapa de comarcas y municipios.
-- **España:** por municipio, provincia, comunidad autónoma o total; por sexo; evolución 1996–2026 (1997 no existe). Mapa de municipios, provincias y comunidades.
-- Niveles (D62): al preguntar «per comarques» o «per províncies d'Espanya», VIDA ofrece los otros niveles con datos.
-- Ejemplos: «Població per comarques el 2024», «Quins són els municipis més poblats del Vallès Occidental?», «Com ha evolucionat la població de Catalunya?», «Població per províncies d'Espanya el 2025», «Quines comunitats autònomes tenen més habitants?», «Evolució de la població de Madrid des del 2000».
+- **Catalunya:** per municipi, comarca, província o total; per sexe; evolució 2009–2025 (el 2018 no existeix a la font). Mapa de comarques i municipis.
+- **Espanya:** per municipi, província, comunitat autònoma o total; per sexe; evolució 1996–2026 (el 1997 no existeix). Mapa de municipis, províncies i comunitats.
+- Nivells (D62): en preguntar «per comarques» o «per províncies d'Espanya», VIDA ofereix els altres nivells amb dades.
+- Exemples: «Població per comarques el 2024», «Quins són els municipis més poblats del Vallès Occidental?», «Com ha evolucionat la població de Catalunya?», «Població per províncies d'Espanya el 2025», «Quines comunitats autònomes tenen més habitants?», «Evolució de la població de Madrid des del 2000».
 
-### Edad (solo Catalunya)
+### Edat (només Catalunya)
 
-- Población por edad simple (0–112) y por grupos de 5 años («0-4» … «85 i més»), por sexo, por municipio, comarca, provincia o total.
-- **Solo el último año (2026):** no hay evolución por edad. Viene del registro del CatSalut, no del padrón: el total puede diferir un poco de la población del padrón.
-- Ejemplos: «Com és la piràmide d'edats de Girona?», «Quanta gent de més de 65 anys viu a Lleida?».
+- Població per edat simple (0–112) i per grups de 5 anys («0-4» … «85 i més»), per sexe, per municipi, comarca, província o total.
+- **Només l'últim any (2026):** no hi ha evolució per edat. Ve del registre del CatSalut, no del padró: el total pot diferir una mica de la població del padró.
+- Exemples: «Com és la piràmide d'edats de Girona?», «Quanta gent de més de 65 anys viu a Lleida?».
 
-### Paro (solo Catalunya)
+### Atur (només Catalunya)
 
-- **Tasa de paro registral** anual por municipio, 2023 y 2024. Comarcas y provincias se calculan ponderando por población (no es una tasa oficial comarcal).
-- No hay paro por sexo, edad ni sector, ni mensual, ni número de parados, ni la EPA. **No hay paro de España.**
-- Ejemplos: «Compara l'atur per comarques entre 2023 i 2024», «Quins municipis del Bages tenen més atur?».
+- **Taxa d'atur registral** anual per municipi, 2023 i 2024. Comarques i províncies es calculen ponderant per població (no és una taxa oficial comarcal).
+- No hi ha atur per sexe, edat ni sector, ni mensual, ni nombre d'aturats, ni l'EPA. **No hi ha atur d'Espanya.**
+- Exemples: «Compara l'atur per comarques entre 2023 i 2024», «Quins municipis del Bages tenen més atur?».
 
-### Renta
+### Renda
 
-- **Catalunya (Idescat):** renta familiar disponible bruta (RFDB) total, por habitante e índice (Catalunya = 100), 2010–2023, **solo municipios de más de 5.000 habitantes**. Comarcas y provincias se agregan desde esos municipios.
-- **España (INE):** renta media neta y bruta, por persona y por hogar, y media y mediana por unidad de consumo, 2015–2024, **por provincia y por comunidad** (no por municipio). País Vasco y Navarra solo desde 2021.
-- Son dos medidas distintas: no se compara la RFDB de un municipio catalán con la renta neta del INE.
-- Ejemplos: «Quins municipis tenen més renda per habitant?», «Renda per habitant per comarques el 2023», «Quines comunitats autònomes tenen més renda per persona?», «Quines províncies tenen més renda per persona el 2024?».
+- **Catalunya (Idescat):** renda familiar disponible bruta (RFDB) total, per habitant i índex (Catalunya = 100), 2010–2023, **només municipis de més de 5.000 habitants**. Comarques i províncies s'agreguen des d'aquests municipis.
+- **Espanya (INE):** renda mitjana neta i bruta, per persona i per llar, i mitjana i mediana per unitat de consum, 2015–2024, **per província i per comunitat** (no per municipi). El País Basc i Navarra només des del 2021.
+- Són dues mesures diferents: no es compara la RFDB d'un municipi català amb la renda neta de l'INE.
+- Exemples: «Quins municipis tenen més renda per habitant?», «Renda per habitant per comarques el 2023», «Quines comunitats autònomes tenen més renda per persona?», «Quines províncies tenen més renda per persona el 2024?».
 
-## 3. Qué NO hay (y VIDA dirá que no lo tiene)
+## 3. Què NO hi ha (i VIDA dirà que no ho té)
 
-| Se pregunta por… | Qué pasa |
+| Es pregunta per… | Què passa |
 | --- | --- |
-| Vivienda, sanidad, educación, turismo, empresas, medio ambiente, transporte, seguridad | Fuera de alcance |
-| Paro de España o de cualquier sitio fuera de Catalunya | Fuera de cobertura |
-| Paro por sexo, edad o sector; paro mensual; EPA | Fuera de cobertura |
-| Edad o pirámide fuera de Catalunya, o de años anteriores a 2026 | Fuera de cobertura |
-| Renta de municipios catalanes de menos de 5.000 habitantes | Sin datos (salen solo los grandes) |
-| Renta de municipios de fuera de Catalunya | Fuera de cobertura (solo provincia y comunidad) |
-| Barrios, distritos o secciones censales | Fuera de cobertura |
-| Comarcas fuera de Catalunya | No existen en los datos (fuera de Catalunya, provincia y comunidad) |
-| Nacionalidad, origen, migraciones | Fuera de cobertura |
-| Población de 2018 (Catalunya) o de 1997 (España); renta de 2024–2025 en Catalunya | Sin datos de ese año |
-| Previsiones o proyecciones | Fuera de alcance |
+| Habitatge, sanitat, educació, turisme, empreses, medi ambient, transport, seguretat | Fora d'abast |
+| Atur d'Espanya o de qualsevol lloc fora de Catalunya | Fora de cobertura |
+| Atur per sexe, edat o sector; atur mensual; EPA | Fora de cobertura |
+| Edat o piràmide fora de Catalunya, o d'anys anteriors al 2026 | Fora de cobertura |
+| Renda de municipis catalans de menys de 5.000 habitants | Sense dades (surten només els grans) |
+| Renda de municipis de fora de Catalunya | Fora de cobertura (només província i comunitat) |
+| Barris, districtes o seccions censals | Fora de cobertura |
+| Comarques fora de Catalunya | No existeixen a les dades (fora de Catalunya, província i comunitat) |
+| Nacionalitat, origen, migracions | Fora de cobertura |
+| Població del 2018 (Catalunya) o del 1997 (Espanya); renda del 2024–2025 a Catalunya | Sense dades d'aquell any |
+| Previsions o projeccions | Fora d'abast |
 
-## 4. Reglas para escoger preguntas de demo
+## 4. Regles per triar preguntes de demo
 
-1. **Una pregunta, un tema de la §1.** Las que cruzan temas («renta y paro por comarca») son más frágiles.
-2. **Nombra el nivel** («per comarques», «per províncies d'Espanya», «per comunitats autònomes»): así sale el mapa y la pregunta de niveles.
-3. **Nombra el año** cuando haya muchos (población, renta). Si no, VIDA escoge el último.
-4. **Catalunya con comarcas, España con provincias o comunidades.** «Atur per províncies d'Espanya» no existe; «Població per províncies d'Espanya» sí.
-5. **Para enseñar la cobertura**, una pregunta fuera de alcance a propósito («Quants hospitals hi ha a Girona?») muestra que VIDA no se inventa nada.
+1. **Una pregunta, un tema de la §1.** Les que creuen temes («renda i atur per comarca») són més fràgils.
+2. **Anomena el nivell** («per comarques», «per províncies d'Espanya», «per comunitats autònomes»): així surt el mapa i la pregunta de nivells.
+3. **Anomena l'any** quan n'hi hagi molts (població, renda). Si no, VIDA tria l'últim.
+4. **Catalunya amb comarques, Espanya amb províncies o comunitats.** «Atur per províncies d'Espanya» no existeix; «Població per províncies d'Espanya» sí.
+5. **Per ensenyar la cobertura**, una pregunta fora d'abast expressament («Quants hospitals hi ha a Girona?») mostra que VIDA no s'inventa res.
 
-## 5. Preguntas probadas con Aina real (12 dic, A19)
+## 5. Preguntes provades amb Aina real (12 des, A19)
 
-Los ejemplos de la §2 salen del catálogo. Estas preguntas se han pasado de verdad contra Aina, con las cifras comprobadas en DuckDB:
+Els exemples de la §2 surten del catàleg. Aquestes preguntes s'han passat de debò contra Aina, amb les xifres comprovades a DuckDB:
 
-| Pregunta | Resultado | Tiempo |
+| Pregunta | Resultat | Temps |
 | --- | --- | --- |
-| «Població per províncies d'Espanya el 2025» | Pregunta de niveles; mapa de 52 provincias; Madrid 7.137.031; vistas Províncies, Municipis, Comunitats, Espanya | 9 s + 16 s |
-| «Població per comunitats autònomes el 2025» | Pregunta de niveles; mapa de 19 comunidades; Andalusia 8.666.412 | 8 s + 23 s |
-| «Evolució de la població de Madrid des del 2000» | Línea: de 2.882.860 a 3.506.730 (+20,9 %) | 15 s + 16 s |
+| «Població per províncies d'Espanya el 2025» | Pregunta de nivells; mapa de 52 províncies; Madrid 7.137.031; vistes Províncies, Municipis, Comunitats, Espanya | 9 s + 16 s |
+| «Població per comunitats autònomes el 2025» | Pregunta de nivells; mapa de 19 comunitats; Andalusia 8.666.412 | 8 s + 23 s |
+| «Evolució de la població de Madrid des del 2000» | Línia: de 2.882.860 a 3.506.730 (+20,9 %) | 15 s + 16 s |
 | «Quants habitants té Espanya el 2025?» | KPI: 49.114.494 | 13 s |
-| «Quines comunitats autònomes tenen més renda per persona?» | Mapa: Madrid 24.786 € (renta bruta; a veces elige la neta: País Vasco 19.995 €) | 20–28 s |
+| «Quines comunitats autònomes tenen més renda per persona?» | Mapa: Madrid 24.786 € (renda bruta; de vegades tria la neta: País Basc 19.995 €) | 20–28 s |
 | «Quina és la renda neta per persona a la província de Sevilla el 2024?» | KPI: 13.827 € | 15 s |
-| «Població per comarques el 2024» (Catalunya) | Pregunta de niveles; mapa de 43 comarcas; Barcelonès 2.369.316 | 9 s + 15 s |
-| «Quin és l'atur registrat per províncies d'Espanya?» | `sense_dades` (correcto: no hay paro de España) | 16–60 s |
+| «Població per comarques el 2024» (Catalunya) | Pregunta de nivells; mapa de 43 comarques; Barcelonès 2.369.316 | 9 s + 15 s |
+| «Quin és l'atur registrat per províncies d'Espanya?» | `sense_dades` (correcte: no hi ha atur d'Espanya) | 16–60 s |
 
-**Puntos débiles que quedan:**
+**Punts febles que queden:**
 
-- A veces se pierde un nivel de la pregunta de niveles: la reescritura del modelo renombra la columna (`poblacio_total`) o devuelve la misma SQL. Se descarta solo ese nivel.
-- «Renda per persona» sin decir neta o bruta: el modelo elige una u otra. En la demo, decir «renda neta».
-- Una vez (antes de afinar el catálogo) el texto dio una cifra que no estaba en los datos (16.500 € en vez de 13.827 € en Sevilla).
+- De vegades es perd un nivell de la pregunta de nivells: la reescriptura del model reanomena la columna (`poblacio_total`) o retorna la mateixa SQL. Es descarta només aquest nivell.
+- «Renda per persona» sense dir neta o bruta: el model en tria una o l'altra. A la demo, dir «renda neta».
+- Una vegada (abans d'afinar el catàleg) el text va donar una xifra que no era a les dades (16.500 € en comptes de 13.827 € a Sevilla).

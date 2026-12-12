@@ -1,15 +1,15 @@
-# secretos
+# secrets
 .env
 .env.local
 **/.env
 !**/.env.example
 .claude/settings.local.json
-# datos generados
+# dades generades
 data/raw/
 data/*.duckdb
 data/*.duckdb.wal
 data/*.sqlite
-# pruebas sueltas contra Aina
+# proves soltes contra Aina
 apps/api/scratch/
 # python
 __pycache__/
@@ -22,7 +22,7 @@ dist/
 .vite/
 # sistema
 .DS_Store
-# configuración de Claude Code (agentes y comandos): descomenta para no subirla
+# configuració de Claude Code (agents i ordres): descomenta per no pujar-la
 .claude/
 CLAUDE.md
 apps/api/CLAUDE.md

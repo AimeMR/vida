@@ -1,4 +1,4 @@
-"""ExportadorPort: elige el escritor según el formato (Aimé, P12)."""
+"""ExportadorPort: tria l'escriptor segons el format (Aimé, P12)."""
 
 import asyncio
 import secrets

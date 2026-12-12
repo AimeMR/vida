@@ -1,4 +1,4 @@
-"""Fake de DecisioPort: siempre `dades` y complejidad `estandard` (Gerard)."""
+"""Fake de DecisioPort: sempre `dades` i complexitat `estandard` (Gerard)."""
 
 from vida.domain.models import Comanda, NivellSQL, TornPrevi, TriatgeConsulta
 

@@ -1,4 +1,4 @@
-"""Descargas: export, CSV para Power BI, .pbids y Excel de la conversación (Aimé)."""
+"""Descàrregues: exportació, CSV per a Power BI, .pbids i Excel de la conversa (Aimé)."""
 
 from typing import Any, Literal
 

@@ -1,1 +1,1 @@
-"""Dominio puro: solo stdlib y pydantic."""
+"""Domini pur: només stdlib i pydantic."""

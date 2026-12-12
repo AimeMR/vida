@@ -1,8 +1,8 @@
-"""Registro de consultas + eventos de cada una (Aimé, P1-4).
+"""Registre de consultes + esdeveniments de cadascuna (Aimé, P1-4).
 
-El caso de uso publica; el router SSE consume con `escoltar()`. Se guarda el historial
-de cada consulta, así que un cliente que se conecta tarde (o reconecta) recibe todos
-los eventos desde el principio. Solo memoria: se guardan las últimas `MAX_CONSULTES`.
+El cas d'ús publica; el router SSE consumeix amb `escoltar()`. Es desa l'historial
+de cada consulta, de manera que un client que s'hi connecta tard (o s'hi reconnecta) rep tots
+els esdeveniments des del principi. Només memòria: es guarden les últimes `MAX_CONSULTES`.
 """
 
 import asyncio
@@ -46,10 +46,10 @@ class CanalEvents:
         return consulta
 
     def actualitzar_resposta(self, consulta_id: str, resposta: Resposta) -> None:
-        """Sustituye la `Resposta` que devuelve `GET /consultes/{id}` sin emitir evento.
+        """Substitueix la `Resposta` de `GET /consultes/{id}` sense emetre cap esdeveniment.
 
-        Lo usa `RespondrePregunta` para añadir el `audio_url` cuando la voz acaba
-        después de `resultat`.
+        Ho fa servir `RespondrePregunta` per afegir `audio_url` quan la veu acaba
+        després de `resultat`.
         """
         self._obtenir(consulta_id).estat.resposta = resposta
 
@@ -73,7 +73,7 @@ class CanalEvents:
             consulta.nou_event.notify_all()
 
     def escoltar(self, consulta_id: str) -> AsyncIterator[Event]:
-        """Todos los eventos en orden hasta `fi` o `error`. Lanza `NoTrobat` al momento."""
+        """Tots els esdeveniments en ordre fins a `fi` o `error`. Llança `NoTrobat` al moment."""
         consulta = self._obtenir(consulta_id)
 
         async def iterar() -> AsyncIterator[Event]:

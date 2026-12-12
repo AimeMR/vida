@@ -1,4 +1,4 @@
-"""Punto de entrada: monta FastAPI con CORS, rate limit y los routers."""
+"""Punt d'entrada: munta FastAPI amb CORS, límit de peticions i els routers."""
 
 import logging
 
@@ -21,7 +21,7 @@ def _estat_sistema(settings: Settings) -> EstatSistema:
     models: dict[str, EstatModel] = {}
     for port, noms in MODELS_PER_PORT.items():
         for nom in noms:
-            # Hasta que haya sondeo real (P4): un modelo en fake o con clave cuenta como "ok".
+            # Fins que hi hagi sondeig real (P4): un model en fake o amb clau compta com a "ok".
             models[nom] = "ok" if port in fakes or settings.te_clau_aina() else "caigut"
     return EstatSistema(versio=__version__, fakes=fakes, models=models)
 

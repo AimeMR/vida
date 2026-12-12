@@ -1,4 +1,4 @@
-"""CSV UTF-8 con BOM (Aimé, P12)."""
+"""CSV UTF-8 amb BOM (Aimé, P12)."""
 
 import csv
 from pathlib import Path

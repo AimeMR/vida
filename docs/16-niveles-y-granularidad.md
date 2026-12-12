@@ -1,14 +1,14 @@
-# 16 · Niveles y granularidad: preguntar qué niveles quiere el usuario
+# 16 · Nivells i granularitat: preguntar quins nivells vol l'usuari
 
-> Diseño para frontend y backend (D62). Estado: **propuesta aprobada para implementar**. El contrato aún no está cambiado: lo cambia Aimé en `contract/nivells` (§4) antes de que nadie toque código.
+> Disseny per a frontend i backend (D62). Estat: **proposta aprovada per implementar**. El contracte encara no està canviat: el canvia l'Aimé a `contract/nivells` (§4) abans que ningú toqui codi.
 
-## 1. Qué problema resuelve
+## 1. Quin problema resol
 
-Hoy la respuesta sale al nivel que el agente decide. Si el usuario pide «població per comarques», ve comarcas aunque haya datos por municipio, por provincia y el total de Catalunya. Si pide un mapa, el mapa solo enseña un nivel (A18 ya oculta los vacíos).
+Avui la resposta surt al nivell que l'agent decideix. Si l'usuari demana «població per comarques», veu comarques encara que hi hagi dades per municipi, per província i el total de Catalunya. Si demana un mapa, el mapa només ensenya un nivell (A18 ja oculta els buits).
 
-Queremos que, **cuando los datos de la pregunta existen a más de un nivel, el usuario elija cuáles quiere ver**: uno, varios o solo el que pidió. Y que valga para cualquier gráfico, no solo para el mapa: barras, líneas, tablas, pirámide.
+Volem que, **quan les dades de la pregunta existeixen a més d'un nivell, l'usuari triï quins vol veure**: un, diversos o només el que ha demanat. I que valgui per a qualsevol gràfic, no només per al mapa: barres, línies, taules, piràmide.
 
-Ejemplo:
+Exemple:
 
 ```
 Usuari:  Població per comarques el 2024
@@ -17,23 +17,23 @@ VIDA:    He trobat dades per comarques. També n'hi ha per municipis, per proví
          [✓ Comarques (demanat)]  [ Municipis ]  [ Províncies ]  [ Catalunya ]
          [Consultar]   [Només el que he demanat]
 Usuari:  marca Comarques + Províncies → Consultar
-VIDA:    una sola card con pestañas «Comarques · Províncies»; cada pestaña tiene su gráfico,
-         su tabla y su selector de tipo de gráfico (mapa, barres…).
+VIDA:    una sola targeta amb pestanyes «Comarques · Províncies»; cada pestanya té el seu gràfic,
+         la seva taula i el seu selector de tipus de gràfic (mapa, barres…).
 ```
 
-## 2. Conceptos
+## 2. Conceptes
 
-| Concepto | Qué es | Ejemplos |
+| Concepte | Què és | Exemples |
 | --- | --- | --- |
-| **Dimensión** (`dimensio`) | Eje por el que se puede desglosar un dato | `territori`, `temps`, `sexe`, `edat` |
-| **Nivel** (`nivell`) | Una granularidad de una dimensión | territori: `municipi` · `comarca` · `provincia` · `catalunya` (y con A19: `ccaa` · `espanya`) · sexe: `total` · `per_sexe` · edat: `edat` · `grup_quinquennal` · `grans_grups` |
-| **Nivel base** | El nivel más fino que devuelve la SQL del agente | `municipi` para `poblacio_municipis` |
-| **Nivel demanat** | El que nombra la pregunta («per comarques») | `comarca` |
-| **Nivel disponible** | Uno al que se puede llegar con los datos: agregando desde el base o reescribiendo la SQL | `provincia`, `catalunya` |
+| **Dimensió** (`dimensio`) | Eix pel qual es pot desglossar una dada | `territori`, `temps`, `sexe`, `edat` |
+| **Nivell** (`nivell`) | Una granularitat d'una dimensió | territori: `municipi` · `comarca` · `provincia` · `catalunya` (i amb A19: `ccaa` · `espanya`) · sexe: `total` · `per_sexe` · edat: `edat` · `grup_quinquennal` · `grans_grups` |
+| **Nivell base** | El nivell més fi que retorna la SQL de l'agent | `municipi` per a `poblacio_municipis` |
+| **Nivell demanat** | El que anomena la pregunta («per comarques») | `comarca` |
+| **Nivell disponible** | Un al qual es pot arribar amb les dades: agregant des del base o reescrivint la SQL | `provincia`, `catalunya` |
 
-Regla de A18, que se mantiene: **solo se ofrecen niveles que tienen datos**. Lo que no existe no aparece, ni como opción desactivada.
+Regla d'A18, que es manté: **només s'ofereixen nivells que tenen dades**. El que no existeix no apareix, ni com a opció desactivada.
 
-## 3. Flujo
+## 3. Flux
 
 ```mermaid
 sequenceDiagram
@@ -42,7 +42,7 @@ sequenceDiagram
     participant AG as Agent SQL
     participant N as Fase 3b · Nivells
     U->>API: NovaConsulta { pregunta }
-    API->>AG: Fases 2A → 2B → 3 (igual que hoy)
+    API->>AG: Fases 2A → 2B → 3 (igual que avui)
     AG-->>API: SQL base + Resultat
     API->>N: nivell_demanat, nivell_base, taules de la SQL
     N-->>API: dimensions amb nivells disponibles
@@ -55,96 +55,96 @@ sequenceDiagram
     API-->>U: Resposta amb visualitzacio.per_nivell
 ```
 
-### 3.1 Cuándo se pregunta
+### 3.1 Quan es pregunta
 
-Se pregunta **solo si se cumplen todas**:
+Es pregunta **només si es compleixen totes les condicions següents**:
 
-1. El resultado base es territorial y tiene ≥ 3 territorios (o la pregunta desglosa por sexo o edad).
-2. Hay al menos un nivel disponible además de los demanats.
-3. La petición no trae ya `nivells` (respuesta a una pregunta anterior o preferencia recordada) ni `preguntar_nivells: false`.
-4. La pregunta no llegó por voz. Por voz no se bloquea (§6.4).
-5. No es un follow-up que solo cambia un filtro («I a Lleida?»): se heredan los niveles del turno anterior.
+1. El resultat base és territorial i té ≥ 3 territoris (o la pregunta desglossa per sexe o edat).
+2. Hi ha almenys un nivell disponible a més dels demanats.
+3. La petició no porta ja `nivells` (resposta a una pregunta anterior o preferència recordada) ni `preguntar_nivells: false`.
+4. La pregunta no ha arribat per veu. Per veu no es bloqueja (§6.4).
+5. No és un seguiment (*follow-up*) que només canvia un filtre («I a Lleida?»): s'hereten els nivells del torn anterior.
 
-Si no se pregunta, se responde al nivel demanat (o al base, si la pregunta no nombra ninguno) y la card ofrece los demás como chips «Afegeix nivells» (§6.3), sin bloquear.
+Si no es pregunta, es respon al nivell demanat (o al base, si la pregunta no n'anomena cap) i la targeta ofereix els altres com a xips «Afegeix nivells» (§6.3), sense bloquejar.
 
-### 3.2 Cómo se calcula cada nivel (sin inventar números)
+### 3.2 Com es calcula cada nivell (sense inventar números)
 
-- **Más grueso que el base** (municipi → comarca, provincia, catalunya; per_sexe → total): **agregación determinista en SQL**. Se envuelve la SQL base y se agrupa por el código del nivel destino, uniendo con `dim_territori`. La regla de agregación de cada medida sale del catálogo (§5.1). No hay llamada al LLM.
+- **Més gruixut que el base** (municipi → comarca, província, catalunya; per_sexe → total): **agregació determinista en SQL**. S'envolta la SQL base i s'agrupa pel codi del nivell destí, unint amb `dim_territori`. La regla d'agregació de cada mesura surt del catàleg (§5.1). No hi ha crida a l'LLM.
 
   ```sql
-  WITH base AS (<SQL base sin LIMIT>)
+  WITH base AS (<SQL base sense LIMIT>)
   SELECT d.codi_comarca, d.comarca, b.periode, SUM(b.poblacio) AS poblacio
   FROM base b JOIN dim_territori d ON d.codi_municipi = b.codi_municipi
   GROUP BY ALL
   ORDER BY poblacio DESC
   ```
 
-  **Excepción: de comarca a provincia no se agrega.** Cerdanya, Berguedà, Osona y Selva tienen municipios en dos provincias y se contarían dos veces. Ese salto se trata como «más fino»: se reescribe a municipio y se agrega desde ahí (`nivells.com_calcular()` devuelve `reescriptura`).
+  **Excepció: de comarca a província no s'agrega.** La Cerdanya, el Berguedà, Osona i la Selva tenen municipis en dues províncies i es comptarien dues vegades. Aquest salt es tracta com a «més fi»: es reescriu a municipi i s'agrega des d'allà (`nivells.com_calcular()` retorna `reescriptura`).
 
-  Si una tasa necesita un peso (`taxa_atur` ponderada por `poblacio`), se une con la tabla del peso por `codi_municipi` y `periode`. Si la medida es `no_agregable` (un índice), ese nivel no se ofrece.
-- **Más fino que el base** (la SQL salió por comarca y se pide municipi): **una sola reescritura** `A(nr)` («la mateixa consulta, per municipi», con la pista del catálogo y la tabla equivalente si hace falta, como `v_atur_comarques` → `atur_municipis`). Se reescribe al nivel más fino elegido y el resto se agrega desde ahí. Es el mismo mecanismo que G11 (4).
-- Todas las SQL pasan por `GuardaSQLPort` y se ejecutan en paralelo (`asyncio.gather` + `to_thread`), con ≤ 10 s de presupuesto para la fase. Un nivel que falle o dé < 3 filas (salvo `catalunya`) se descarta sin romper la respuesta.
+  Si una taxa necessita un pes (`taxa_atur` ponderada per `poblacio`), s'uneix amb la taula del pes per `codi_municipi` i `periode`. Si la mesura és `no_agregable` (un índex), aquest nivell no s'ofereix.
+- **Més fi que el base** (la SQL ha sortit per comarca i es demana municipi): **una sola reescriptura** `A(nr)` («la mateixa consulta, per municipi», amb la pista del catàleg i la taula equivalent si cal, com `v_atur_comarques` → `atur_municipis`). Es reescriu al nivell més fi triat i la resta s'agrega des d'allà. És el mateix mecanisme que G11 (4).
+- Totes les SQL passen per `GuardaSQLPort` i s'executen en paral·lel (`asyncio.gather` + `to_thread`), amb ≤ 10 s de pressupost per a la fase. Un nivell que falli o doni < 3 files (tret de `catalunya`) es descarta sense trencar la resposta.
 
-### 3.3 Qué se redacta
+### 3.3 Què es redacta
 
-- `visualitzacio.ensamblar_visualitzacio()` se llama una vez por nivel y da un `principal` y sus `alternatives` para cada uno.
-- `fets` se calcula por nivel. La síntesis (Fase 4) es **una sola llamada**: recibe los `fets` del nivel principal completos y, de los demás, solo máximo y mínimo. El texto describe el nivel principal y puede citar los otros con esas cifras. El LLM sigue sin ver tablas enteras.
-- El **nivel principal** es el demanat; si se eligieron varios y ninguno era el demanat, el primero en orden de la lista.
+- `visualitzacio.ensamblar_visualitzacio()` es crida una vegada per nivell i dona un `principal` i les seves `alternatives` per a cadascun.
+- `fets` es calcula per nivell. La síntesi (Fase 4) és **una sola crida**: rep els `fets` del nivell principal complets i, dels altres, només màxim i mínim. El text descriu el nivell principal i pot citar els altres amb aquestes xifres. L'LLM continua sense veure taules senceres.
+- El **nivell principal** és el demanat; si se n'han triat diversos i cap era el demanat, el primer en ordre de la llista.
 
-## 4. Contrato (solo campos opcionales; lo cambia Aimé en `contract/nivells`)
+## 4. Contracte (només camps opcionals; el canvia l'Aimé a `contract/nivells`)
 
 ```yaml
-Aclariment:                      # existente
+Aclariment:                      # existent
   properties:
-    pregunta: …                  # existente
-    opcions: …                   # existente (texto libre, D49)
-    tipus:                       # NUEVO
+    pregunta: …                  # existent
+    opcions: …                   # existent (text lliure, D49)
+    tipus:                       # NOU
       type: string
       enum: [text, nivells]
       default: text
-    dimensions:                  # NUEVO · solo con tipus = nivells
+    dimensions:                  # NOU · només amb tipus = nivells
       type: array
       items: { $ref: DimensioNivells }
 
-DimensioNivells:                 # NUEVO
+DimensioNivells:                 # NOU
   required: [id, etiqueta, multiple, nivells]
   properties:
     id: { type: string, examples: [territori, sexe, edat, temps] }
     etiqueta: { type: string, examples: ["Nivell territorial"] }
-    multiple: { type: boolean, description: "true = se pueden elegir varios" }
+    multiple: { type: boolean, description: "true = se'n poden triar diversos" }
     nivells:
       type: array
       items: { $ref: OpcioNivell }
 
-OpcioNivell:                     # NUEVO
+OpcioNivell:                     # NOU
   required: [id, etiqueta, demanat]
   properties:
     id: { type: string, examples: [municipi, comarca, provincia, catalunya, total, per_sexe] }
     etiqueta: { type: string, examples: ["Municipis"] }
-    demanat: { type: boolean, description: "Lo nombra la pregunta: va preseleccionado" }
+    demanat: { type: boolean, description: "L'anomena la pregunta: va preseleccionat" }
     nota: { type: [string, "null"], examples: ["947 municipis"] }
 
-NovaConsulta:                    # existente
+NovaConsulta:                    # existent
   properties:
-    nivells:                     # NUEVO · selección del usuario
+    nivells:                     # NOU · selecció de l'usuari
       type: [object, "null"]
       additionalProperties: { type: array, items: { type: string } }
       examples: [{ territori: [comarca, provincia] }]
-    consulta_origen_id:          # NUEVO · responde a un aclariment de nivells
+    consulta_origen_id:          # NOU · respon a un aclariment de nivells
       type: [string, "null"]
-      description: Reutiliza la SQL base de esa consulta; no repite 2A, 2B ni el agente
-    preguntar_nivells:           # NUEVO
+      description: Reutilitza la SQL base d'aquesta consulta; no repeteix 2A, 2B ni l'agent
+    preguntar_nivells:           # NOU
       type: boolean
       default: true
-      description: false = no preguntar; responder al nivel demanat o a `nivells`
+      description: false = no preguntar; respondre al nivell demanat o a `nivells`
 
-Visualitzacio:                   # existente
+Visualitzacio:                   # existent
   properties:
-    per_nivell:                  # NUEVO · solo si hay ≥ 2 niveles
+    per_nivell:                  # NOU · només si hi ha ≥ 2 nivells
       type: array
       items: { $ref: VistaNivell }
 
-VistaNivell:                     # NUEVO
+VistaNivell:                     # NOU
   required: [dimensio, nivell, etiqueta, principal, alternatives]
   properties:
     dimensio: { type: string }
@@ -153,36 +153,36 @@ VistaNivell:                     # NUEVO
     principal: { $ref: ChartSpec }
     alternatives: { type: array, maxItems: 3, items: { $ref: ChartSpec } }
 
-Resposta:                        # existente
+Resposta:                        # existent
   properties:
-    nivells_disponibles:         # NUEVO · para los chips «Afegeix nivells»
+    nivells_disponibles:         # NOU · per als xips «Afegeix nivells»
       type: array
       items: { $ref: DimensioNivells }
 ```
 
-Compatibilidad:
-- `visualitzacio.principal` y `alternatives` siguen siendo las del nivel principal, así que un cliente que no conozca `per_nivell` funciona igual.
-- `Geo.alternatiu` (A18) se mantiene. Si llega `per_nivell`, el mapa toma los niveles de ahí y no de `alternatiu`. G11 (4) pasa a rellenar `per_nivell` con este mecanismo en lugar de `alternatiu`.
-- `estat` no cambia: es `aclariment`, con `aclariment.tipus = nivells`.
+Compatibilitat:
+- `visualitzacio.principal` i `alternatives` continuen sent les del nivell principal, de manera que un client que no conegui `per_nivell` funciona igual.
+- `Geo.alternatiu` (A18) es manté. Si arriba `per_nivell`, el mapa pren els nivells d'aquí i no d'`alternatiu`. G11 (4) passa a omplir `per_nivell` amb aquest mecanisme en lloc d'`alternatiu`.
+- `estat` no canvia: és `aclariment`, amb `aclariment.tipus = nivells`.
 
-Fixtures nuevos: `resposta_aclariment_nivells.json` (pregunta de niveles) y `resposta_per_nivell.json` (comarca + provincia, con mapa y barras), con códigos Idescat válidos.
+Fixtures nous: `resposta_aclariment_nivells.json` (pregunta de nivells) i `resposta_per_nivell.json` (comarca + província, amb mapa i barres), amb codis Idescat vàlids.
 
 ## 5. Backend
 
-### 5.1 Catálogo: bloque `nivells` (Aimé, `data/catalog/*.yaml`)
+### 5.1 Catàleg: bloc `nivells` (Aimé, `data/catalog/*.yaml`)
 
-Es la fuente de verdad de qué niveles existen y cómo se agrega cada medida.
+És la font de veritat de quins nivells existeixen i com s'agrega cada mesura.
 
 ```yaml
 nivells:
   territori:
     base: municipi
     disponibles: [municipi, comarca, provincia, catalunya]
-    unio: dim_territori            # tabla para subir de nivel
-  sexe:                            # solo en las tablas que lo tienen
+    unio: dim_territori            # taula per pujar de nivell
+  sexe:                            # només a les taules que ho tenen
     base: per_sexe
     disponibles: [per_sexe, total]
-  equivalents: []                  # misma medida a otro nivel base, en otra tabla
+  equivalents: []                  # mateixa mesura a un altre nivell base, en una altra taula
 mesures:
   poblacio: { agregacio: suma }
   taxa_atur: { agregacio: ponderada, pes: poblacio, taula_pes: poblacio_municipis }
@@ -190,120 +190,120 @@ mesures:
   index_rfdb: { agregacio: no_agregable }
 ```
 
-Valores para las tablas de hoy:
+Valors per a les taules d'avui:
 
-| Tabla | territori | Otras dimensiones | Notas |
+| Taula | territori | Altres dimensions | Notes |
 | --- | --- | --- | --- |
-| `poblacio_municipis` | base `municipi` → `comarca`, `provincia`, `catalunya` | sexe (`homes`, `dones` → `total`) | todo `suma` |
-| `renda_municipis` | base `municipi` → `comarca`, `provincia`, `catalunya` | — | solo municipios > 5.000 hab.: la nota del nivel lo dice; `rfdb_per_habitant` como `quocient` |
-| `atur_municipis` | base `municipi` → `comarca`, `provincia`, `catalunya` | — | `taxa_atur` `ponderada` por `poblacio` |
-| `v_atur_comarques` | solo `comarca` | — | la vista no lleva peso, así que no se agrega; `equivalents: [atur_municipis]` para ofrecer municipio, provincia y Catalunya (con reescritura) |
+| `poblacio_municipis` | base `municipi` → `comarca`, `provincia`, `catalunya` | sexe (`homes`, `dones` → `total`) | tot `suma` |
+| `renda_municipis` | base `municipi` → `comarca`, `provincia`, `catalunya` | — | només municipis > 5.000 hab.: la nota del nivell ho diu; `rfdb_per_habitant` com a `quocient` |
+| `atur_municipis` | base `municipi` → `comarca`, `provincia`, `catalunya` | — | `taxa_atur` `ponderada` per `poblacio` |
+| `v_atur_comarques` | només `comarca` | — | la vista no porta pes, així que no s'agrega; `equivalents: [atur_municipis]` per oferir municipi, província i Catalunya (amb reescriptura) |
 | `piramide_edats` | base `municipi` → `comarca`, `provincia`, `catalunya` | sexe, edat (`edat` → `grup_quinquennal`) | `suma` |
-| `v_poblacio_any` | solo `catalunya` | sexe | no se pregunta nunca: un solo nivel |
+| `v_poblacio_any` | només `catalunya` | sexe | no es pregunta mai: un sol nivell |
 
-Con A19 (España): las tablas INE llevan `territori.base: municipi_ine` y `disponibles: [municipi_ine, provincia_ine, ccaa, espanya]` con `unio: dim_territori_espanya`, y se enlazan con las catalanas por `equivalents`.
+Amb A19 (Espanya): les taules INE porten `territori.base: municipi_ine` i `disponibles: [municipi_ine, provincia_ine, ccaa, espanya]` amb `unio: dim_territori_espanya`, i s'enllacen amb les catalanes per `equivalents`.
 
-### 5.2 Piezas y dueños
+### 5.2 Peces i responsables
 
-| Pieza | Capa | Dueño | Qué hace |
+| Peça | Capa | Responsable | Què fa |
 | --- | --- | --- | --- |
-| Bloque `nivells`/`mesures` en los YAML y `CatalegPort.nivells(taula) -> NivellsCataleg` | datos + adaptador | Aimé | Lee el bloque; `esquema_complet()` no cambia |
-| `domain/nivells.py` | dominio (puro) | Aimé | `ORDRE_TERRITORI`, `nivell_columnes(columnes)`, `nivells_disponibles(taules, columnes, demanat, equivalents) -> list[DimensioNivells]`, `com_calcular(origen, desti)` (`mateix` · `agregacio` · `reescriptura`), `cal_preguntar(dimensions, files, …)`, `text_pregunta(dimensions)`, `sql_agregada(sql_base, origen, desti, columnes, mesures, taula) -> str` (genera el `WITH base AS …`; sin ejecutar nada; lanza `NoAgregable` de `domain/errors.py`). Solo `territori` (fase 1) |
-| `domain/granularitat.py` | dominio (puro) | Gerard (G11) | `nivell_demanat(pregunta)` y `nivell_resultat(columnes)`: se reutilizan aquí |
-| Fase 3b en `respondre_pregunta.py` + `passos/nivells.py` | aplicación | Aimé (G12, cedida por Gerard) | Decide preguntar o no; con `consulta_origen_id`, recupera SQL y `Resultat` con `converses`, genera y ejecuta las SQL por nivel, ensambla `per_nivell` |
-| Reescritura a un nivel más fino | `passos/nivells.py` con `llm.generar_sql_directa()` | Aimé (G12) | Una llamada `A(nr)` con la SQL base y «la mateixa consulta, per municipis». Sin prompt nuevo: `reescriure_nivell.md` solo si el resultado no basta |
-| `ensamblar_visualitzacio` por nivel | `domain/visualitzacio.py` | Gerard | Sin cambios de lógica: se llama N veces |
-| `fets` por nivel | `domain/fets.py` | Aimé | `calcular_fets` ya sirve; añadir `fets_resum(fets)` (máximo y mínimo) para los niveles secundarios |
-| Guarda | `outbound/sqlguard/` | Enric | Comprobar que `WITH base AS (…) … JOIN dim_territori` pasa (subconsulta + tabla de la lista blanca). Ajustar solo si no |
-| Modelos del contrato | `domain/models.py` | Aimé | `DimensioNivells`, `OpcioNivell`, `VistaNivell` y los campos nuevos |
-| Fakes | `fakes/` | dueño de cada puerto | El fake del LLM devuelve los dos fixtures nuevos según la petición |
+| Bloc `nivells`/`mesures` als YAML i `CatalegPort.nivells(taula) -> NivellsCataleg` | dades + adaptador | Aimé | Llegeix el bloc; `esquema_complet()` no canvia |
+| `domain/nivells.py` | domini (pur) | Aimé | `ORDRE_TERRITORI`, `nivell_columnes(columnes)`, `nivells_disponibles(taules, columnes, demanat, equivalents) -> list[DimensioNivells]`, `com_calcular(origen, desti)` (`mateix` · `agregacio` · `reescriptura`), `cal_preguntar(dimensions, files, …)`, `text_pregunta(dimensions)`, `sql_agregada(sql_base, origen, desti, columnes, mesures, taula) -> str` (genera el `WITH base AS …`; sense executar res; llança `NoAgregable` de `domain/errors.py`). Només `territori` (fase 1) |
+| `domain/granularitat.py` | domini (pur) | Gerard (G11) | `nivell_demanat(pregunta)` i `nivell_resultat(columnes)`: es reutilitzen aquí |
+| Fase 3b a `respondre_pregunta.py` + `passos/nivells.py` | aplicació | Aimé (G12, cedida pel Gerard) | Decideix preguntar o no; amb `consulta_origen_id`, recupera SQL i `Resultat` amb `converses`, genera i executa les SQL per nivell, assembla `per_nivell` |
+| Reescriptura a un nivell més fi | `passos/nivells.py` amb `llm.generar_sql_directa()` | Aimé (G12) | Una crida `A(nr)` amb la SQL base i «la mateixa consulta, per municipis». Sense prompt nou: `reescriure_nivell.md` només si el resultat no basta |
+| `ensamblar_visualitzacio` per nivell | `domain/visualitzacio.py` | Gerard | Sense canvis de lògica: es crida N vegades |
+| `fets` per nivell | `domain/fets.py` | Aimé | `calcular_fets` ja serveix; afegir `fets_resum(fets)` (màxim i mínim) per als nivells secundaris |
+| Guarda | `outbound/sqlguard/` | Enric | Comprovar que `WITH base AS (…) … JOIN dim_territori` passa (subconsulta + taula de la llista blanca). Ajustar només si no |
+| Models del contracte | `domain/models.py` | Aimé | `DimensioNivells`, `OpcioNivell`, `VistaNivell` i els camps nous |
+| Fakes | `fakes/` | responsable de cada port | El fake de l'LLM retorna els dos fixtures nous segons la petició |
 
-### 5.3 Textos (catalán, en los prompts o en `domain/nivells.py`)
+### 5.3 Textos (català, als prompts o a `domain/nivells.py`)
 
 - Pregunta: «He trobat dades per {demanat}. També n'hi ha per {altres}. Quins nivells vols veure?»
-- Etiquetas: `municipi` «Municipis», `comarca` «Comarques», `provincia` «Províncies», `catalunya` «Catalunya», `ccaa` «Comunitats autònomes», `espanya` «Espanya», `total` «Total», `per_sexe` «Per sexe», `grup_quinquennal` «Grups de 5 anys».
-- Nota de cobertura: «Només municipis de més de 5.000 habitants» (renta).
+- Etiquetes: `municipi` «Municipis», `comarca` «Comarques», `provincia` «Províncies», `catalunya` «Catalunya», `ccaa` «Comunitats autònomes», `espanya` «Espanya», `total` «Total», `per_sexe` «Per sexe», `grup_quinquennal` «Grups de 5 anys».
+- Nota de cobertura: «Només municipis de més de 5.000 habitants» (renda).
 
-### 5.4 Cómo quedó la Fase 3b (G12)
+### 5.4 Com ha quedat la Fase 3b (G12)
 
-- **Qué se ofrece** (`passos/nivells.nivells_oferibles`): nada si el resultado tiene menos de 3 filas. Los niveles que se agregan se **ejecutan ya** (SQL de milisegundos, en paralelo) y solo se ofrecen si dan ≥ 3 filas, o 1 en `catalunya`. Así no se ofrece «Comarques» para los municipios de una sola comarca.
-- **Filtro territorial:** si la SQL base filtra por territorio (`municipi = 'Lleida'`, `codi_comarca IN (…)`), `catalunya` no se agrega (daría solo la parte filtrada) y la nota de cada opción dice cuántas filas salen de verdad.
-- **Cuándo no se pregunta**, además de §3.1: un follow-up en una conversación cuyo último turno ya traía `per_nivell` o `nivells_disponibles` («I a Lleida?»). En esta fase no se heredan los niveles: se responde al nivel normal con los chips.
-- **Respuesta con `consulta_origen_id`:** se recuperan la `Resposta` y el `Resultat` guardados y se saltan 2A, 2B y el agente. Una sola reescritura al nivel más fino que haga falta (a municipio si se pide provincia desde comarca) y el resto se agrega desde el base o desde el reescrito.
-- **Gráficos de los niveles secundarios:** las propuestas de la síntesis del principal con las columnas territoriales cambiadas (`codi_comarca` → `codi_provincia`…) y el título adaptado; `ensamblar_visualitzacio` repara o rescata. Ids con prefijo de nivel (`provincia_c2`) para que no se repitan entre pestañas.
-- **`fets`:** los del principal completos y, de los demás, solo máximo, mínimo o valor, con la clave prefijada (`provincia:maxim:poblacio`).
+- **Què s'ofereix** (`passos/nivells.nivells_oferibles`): res si el resultat té menys de 3 files. Els nivells que s'agreguen s'**executen ja** (SQL de mil·lisegons, en paral·lel) i només s'ofereixen si donen ≥ 3 files, o 1 a `catalunya`. Així no s'ofereix «Comarques» per als municipis d'una sola comarca.
+- **Filtre territorial:** si la SQL base filtra per territori (`municipi = 'Lleida'`, `codi_comarca IN (…)`), `catalunya` no s'agrega (donaria només la part filtrada) i la nota de cada opció diu quantes files surten de debò.
+- **Quan no es pregunta**, a més de §3.1: un seguiment (*follow-up*) en una conversa l'últim torn de la qual ja portava `per_nivell` o `nivells_disponibles` («I a Lleida?»). En aquesta fase no s'hereten els nivells: es respon al nivell normal amb els xips.
+- **Resposta amb `consulta_origen_id`:** es recuperen la `Resposta` i el `Resultat` desats i se salten 2A, 2B i l'agent. Una sola reescriptura al nivell més fi que calgui (a municipi si es demana província des de comarca) i la resta s'agrega des del base o des del reescrit.
+- **Gràfics dels nivells secundaris:** les propostes de la síntesi del principal amb les columnes territorials canviades (`codi_comarca` → `codi_provincia`…) i el títol adaptat; `ensamblar_visualitzacio` repara o rescata. IDs amb prefix de nivell (`provincia_c2`) perquè no es repeteixin entre pestanyes.
+- **`fets`:** els del principal complets i, dels altres, només màxim, mínim o valor, amb la clau prefixada (`provincia:maxim:poblacio`).
 
-### 5.5 España (A19, `docs/21`)
+### 5.5 Espanya (A19, `docs/21`)
 
-El ámbito sale del catálogo de las tablas de la SQL base (`nivells.ambit_taules`): si alguna va hasta `ccaa` o `espanya`, la consulta es de España.
+L'àmbit surt del catàleg de les taules de la SQL base (`nivells.ambit_taules`): si alguna va fins a `ccaa` o `espanya`, la consulta és d'Espanya.
 
-| Ámbito | Niveles (de fino a grueso) | Tabla de unión | Total |
+| Àmbit | Nivells (de fi a gruixut) | Taula d'unió | Total |
 | --- | --- | --- | --- |
 | `catalunya` | municipi → comarca → provincia → catalunya | `dim_territori` | «el total de Catalunya» |
 | `espanya` | municipi → provincia → ccaa → espanya | `dim_territori_espanya` | «el total d'Espanya» |
 
-- En España todo salto hacia arriba se agrega (cada provincia está en una sola CCAA). Desde un nivel que no es municipio, la unión se hace con los pares distintos (`SELECT DISTINCT codi_provincia, codi_ccaa, ccaa FROM dim_territori_espanya`) para no repetir filas.
-- `passos/nivells.demanat()` reconoce «per comunitats autònomes» y «el total d'Espanya» antes de `granularitat.nivell_demanat`, que solo conoce los niveles de Catalunya.
-- Hoy solo `poblacio_municipis_espanya` tiene bloque `nivells`. La renta del INE (`renda_*_espanya`) son medias publicadas, que no se agregan, y no ofrece niveles.
-- Verificado con DuckDB real y la guarda: «Població per províncies d'Espanya el 2025» ofrece municipis, comunitats autònomes y el total d'Espanya, y los cuatro niveles suman 49.114.494.
+- A Espanya tot salt cap amunt s'agrega (cada província és en una sola CCAA). Des d'un nivell que no és municipi, la unió es fa amb els parells diferents (`SELECT DISTINCT codi_provincia, codi_ccaa, ccaa FROM dim_territori_espanya`) per no repetir files.
+- `passos/nivells.demanat()` reconeix «per comunitats autònomes» i «el total d'Espanya» abans de `granularitat.nivell_demanat`, que només coneix els nivells de Catalunya.
+- Avui només `poblacio_municipis_espanya` té bloc `nivells`. La renda de l'INE (`renda_*_espanya`) són mitjanes publicades, que no s'agreguen, i no ofereix nivells.
+- Verificat amb DuckDB real i la guarda: «Població per províncies d'Espanya el 2025» ofereix municipis, comunitats autònomes i el total d'Espanya, i els quatre nivells sumen 49.114.494.
 
 ## 6. Frontend
 
-### 6.1 Card de pregunta de niveles (Jose, `chat/Aclariment.tsx`)
+### 6.1 Targeta de pregunta de nivells (Jose, `chat/Aclariment.tsx`)
 
-- Si `aclariment.tipus === 'nivells'`, en vez de las 4 sugerencias (D49) pinta un grupo de chips con casilla por cada `dimensio`, en una sola fila si cabe.
-- El `demanat` sale marcado y con la marca «demanat». Si `multiple` es `false`, se comporta como radio.
-- Botones: **Consultar** (desactivado sin ningún nivel marcado) y **Només el que he demanat**.
-- Casilla **«Recorda-ho en aquesta conversa»**: guarda la selección en `preferencies` y las siguientes preguntas de la conversación se envían con `nivells` y `preguntar_nivells: false`.
-- Envía con una acción nueva del slice de conversa: `respondreNivells(consultaId, seleccio, recordar)` → `enviarPregunta(pregunta original, { consultaOrigenId, nivells })`. Ningún componente llama a la API.
+- Si `aclariment.tipus === 'nivells'`, en comptes dels 4 suggeriments (D49) pinta un grup de xips amb casella per a cada `dimensio`, en una sola fila si hi cap.
+- El `demanat` surt marcat i amb la marca «demanat». Si `multiple` és `false`, es comporta com un botó d'opció (*radio*).
+- Botons: **Consultar** (desactivat sense cap nivell marcat) i **Només el que he demanat**.
+- Casella **«Recorda-ho en aquesta conversa»**: desa la selecció a `preferencies` i les següents preguntes de la conversa s'envien amb `nivells` i `preguntar_nivells: false`.
+- Envia amb una acció nova del slice de conversa: `respondreNivells(consultaId, seleccio, recordar)` → `enviarPregunta(pregunta original, { consultaOrigenId, nivells })`. Cap component crida a l'API.
 
-### 6.2 Pestañas de nivel en la respuesta (Jose, `answer/VizSwitcher.tsx` y `answer/` + Aimé en `answer/map/`)
+### 6.2 Pestanyes de nivell a la resposta (Jose, `answer/VizSwitcher.tsx` i `answer/` + Aimé a `answer/map/`)
 
-- Con `visualitzacio.per_nivell` (≥ 2), encima del gráfico aparece un control segmentado con las `etiqueta` («Comarques · Províncies»).
-- Cada pestaña pinta su `principal` y su selector de tipo de gráfico (`alternatives`). `DataTable` enseña los `dades` del gráfico activo.
-- El nivel activo vive en `artefactes[consultaId].nivellActiu` (slice de Jose), para que el informe PDF y las comandas de voz sepan qué se está viendo.
-- `MapaCatalunya` (Aimé): con `per_nivell`, el selector de nivel del mapa es el mismo que el de las pestañas y no se duplica; sin `per_nivell`, sigue con `geo.alternatiu` (A18).
+- Amb `visualitzacio.per_nivell` (≥ 2), damunt del gràfic apareix un control segmentat amb les `etiqueta` («Comarques · Províncies»).
+- Cada pestanya pinta el seu `principal` i el seu selector de tipus de gràfic (`alternatives`). `DataTable` ensenya les `dades` del gràfic actiu.
+- El nivell actiu viu a `artefactes[consultaId].nivellActiu` (slice del Jose), perquè l'informe PDF i les ordres de veu sàpiguen què s'està veient.
+- `MapaCatalunya` (Aimé): amb `per_nivell`, el selector de nivell del mapa és el mateix que el de les pestanyes i no es duplica; sense `per_nivell`, continua amb `geo.alternatiu` (A18).
 
-### 6.3 Chips «Afegeix nivells» (Jose)
+### 6.3 Xips «Afegeix nivells» (Jose)
 
-Si la respuesta trae `nivells_disponibles` con niveles no elegidos, debajo del gráfico: «També disponible: [+ Municipis] [+ Catalunya]». Un clic envía `NovaConsulta { pregunta, consulta_origen_id, nivells: actuales + nuevo, preguntar_nivells: false }`, que reutiliza la SQL base y responde rápido.
+Si la resposta porta `nivells_disponibles` amb nivells no triats, sota el gràfic: «També disponible: [+ Municipis] [+ Catalunya]». Un clic envia `NovaConsulta { pregunta, consulta_origen_id, nivells: actuals + nou, preguntar_nivells: false }`, que reutilitza la SQL base i respon ràpid.
 
-### 6.4 Voz (Enric)
+### 6.4 Veu (Enric)
 
-- Por voz no se bloquea. Se responde al nivel demanat y la última frase de `frases_veu` dice: «També tinc dades per municipis i per províncies.»
-- Si el usuario contesta «i per províncies?», 2A lo trata como follow-up: se envía con `consulta_origen_id` y el nivel añadido.
-- Si la card de pregunta de niveles está en pantalla (llegó por texto), una respuesta por voz con nombres de niveles («comarques i províncies») se resuelve en el backend con `nivell_demanat()` sobre la transcripción.
+- Per veu no es bloqueja. Es respon al nivell demanat i l'última frase de `frases_veu` diu: «També tinc dades per municipis i per províncies.»
+- Si l'usuari contesta «i per províncies?», 2A ho tracta com un seguiment (*follow-up*): s'envia amb `consulta_origen_id` i el nivell afegit.
+- Si la targeta de pregunta de nivells és en pantalla (ha arribat per text), una resposta per veu amb noms de nivells («comarques i províncies») es resol al backend amb `nivell_demanat()` sobre la transcripció.
 
 ### 6.5 Composer (Jose, extra)
 
-Junto a «Gràfic automàtic», un selector «Nivells»: **Pregunta'm** (por defecto, `preguntar_nivells: true`) o **Només el que demano** (`false`). Se guarda en `preferencies`.
+Al costat de «Gràfic automàtic», un selector «Nivells»: **Pregunta'm** (per defecte, `preguntar_nivells: true`) o **Només el que demano** (`false`). Es desa a `preferencies`.
 
 ### 6.6 Mocks
 
-`api/mocks/` sirve `resposta_aclariment_nivells.json` cuando la pregunta contiene «per comarques» y, tras Consultar, `resposta_per_nivell.json`. Así se prueba todo sin backend.
+`api/mocks/` serveix `resposta_aclariment_nivells.json` quan la pregunta conté «per comarques» i, després de Consultar, `resposta_per_nivell.json`. Així es prova tot sense backend.
 
-## 7. Fuera de alcance (por ahora)
+## 7. Fora d'abast (per ara)
 
-- Niveles de España (`ccaa`, `espanya`, municipios INE): dependen de A19. El diseño ya los admite.
-- `temps` (mes, trimestre): los datos de hoy son anuales; la dimensión existe en el contrato para cuando haya datos.
-- Mezclar fuentes distintas en un mismo nivel (Idescat + INE): solo vía `equivalents`, y cada nivel cita su fuente.
+- Nivells d'Espanya (`ccaa`, `espanya`, municipis INE): depenen d'A19. El disseny ja els admet.
+- `temps` (mes, trimestre): les dades d'avui són anuals; la dimensió existeix al contracte per quan hi hagi dades.
+- Barrejar fonts diferents en un mateix nivell (Idescat + INE): només via `equivalents`, i cada nivell cita la seva font.
 
-## 8. Plan por fases
+## 8. Pla per fases
 
-| Fase | Qué | Quién | Cuándo |
+| Fase | Què | Qui | Quan |
 | --- | --- | --- | --- |
-| **1 · Territorio** | Contrato + fixtures; catálogo `nivells` en las 6 tablas; `domain/nivells.py` con `sql_agregada`; Fase 3b con pregunta y `per_nivell`; card de niveles; pestañas; mapa desde `per_nivell`; mocks | Aimé (contrato, catálogo, `nivells.py`, mapa) · Gerard (Fase 3b, reescritura) · Jose (card, pestañas, mocks) · Enric (comprobar la guarda) | Tras G11 (1)–(3); objetivo antes de `i4` (h 18). Si no llega, queda para `i6-extres` sin tocar el MVP |
-| 2 · Otras dimensiones y comodidad | `sexe` y `edat`; chips «Afegeix nivells»; «Recorda-ho»; selector del composer; voz | Jose, Enric, Gerard | Extra |
-| 3 · España | Niveles INE con A19 y `equivalents` | Aimé, Gerard | Extra, tras A19 |
+| **1 · Territori** | Contracte + fixtures; catàleg `nivells` a les 6 taules; `domain/nivells.py` amb `sql_agregada`; Fase 3b amb pregunta i `per_nivell`; targeta de nivells; pestanyes; mapa des de `per_nivell`; mocks | Aimé (contracte, catàleg, `nivells.py`, mapa) · Gerard (Fase 3b, reescriptura) · Jose (targeta, pestanyes, mocks) · Enric (comprovar la guarda) | Després de G11 (1)–(3); objectiu abans d'`i4` (h 18). Si no arriba, queda per a `i6-extres` sense tocar l'MVP |
+| 2 · Altres dimensions i comoditat | `sexe` i `edat`; xips «Afegeix nivells»; «Recorda-ho»; selector del composer; veu | Jose, Enric, Gerard | Extra |
+| 3 · Espanya | Nivells INE amb A19 i `equivalents` | Aimé, Gerard | Extra, després d'A19 |
 
-## 9. Cómo se verifica
+## 9. Com es verifica
 
-- **Mocks** (`VITE_USE_MOCKS=true`): «població per comarques» → card de niveles → marcar Comarques y Províncies → card con dos pestañas, cada una con mapa y barras.
+- **Mocks** (`VITE_USE_MOCKS=true`): «població per comarques» → targeta de nivells → marcar Comarques i Províncies → targeta amb dues pestanyes, cadascuna amb mapa i barres.
 - **API real**:
-  - «Població per comarques el 2024» → `aclariment` con `tipus: nivells`, en < 15 s y sin síntesis.
-  - Con `{ territori: [comarca, provincia, catalunya] }` → `per_nivell` con 3 vistas. Las 4 provincias y las 43 comarcas suman lo mismo que Catalunya: 8.034.743 en 2024, igual que `v_poblacio_any`.
-  - «Atur per comarques» + Municipis → una sola reescritura a `atur_municipis` (en el log), comarcas ponderadas por población.
-  - «Població de Lleida» → no pregunta (1 territorio).
-  - «Renda per municipis» → no ofrece un nivel con `index_rfdb` agregado (`no_agregable`).
-  - Por voz, «població per comarques» → responde sin preguntar y la última frase menciona los otros niveles.
-- La guarda sigue bloqueando las 10 SQL de `docs/09`, y `/seguretat/bloquejades` no recibe las SQL de agregación.
+  - «Població per comarques el 2024» → `aclariment` amb `tipus: nivells`, en < 15 s i sense síntesi.
+  - Amb `{ territori: [comarca, provincia, catalunya] }` → `per_nivell` amb 3 vistes. Les 4 províncies i les 43 comarques sumen el mateix que Catalunya: 8.034.743 el 2024, igual que `v_poblacio_any`.
+  - «Atur per comarques» + Municipis → una sola reescriptura a `atur_municipis` (al log), comarques ponderades per població.
+  - «Població de Lleida» → no pregunta (1 territori).
+  - «Renda per municipis» → no ofereix un nivell amb `index_rfdb` agregat (`no_agregable`).
+  - Per veu, «població per comarques» → respon sense preguntar i l'última frase esmenta els altres nivells.
+- La guarda continua bloquejant les 10 SQL de `docs/09`, i `/seguretat/bloquejades` no rep les SQL d'agregació.

@@ -1,25 +1,25 @@
-# 08 · IA: Pipeline agéntico definitivo y modelos AINA
+# 08 · IA: Pipeline agèntic definitiu i models AINA
 
-> **Especificación normativa del pipeline de respuestas (D56–D60).** Todos los parámetros exactos de conexión y ejemplos de código Python de los modelos están en [`docs/13-referencia-api-aina.md`](13-referencia-api-aina.md). Todas las llamadas a modelos salen exclusivamente del backend (`adapters/outbound/aina/`); `AINA_API_KEY` nunca sale del servidor.
+> **Especificació normativa del pipeline de respostes (D56–D60).** Tots els paràmetres exactes de connexió i exemples de codi Python dels models són a [`docs/13-referencia-api-aina.md`](13-referencia-api-aina.md). Totes les crides a models surten exclusivament del backend (`adapters/outbound/aina/`); `AINA_API_KEY` no surt mai del servidor.
 >
-> **Alcance:** este pipeline cubre íntegramente la **generación de respuestas visualizables y locución para el frontend**. La generación de informes PDF (`POST /informes`) se activa manualmente desde el frontend y no forma parte del router de respuestas (D59). No se hardcodean ni cachean preguntas estrella: todo el flujo es general sobre el catálogo de la BD (D56).
+> **Abast:** aquest pipeline cobreix íntegrament la **generació de respostes visualitzables i locució per al frontend**. La generació d'informes PDF (`POST /informes`) s'activa manualment des del frontend i no forma part de l'encaminador de respostes (D59). No es hardcodegen ni es posen en memòria cau preguntes estrella: tot el flux és general sobre el catàleg de la BD (D56).
 
 ---
 
-## 1. Modelos asignados
+## 1. Models assignats
 
-| Modelo (ID exacto) | Modo / Perfil | Rol en VIDA | Cliente | Puerto |
+| Model (ID exacte) | Mode / Perfil | Rol a VIDA | Client | Port |
 | --- | --- | --- | --- | --- |
-| `whisper-large-v3-ca` | `language="ca"`, `json` | Transcripción de voz → texto (Fase 1) | `AsyncOpenAI` (`audio.transcriptions`) | `TranscripcioPort` |
-| `catdecide-1` | `/chat/completions` (JSON tipado, sin `temperature`/`max_tokens`) | **Fase 2A:** triaje de cobertura BD, intención y atajo de follow-up · **Fase 2B:** puntuación `score` de complejidad SQL (`0/1/2`) | `AsyncOpenAI` (`chat.completions`) | `DecisioPort` |
-| `alia-40b` | **Rápido `A(nr)`** (`enable_thinking=False`, `temp=0.1`) | • **Fase 3 (Nivel 0):** SQL 1-shot sin tools<br/>• **Fase 4:** JSON único post-SQL (redacción + explicación + frases voz + selección de visualizaciones)<br/>• Aclaraciones (`ambigua`) y resumen de informe PDF manual | `AsyncOpenAI` (`chat.completions`) | `AgentLLMPort` |
-| `prelude-9b` | **Estándar `P(r)`** (razonamiento activo, `temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`) | **Fase 3 (Nivel 1):** agente SQL con tool calling (`executa_sql`, `descriu_taula`) y primer escalado desde `A(nr)` | `AsyncOpenAI` (`chat.completions`) | `AgentLLMPort` |
-| `alia-40b` | **Razonamiento `A(r)`** (razonamiento activo, `temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`) | **Fase 3 (Nivel 2):** agente SQL para consultas complejas y respaldo final tras fallos de `P(r)` | `AsyncOpenAI` (`chat.completions`) | `AgentLLMPort` |
-| `matxa-tts-ca` | `response_format="mp3"`, `voice="0".."7"` | **Fase 5:** síntesis de voz frase a frase en paralelo (`Semaphore(2)`) | `AsyncOpenAI` (`audio.speech`) | `VeuPort` |
+| `whisper-large-v3-ca` | `language="ca"`, `json` | Transcripció de veu → text (Fase 1) | `AsyncOpenAI` (`audio.transcriptions`) | `TranscripcioPort` |
+| `catdecide-1` | `/chat/completions` (JSON tipat, sense `temperature`/`max_tokens`) | **Fase 2A:** triatge de cobertura BD, intenció i drecera de follow-up · **Fase 2B:** puntuació `score` de complexitat SQL (`0/1/2`) | `AsyncOpenAI` (`chat.completions`) | `DecisioPort` |
+| `alia-40b` | **Ràpid `A(nr)`** (`enable_thinking=False`, `temp=0.1`) | • **Fase 3 (Nivell 0):** SQL 1-shot sense tools<br/>• **Fase 4:** JSON únic post-SQL (redacció + explicació + frases veu + selecció de visualitzacions)<br/>• Aclariments (`ambigua`) i resum d'informe PDF manual | `AsyncOpenAI` (`chat.completions`) | `AgentLLMPort` |
+| `prelude-9b` | **Estàndard `P(r)`** (raonament actiu, `temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`) | **Fase 3 (Nivell 1):** agent SQL amb tool calling (`executa_sql`, `descriu_taula`) i primer escalat des de `A(nr)` | `AsyncOpenAI` (`chat.completions`) | `AgentLLMPort` |
+| `alia-40b` | **Raonament `A(r)`** (raonament actiu, `temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`) | **Fase 3 (Nivell 2):** agent SQL per a consultes complexes i respatller final després de fallades de `P(r)` | `AsyncOpenAI` (`chat.completions`) | `AgentLLMPort` |
+| `matxa-tts-ca` | `response_format="mp3"`, `voice="0".."7"` | **Fase 5:** síntesi de veu frase a frase en paral·lel (`Semaphore(2)`) | `AsyncOpenAI` (`audio.speech`) | `VeuPort` |
 
 ---
 
-## 2. Diagrama definitivo del pipeline agéntico
+## 2. Diagrama definitiu del pipeline agèntic
 
 ```mermaid
 flowchart TB
@@ -97,99 +97,99 @@ flowchart TB
 
 ---
 
-## 3. Especificación detallada por fase
+## 3. Especificació detallada per fase
 
-### Fase 1 · Entrada y contexto conversacional
-- **Voz:** `whisper-large-v3-ca` (`language="ca"`, `file=("pregunta.wav", audio_bytes, "audio/wav")`; si llega WebM, `ffmpeg` lo convierte a OGG/Opus mono). Emite `event: transcripcio`.
-- **Texto:** salta `whisper-large-v3-ca`.
-- **Historial:** se recuperan de `ConversesPort` los últimos **3 turnos con `estat == "ok"`** de la conversación (`pregunta`, `text_resposta`, `consulta.sql` y el `consulta_id` del último turno para poder cargar su `Resultat` desde Parquet si se activa el atajo de follow-up).
+### Fase 1 · Entrada i context conversacional
+- **Veu:** `whisper-large-v3-ca` (`language="ca"`, `file=("pregunta.wav", audio_bytes, "audio/wav")`; si arriba WebM, `ffmpeg` el converteix a OGG/Opus mono). Emet `event: transcripcio`.
+- **Text:** salta `whisper-large-v3-ca`.
+- **Historial:** es recuperen de `ConversesPort` els últims **3 torns amb `estat == "ok"`** de la conversa (`pregunta`, `text_resposta`, `consulta.sql` i el `consulta_id` de l'últim torn per poder carregar el seu `Resultat` des de Parquet si s'activa la drecera de follow-up).
 
 ---
 
-### Fase 2A · Triaje de cobertura e intención (`catdecide-1`, Barrera 1 de BD acotada)
+### Fase 2A · Triatge de cobertura i intenció (`catdecide-1`, Barrera 1 de BD acotada)
 
-Se realiza una llamada limpia a `catdecide-1` (solo decisiones del plano semántico del usuario; **no** se mezcla aquí la complejidad SQL).
+Es fa una crida neta a `catdecide-1` (només decisions del pla semàntic de l'usuari; **no** s'hi barreja la complexitat SQL).
 
-- **`state` enviado:** objeto JSON (o texto estructurado) con:
-  - `pregunta`: texto exacto del usuario.
-  - `cobertura_bd`: salida compacta de `CatalegPort.cobertura()` (~150–250 palabras listando temáticas, indicadores, ámbito territorial y rangos de años reales de la BD).
-  - `torn_anterior` *(solo si existe turno previo `ok`)*: `{pregunta_previa, text_resposta_previa, columnes_previes}`.
-- **Preguntas en la llamada:**
+- **`state` enviat:** objecte JSON (o text estructurat) amb:
+  - `pregunta`: text exacte de l'usuari.
+  - `cobertura_bd`: sortida compacta de `CatalegPort.cobertura()` (~150–250 paraules que llisten temàtiques, indicadors, àmbit territorial i rangs d'anys reals de la BD).
+  - `torn_anterior` *(només si existeix torn previ `ok`)*: `{pregunta_previa, text_resposta_previa, columnes_previes}`.
+- **Preguntes a la crida:**
   1. `intencio` (`type: "choice"`):
      - `dades`: *"Demana xifres, llistes, comparacions, evolucions o mapes sobre indicadors que SÍ formen part de `cobertura_bd` (o una repregunta sobre el `torn_anterior`)."*
      - `fora_abast`: *"Demana un tema, territori o indicador que NO existeix a `cobertura_bd` (ex.: trànsit, temps, futbol, preus de lloguer, altres països) o no té relació amb dades públiques de Catalunya."*
      - `ambigua`: *"Sembla relacionada amb `cobertura_bd`, però manca informació essencial (l'indicador, el territori o què es vol comparar) i no es pot deduir del `torn_anterior`."*
      - `no_ho_diu`: *"El text no ho diu o no s'entén la petició."*
-  2. `nomes_explicacio_previa` (`type: "noul"`, **solo incluida si hay `torn_anterior`**):
+  2. `nomes_explicacio_previa` (`type: "noul"`, **només inclosa si hi ha `torn_anterior`**):
      - *"La pregunta actual es pot respondre exclusivament reformulant, resumint o aclarint el `torn_anterior` sense aplicar cap nou filtre, ordenació, territori, període ni càlcul nou sobre la base de dades?"*
 
-- **Reglas exactas de enrutamiento en 2A:**
-  1. **Fail-open:** si `catdecide-1` falla (excepción de red, timeout > 20 s, `429`/`5xx` o JSON malformado) → se continúa como `intencio="dades"`, `nomes_explicacio_previa=False`.
-  2. Si `intencio == "fora_abast"` y `confidence >= 0.75` → corta inmediatamente y devuelve `Resposta(estat="fora_abast")` con un mensaje claro en catalán advirtiendo que el tema no está en los datos e indicando qué temáticas cubre la BD.
-  3. Si `intencio == "dades"` y `confidence >= 0.80`:
-     - Si existe `nomes_explicacio_previa` con **`decided == True` y `choice == "true"`** → **Atajo follow-up**: se carga el último `Resultat` desde `ConversesPort.resultat(ultim_id)`, se reutilizan sus `fets` y muestra (≤ 20 filas) y se salta directamente a **Fase 4** (sin consultar DuckDB).
-     - En cualquier otro caso → pasa a **Fase 2B**.
-  4. En el resto de casos (`ambigua`, `no_ho_diu`, o `dades` con `confidence < 0.80`) → `alia-40b (nr)` genera `Aclariment` (`pregunta` + 2–4 `opcions`, prompt `aclariment.md`) → `Resposta(estat="aclariment")`.
+- **Regles exactes d'encaminament a 2A:**
+  1. **Fail-open:** si `catdecide-1` falla (excepció de xarxa, timeout > 20 s, `429`/`5xx` o JSON malformat) → es continua com a `intencio="dades"`, `nomes_explicacio_previa=False`.
+  2. Si `intencio == "fora_abast"` i `confidence >= 0.75` → talla immediatament i retorna `Resposta(estat="fora_abast")` amb un missatge clar en català que adverteix que el tema no és a les dades i indica quines temàtiques cobreix la BD.
+  3. Si `intencio == "dades"` i `confidence >= 0.80`:
+     - Si existeix `nomes_explicacio_previa` amb **`decided == True` i `choice == "true"`** → **Drecera follow-up**: es carrega l'últim `Resultat` des de `ConversesPort.resultat(ultim_id)`, se'n reutilitzen els `fets` i la mostra (≤ 20 files) i se salta directament a la **Fase 4** (sense consultar DuckDB).
+     - En qualsevol altre cas → passa a la **Fase 2B**.
+  4. En la resta de casos (`ambigua`, `no_ho_diu`, o `dades` amb `confidence < 0.80`) → `alia-40b (nr)` genera `Aclariment` (`pregunta` + 2–4 `opcions`, prompt `aclariment.md`) → `Resposta(estat="aclariment")`.
 
-> **Por qué `confidence >= 0.80` en `dades` y `decided == True` en `nomes_explicacio_previa`:** según la guía oficial, el umbral calibrado de `decided` en `choice` es ~98,6 %, demasiado estricto para una clasificación abierta de preguntas naturales (un 94 % de confianza devolvería `decided: false`). En cambio, para saltarse DuckDB en un follow-up (`noul`, umbral ~96 %), sí exigimos `decided == True` para no responder nunca con datos obsoletos ante un cambio de filtro.
+> **Per què `confidence >= 0.80` a `dades` i `decided == True` a `nomes_explicacio_previa`:** segons la guia oficial, el llindar calibrat de `decided` a `choice` és ~98,6 %, massa estricte per a una classificació oberta de preguntes naturals (un 94 % de confiança retornaria `decided: false`). En canvi, per saltar-se DuckDB en un follow-up (`noul`, llindar ~96 %), sí que exigim `decided == True` per no respondre mai amb dades obsoletes davant d'un canvi de filtre.
 
 ---
 
-### Fase 2B · Clasificación de complejidad SQL (`catdecide-1`, condicional)
+### Fase 2B · Classificació de complexitat SQL (`catdecide-1`, condicional)
 
-Solo se ejecuta cuando Fase 2A confirma que hay que consultar DuckDB. Tiene un `state` pequeño y dedicado, sin ruido de cobertura general:
+Només s'executa quan la Fase 2A confirma que cal consultar DuckDB. Té un `state` petit i dedicat, sense soroll de cobertura general:
 
-- **`state` enviado:** `{pregunta, historial_sql (últimes 3 SQL si n'hi ha), taules_disponibles (nom + descripció breu de cada taula/vista)}`.
+- **`state` enviat:** `{pregunta, historial_sql (últimes 3 SQL si n'hi ha), taules_disponibles (nom + descripció breu de cada taula/vista)}`.
 - **Pregunta única (`type: "score"`):**
   - `complexitat_sql`: *"Quina complexitat tècnica té la consulta SQL de DuckDB necessària per respondre aquesta pregunta amb `taules_disponibles`?"*
-  - `criteria` (de menos a más):
+  - `criteria` (de menys a més):
     - `"0"` (`trivial`): *"Consulta directa sobre una sola taula o vista ja preparada (filtre simple, ordenació, top-N o selecció directa sense joins)."*
     - `"1"` (`estandard`): *"Agregació (GROUP BY), comparativa, piràmide, càlcul de variacions, o repregunta que modifica filtres o territori sobre la consulta anterior."*
     - `"2"` (`complexa`): *"Encreuament de múltiples taules (JOIN), subconsultes, funcions de finestra o càlculs estadístics/multidimensionals complexos."*
-- **Mapeo:** `"0"` → `trivial` (`A(nr)`), `"1"` → `estandard` (`P(r)`), `"2"` → `complexa` (`A(r)`).
-- **Fail-open:** si 2B falla o excede 15 s → `estandard` (`P(r)`).
+- **Mapatge:** `"0"` → `trivial` (`A(nr)`), `"1"` → `estandard` (`P(r)`), `"2"` → `complexa` (`A(r)`).
+- **Fail-open:** si 2B falla o excedeix 15 s → `estandard` (`P(r)`).
 
 ---
 
-### Fase 3 · Agente SQL escalonado y Barrera 2 de BD acotada
+### Fase 3 · Agent SQL esglaonat i Barrera 2 de BD acotada
 
-#### Presupuesto y escalado unidireccional (`A(nr)` → `P(r)` → `A(r)`)
-- **Tope global:** **máximo 4 intentos de ejecución/llamada SQL** en total (entre todos los tiers).
-- **Contexto inyectado en el system prompt:** salida completa de `CatalegPort.esquema_complet()` (las tablas/vistas con columnas, tipos, etiquetas y bloque `cobertura`: años disponibles, ámbito territorial, restricciones) + reglas DuckDB (`periode` en lugar de `any`, códigos Idescat `VARCHAR` con ceros a la izquierda, prohibido `SELECT *`, priorizar vistas `v_*`). Mientras quepa en ≤ 4.000 tokens se inyecta completo para acertar en el intento 1 sin gastar una vuelta en `descriu_taula`.
-- **Historial:** últimos 3 turnos `ok` (`user`: pregunta · `assistant`: SQL usada).
+#### Pressupost i escalat unidireccional (`A(nr)` → `P(r)` → `A(r)`)
+- **Límit global:** **màxim 4 intents d'execució/crida SQL** en total (entre tots els nivells).
+- **Context injectat al system prompt:** sortida completa de `CatalegPort.esquema_complet()` (les taules/vistes amb columnes, tipus, etiquetes i bloc `cobertura`: anys disponibles, àmbit territorial, restriccions) + regles DuckDB (`periode` en lloc d'`any`, codis Idescat `VARCHAR` amb zeros a l'esquerra, prohibit `SELECT *`, prioritzar vistes `v_*`). Mentre càpiga en ≤ 4.000 tokens s'injecta complet per encertar a l'intent 1 sense gastar una volta a `descriu_taula`.
+- **Historial:** últims 3 torns `ok` (`user`: pregunta · `assistant`: SQL usada).
 
-| Tier | Modelo | Modo | Comportamiento exacto | Regla de escalado |
+| Nivell | Model | Mode | Comportament exacte | Regla d'escalat |
 | --- | --- | --- | --- | --- |
-| **Nivel 0 (`trivial`)** | `alia-40b` | `A(nr)`: `temp=0.1`, `max_tokens=1024`, `enable_thinking=False`, **sin tools** | Prompt `sql_trivial.md`. Devuelve JSON `{"estat": "sql", "sql": "SELECT ..."}` o `{"estat": "fora_cobertura", "motiu": "..."}`. 1 solo disparo. | Si el JSON falla, `GuardaSQL` bloquea, DuckDB da error o devuelve 0 filas → **escala inmediatamente a Nivel 1 (`P(r)`)** inyectando la SQL fallida y el error. |
-| **Nivel 1 (`estandard`)** | `prelude-9b` | `P(r)`: `temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`, **razonamiento activo + tools** | Prompt `agent_sql.md`. Tools: `executa_sql(sql)`, `descriu_taula(nom)` y `declarar_fora_cobertura(motiu)`. Timeout 45 s por llamada. | Tras **2 fallos en `P(r)`** (error DuckDB, bloqueada por guarda, timeout 45 s o `finish_reason=="length"` vacío) → **escala a Nivel 2 (`A(r)`)** conservando el historial de errores del bucle. |
-| **Nivel 2 (`complexa`)** | `alia-40b` | `A(r)`: `temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`, **razonamiento activo + tools** | Mismo prompt y tools que `P(r)`. Timeout 45 s por llamada. | Consume los intentos restantes hasta el tope global de **4 intentos**. |
+| **Nivell 0 (`trivial`)** | `alia-40b` | `A(nr)`: `temp=0.1`, `max_tokens=1024`, `enable_thinking=False`, **sense tools** | Prompt `sql_trivial.md`. Retorna JSON `{"estat": "sql", "sql": "SELECT ..."}` o `{"estat": "fora_cobertura", "motiu": "..."}`. 1 sol tret. | Si el JSON falla, `GuardaSQL` bloqueja, DuckDB dona error o retorna 0 files → **escala immediatament al Nivell 1 (`P(r)`)** injectant la SQL fallida i l'error. |
+| **Nivell 1 (`estandard`)** | `prelude-9b` | `P(r)`: `temp=0.6`, `top_p=0.95`, `max_tokens=16384`, `stream=True`, **raonament actiu + tools** | Prompt `agent_sql.md`. Tools: `executa_sql(sql)`, `descriu_taula(nom)` i `declarar_fora_cobertura(motiu)`. Timeout 45 s per crida. | Després de **2 fallades a `P(r)`** (error DuckDB, bloquejada per la guarda, timeout 45 s o `finish_reason=="length"` buit) → **escala al Nivell 2 (`A(r)`)** conservant l'historial d'errors del bucle. |
+| **Nivell 2 (`complexa`)** | `alia-40b` | `A(r)`: `temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`, **raonament actiu + tools** | Mateix prompt i tools que `P(r)`. Timeout 45 s per crida. | Consumeix els intents restants fins al límit global de **4 intents**. |
 
-#### Seguridad obligatoria (`GuardaSQL`)
-- Toda sentencia SQL propuesta (venga de `A(nr)`, `P(r)` o `A(r)`) pasa obligatoriamente por `GuardaSQLPort.validar(sql, consulta_id)` (`sqlglot`, dialecto DuckDB: 1 sentencia `SELECT`/`WITH`, lista blanca de `CatalegPort.taules()`, sin `ATTACH`/`COPY`/`PRAGMA`/`read_*`/`glob`/`httpfs`, `LIMIT 100000`) antes de `ConsultaDadesPort.executar()` (`read_only=True`, `SQL_TIMEOUT_S`).
-- Si todos los intentos ejecutados acabaron en `SqlBloquejada` → se lanza `SqlBloquejada` (evento SSE `error: SQL_BLOQUEJADA` y queda registrada en `GET /seguretat/bloquejades`).
+#### Seguretat obligatòria (`GuardaSQL`)
+- Tota sentència SQL proposada (vingui de `A(nr)`, `P(r)` o `A(r)`) passa obligatòriament per `GuardaSQLPort.validar(sql, consulta_id)` (`sqlglot`, dialecte DuckDB: 1 sentència `SELECT`/`WITH`, llista blanca de `CatalegPort.taules()`, sense `ATTACH`/`COPY`/`PRAGMA`/`read_*`/`glob`/`httpfs`, `LIMIT 100000`) abans de `ConsultaDadesPort.executar()` (`read_only=True`, `SQL_TIMEOUT_S`).
+- Si tots els intents executats han acabat en `SqlBloquejada` → es llança `SqlBloquejada` (esdeveniment SSE `error: SQL_BLOQUEJADA` i queda registrada a `GET /seguretat/bloquejades`).
 
-#### Barrera 2: detección explícita de datos inexistentes en la BD
-1. **Declaración explícita `fora_cobertura`:** si el modelo detecta en los metadatos de cobertura del esquema que el año, municipio o indicador concreto no existe (p. ej. *«Renda del 2025»* cuando `renda_municipis` llega a 2023, *«Població del 2018»*, o un municipio de < 5.000 hab. en renta), llama a `declarar_fora_cobertura(motiu)` (o devuelve `estat: "fora_cobertura"` en Nivel 0). El bucle **corta de inmediato sin malgastar reintentos** y devuelve `Resposta(estat="sense_dades", text_resposta=motiu)`.
-2. **Consulta válida con 0 filas en DuckDB:**
-   - **1.ª vez con 0 filas:** se devuelve al modelo el mensaje `"La consulta és vàlida però ha retornat 0 files. Comprova accents, majúscules (fes servir ILIKE), codis amb zeros o si el període/municipi no existeix a la cobertura."` para permitir **como máximo 1 verificación de filtro/topónimo**.
-   - **2.ª vez con 0 filas (o si declara `fora_cobertura`):** corta y devuelve `Resposta(estat="sense_dades")` explicando que no hay registros para ese criterio dentro de la cobertura de la BD.
+#### Barrera 2: detecció explícita de dades inexistents a la BD
+1. **Declaració explícita `fora_cobertura`:** si el model detecta a les metadades de cobertura de l'esquema que l'any, municipi o indicador concret no existeix (p. ex. *«Renda del 2025»* quan `renda_municipis` arriba al 2023, *«Població del 2018»*, o un municipi de < 5.000 hab. en renda), crida a `declarar_fora_cobertura(motiu)` (o retorna `estat: "fora_cobertura"` al Nivell 0). El bucle **talla immediatament sense malgastar reintents** i retorna `Resposta(estat="sense_dades", text_resposta=motiu)`.
+2. **Consulta vàlida amb 0 files a DuckDB:**
+   - **1a vegada amb 0 files:** es retorna al model el missatge `"La consulta és vàlida però ha retornat 0 files. Comprova accents, majúscules (fes servir ILIKE), codis amb zeros o si el període/municipi no existeix a la cobertura."` per permetre **com a màxim 1 verificació de filtre/topònim**.
+   - **2a vegada amb 0 files (o si declara `fora_cobertura`):** talla i retorna `Resposta(estat="sense_dades")` explicant que no hi ha registres per a aquest criteri dins de la cobertura de la BD.
 
 ---
 
-### Fase 4 · Preparación Python + Agente Post-SQL (`alia-40b` rápido) + Ensamblado `ChartSpec`
+### Fase 4 · Preparació Python + Agent Post-SQL (`alia-40b` ràpid) + Assemblatge `ChartSpec`
 
-#### 4.1. Preparación compacta en Python (nunca la tabla cruda entera)
-A partir de `Resultat` (o del `Resultat` previo si viene del atajo de follow-up), Python construye:
-- `esquema_resultat`: lista de columnas `{camp, etiqueta, tipus, unitat}` + `files_totals`.
-- `fets`: calculados determinísticamente por `domain/fets.py` (máximo, mínimo, total, media/variación si aplica, rango temporal).
-- `mostra`: primeras **≤ 20 filas** de `Resultat.files`.
+#### 4.1. Preparació compacta en Python (mai la taula crua sencera)
+A partir de `Resultat` (o del `Resultat` previ si ve de la drecera de follow-up), Python construeix:
+- `esquema_resultat`: llista de columnes `{camp, etiqueta, tipus, unitat}` + `files_totals`.
+- `fets`: calculats determinísticament per `domain/fets.py` (màxim, mínim, total, mitjana/variació si escau, rang temporal).
+- `mostra`: primeres **≤ 20 files** de `Resultat.files`.
 
-> **Regla de oro de los números (D24, D58):** el LLM **nunca** ve 947 ni 100.000 filas (protege los 32.768 tokens de contexto) y **nunca inventa ni calcula cifras**: solo cita valores presentes en `fets` o en `mostra`.
+> **Regla d'or dels números (D24, D58):** l'LLM **mai** no veu 947 ni 100.000 files (protegeix els 32.768 tokens de context) i **mai no inventa ni calcula xifres**: només cita valors presents a `fets` o a `mostra`.
 
-#### 4.2. Llamada única JSON a `alia-40b` rápido (`A(nr)`)
-- **Parámetros:** `model="alia-40b"`, `temperature=0.1`, `max_tokens=2048`, `extra_body={"chat_template_kwargs": {"enable_thinking": False}}`.
-- **Prompt:** `sintesi_visualitzacio.md`. Recibe: `pregunta`, `sql` (o `null` en atajo follow-up), `esquema_resultat`, `fets`, `mostra`, `tipus_preferit` (opcional) y la lista concisa de los 16 tipos de gráfico válidos (`docs/06`).
-- **Esquema JSON de salida obligatorio (`SintesiResposta`):**
+#### 4.2. Crida única JSON a `alia-40b` ràpid (`A(nr)`)
+- **Paràmetres:** `model="alia-40b"`, `temperature=0.1`, `max_tokens=2048`, `extra_body={"chat_template_kwargs": {"enable_thinking": False}}`.
+- **Prompt:** `sintesi_visualitzacio.md`. Rep: `pregunta`, `sql` (o `null` en drecera follow-up), `esquema_resultat`, `fets`, `mostra`, `tipus_preferit` (opcional) i la llista concisa dels 16 tipus de gràfic vàlids (`docs/06`).
+- **Esquema JSON de sortida obligatori (`SintesiResposta`):**
 
 ```json
 {
@@ -224,78 +224,78 @@ A partir de `Resultat` (o del `Resultat` previo si viene del atajo de follow-up)
 }
 ```
 
-- **Nota en atajo de follow-up (`nomes_explicacio_previa`):** si no hubo SQL nueva, `visualitzacions` puede devolverse vacío o reutilizando la visualización del turno previo (en el SSE se entrega la nueva `text_resposta` + `frases_veu` sin romper ni vaciar la tarjeta anterior).
+- **Nota en drecera de follow-up (`nomes_explicacio_previa`):** si no hi ha hagut SQL nova, `visualitzacions` es pot retornar buit o reutilitzant la visualització del torn previ (a l'SSE s'entrega la nova `text_resposta` + `frases_veu` sense trencar ni buidar la targeta anterior).
 
-#### 4.3. Validación, ensamblado y degradación en Python (`domain/visualitzacio.py`)
-1. **Parseo JSON:** se valida con Pydantic (`SintesiResposta`). Si viene envuelto en ```json ... ``` se limpia; si falla la validación, se hace **1 reintento** pasando el error de esquema al mismo `A(nr)`.
-2. **Validación estructural y cálculo numérico/geo (`visualitzacio.py`):**
-   - Verifica cada `PropostaVisualitzacio` contra `Resultat.columnes` (detalles en [`docs/06-visualizacion.md`](06-visualizacion.md)).
-   - Descarta propuestas incoherentes o con columnas inexistentes.
-   - Delega cálculos exactos a `estadistica.py` (bins de histograma, cuartiles de boxplot, signo negativo de `homes` en pirámide), `mostreig.py` (LTTB / `top_n` > 2.000 filas) y `geo.py` (`geo.capes` con códigos Idescat).
-   - El primer `ChartSpec` válido pasa a `principal` y los siguientes (máx. 3) a `alternatives`. Si ninguno supera la validación → `principal = ChartSpec(tipus="taula")`.
-3. **Fallback determinista si el 2.º intento JSON también falla:**
-   - `text_resposta`: plantilla determinista generada desde `fets`.
-   - `explicacio`: plantilla desde `sqlglot` (`origen_explicacio = "plantilla"`).
-   - `frases_veu`: `[text_resposta]` sin Markdown.
+#### 4.3. Validació, assemblatge i degradació en Python (`domain/visualitzacio.py`)
+1. **Parseig JSON:** es valida amb Pydantic (`SintesiResposta`). Si ve embolicat en ```json ... ``` es neteja; si falla la validació, es fa **1 reintent** passant l'error d'esquema al mateix `A(nr)`.
+2. **Validació estructural i càlcul numèric/geo (`visualitzacio.py`):**
+   - Verifica cada `PropostaVisualitzacio` contra `Resultat.columnes` (detalls a [`docs/06-visualizacion.md`](06-visualizacion.md)).
+   - Descarta propostes incoherents o amb columnes inexistents.
+   - Delega càlculs exactes a `estadistica.py` (bins d'histograma, quartils de boxplot, signe negatiu d'`homes` en piràmide), `mostreig.py` (LTTB / `top_n` > 2.000 files) i `geo.py` (`geo.capes` amb codis Idescat).
+   - El primer `ChartSpec` vàlid passa a `principal` i els següents (màx. 3) a `alternatives`. Si cap no supera la validació → `principal = ChartSpec(tipus="taula")`.
+3. **Fallback determinista si el 2n intent JSON també falla:**
+   - `text_resposta`: plantilla determinista generada des de `fets`.
+   - `explicacio`: plantilla des de `sqlglot` (`origen_explicacio = "plantilla"`).
+   - `frases_veu`: `[text_resposta]` sense Markdown.
    - `visualitzacio`: `ChartSpec(tipus="taula")`.
 
 ---
 
-### Fase 5 · Entrega SSE y Voz en paralelo (`matxa-tts-ca`)
-- En cuanto Fase 4 termina, `RespondrePregunta` emite **`event: resultat`** por SSE con la `Resposta` completa (`text_resposta`, `consulta`, `visualitzacio`, `taula`, `fonts`, `temps_ms`).
-- **En paralelo** (sin bloquear `event: resultat`), si `resposta_veu == True`:
-  - También se pueden locutar los mensajes cortos de `fora_abast`, `aclariment` y `sense_dades`.
-  - Cada frase de `frases_veu` pasa por `adapters/outbound/aina/normalitzador.py` (elimina cualquier resto de Markdown, expande fechas `12/12` → `12 de desembre`, números, `%` y símbolos).
-  - Se sintetiza con `matxa-tts-ca` (`voice=str(TTS_VOICE)`, `response_format="mp3"`) **frase a frase**, con un semáforo **`asyncio.Semaphore(2)`** para emitir `event: audio` en orden estricto (`ordre: 1..n`) sin saturar el límite de 60 RPM / 20 concurrentes.
-  - Al terminar todas las frases, se concatena el MP3 final para `audio_url` y se emite `event: fi`.
-  - Si Matxa falla en alguna frase, se registra warning y **la respuesta visual/escrita sigue entregándose con normalidad**.
+### Fase 5 · Entrega SSE i Veu en paral·lel (`matxa-tts-ca`)
+- Tan bon punt acaba la Fase 4, `RespondrePregunta` emet **`event: resultat`** per SSE amb la `Resposta` completa (`text_resposta`, `consulta`, `visualitzacio`, `taula`, `fonts`, `temps_ms`).
+- **En paral·lel** (sense bloquejar `event: resultat`), si `resposta_veu == True`:
+  - També es poden locutar els missatges curts de `fora_abast`, `aclariment` i `sense_dades`.
+  - Cada frase de `frases_veu` passa per `adapters/outbound/aina/normalitzador.py` (elimina qualsevol resta de Markdown, expandeix dates `12/12` → `12 de desembre`, números, `%` i símbols).
+  - Se sintetitza amb `matxa-tts-ca` (`voice=str(TTS_VOICE)`, `response_format="mp3"`) **frase a frase**, amb un semàfor **`asyncio.Semaphore(2)`** per emetre `event: audio` en ordre estricte (`ordre: 1..n`) sense saturar el límit de 60 RPM / 20 concurrents.
+  - En acabar totes les frases, es concatena l'MP3 final per a `audio_url` i s'emet `event: fi`.
+  - Si Matxa falla en alguna frase, es registra un avís i **la resposta visual/escrita es continua entregant amb normalitat**.
 
 ---
 
-### Modo comprobador (`docs/23`)
+### Mode comprovador (`docs/23`)
 
-Si la frase es una afirmación con una cifra (regla en Python `es_afirmacio` o intención `afirmacio` de `catdecide-1`) o llega con `mode: "comprovar"`, el pipeline cambia en tres puntos:
+Si la frase és una afirmació amb una xifra (regla en Python `es_afirmacio` o intenció `afirmacio` de `catdecide-1`) o arriba amb `mode: "comprovar"`, el pipeline canvia en tres punts:
 
-1. **Extracción** con `alia-40b` (`prompts/extreure_afirmacio.md`): tipo, territorios, medida, año, valor y comparador; Python vuelve a leer el valor de la frase.
-2. **Consulta:** la población (municipio, provincia, Catalunya, España) y la renta de España van con SQL determinista; el resto, por el agente de Fase 3 con la afirmación reformulada como pregunta. No se ofrecen niveles D62.
-3. **Veredicto y síntesis:** el veredicto lo decide `domain/comprovacio.py`, nunca el LLM. La síntesis recibe el veredicto y la diferencia ya calculados, y la verificación de cifras acepta el valor afirmado. Por voz, la primera frase empieza por el veredicto («No ben bé: …»).
+1. **Extracció** amb `alia-40b` (`prompts/extreure_afirmacio.md`): tipus, territoris, mesura, any, valor i comparador; Python torna a llegir el valor de la frase.
+2. **Consulta:** la població (municipi, província, Catalunya, Espanya) i la renda d'Espanya van amb SQL determinista; la resta, per l'agent de la Fase 3 amb l'afirmació reformulada com a pregunta. No s'ofereixen nivells D62.
+3. **Veredicte i síntesi:** el veredicte el decideix `domain/comprovacio.py`, mai l'LLM. La síntesi rep el veredicte i la diferència ja calculats, i la verificació de xifres accepta el valor afirmat. Per veu, la primera frase comença pel veredicte («No ben bé: …»).
 
-Resultados con Aina real: `docs/23` §11 (9/9 en cuatro tandas).
+Resultats amb Aina real: `docs/23` §11 (9/9 en quatre tandes).
 
-## 4. Política global de timeouts, límites y resiliencia
+## 4. Política global de timeouts, límits i resiliència
 
-| Parámetro / Situación | Valor / Acción exacta |
+| Paràmetre / Situació | Valor / Acció exacta |
 | --- | --- |
-| Presupuesto global por consulta | **90 s** (`TEMPS_ESGOTAT` si se excede) |
-| Timeout por llamada LLM en streaming (`P(r)`, `A(r)`) | **45 s** (evita corte `408` de ~2 min sin streaming; si vence, escala al siguiente tier) |
-| Timeout `catdecide-1` (2A / 2B) | **20 s** en 2A / **15 s** en 2B (fail-open si vence) |
-| Timeout `alia-40b (nr)` (Nivel 0 / Fase 4) | **30 s** |
-| `finish_reason == "length"` sin `content` ni `tool_calls` | El razonamiento agotó tokens → escalar de `P(r)` a `A(r)` (o fallar controlado si ya está en `A(r)`) |
-| `reasoning_content` | **Nunca** se muestra al usuario ni se guarda en SQLite; solo logs `DEBUG` |
-| Concurrencia TTS (`matxa-tts-ca`) | `asyncio.Semaphore(2)` (protege 60 RPM / 20 concurrentes del equipo) |
-| Datos crudos para distribución (`histograma`/`caixa`) | Permitido hasta `LIMIT 100000` de la guarda; el LLM solo ve `fets` + ≤ 20 filas y el frontend solo recibe los bins/cuartiles ya calculados |
+| Pressupost global per consulta | **90 s** (`TEMPS_ESGOTAT` si s'excedeix) |
+| Timeout per crida LLM en streaming (`P(r)`, `A(r)`) | **45 s** (evita el tall `408` de ~2 min sense streaming; si venç, escala al nivell següent) |
+| Timeout `catdecide-1` (2A / 2B) | **20 s** a 2A / **15 s** a 2B (fail-open si venç) |
+| Timeout `alia-40b (nr)` (Nivell 0 / Fase 4) | **30 s** |
+| `finish_reason == "length"` sense `content` ni `tool_calls` | El raonament ha esgotat els tokens → escalar de `P(r)` a `A(r)` (o fallar de manera controlada si ja és a `A(r)`) |
+| `reasoning_content` | **Mai** es mostra a l'usuari ni es desa a SQLite; només logs `DEBUG` |
+| Concurrència TTS (`matxa-tts-ca`) | `asyncio.Semaphore(2)` (protegeix 60 RPM / 20 concurrents de l'equip) |
+| Dades crues per a distribució (`histograma`/`caixa`) | Permès fins a `LIMIT 100000` de la guarda; l'LLM només veu `fets` + ≤ 20 files i el frontend només rep els bins/quartils ja calculats |
 
 ---
 
-## 5. Prompts requeridos (`adapters/outbound/aina/prompts/`)
+## 5. Prompts requerits (`adapters/outbound/aina/prompts/`)
 
-Todos en catalán, versionados en Markdown y cargados en memoria al arrancar:
+Tots en català, versionats en Markdown i carregats en memòria en arrencar:
 
-| Fichero | Modelo | Responsabilidad exacta |
+| Fitxer | Model | Responsabilitat exacta |
 | --- | --- | --- |
-| `sql_trivial.md` | `alia-40b (nr)` | Nivel 0 (1-shot sin tools): recibe esquema + cobertura + historial y devuelve JSON estricto `{"estat": "sql", "sql": "..."}` o `{"estat": "fora_cobertura", "motiu": "..."}`. |
-| `agent_sql.md` | `prelude-9b (r)` / `alia-40b (r)` | Niveles 1 y 2 (con tools): dialecto DuckDB, solo `SELECT`, usar `periode`, códigos Idescat con ceros, priorizar vistas `v_*`, cuándo llamar a `declarar_fora_cobertura(motiu)` sin inventar SQL y cómo corregir errores/0 filas. |
-| `sintesi_visualitzacio.md` | `alia-40b (nr)` | Fase 4: devuelve JSON estricto (`SintesiResposta`) con `text_resposta` (1–3 frases, Markdown limitado, solo cifras de `fets`/muestra), `explicacio` (SQL en palabras), `frases_veu` (sin Markdown) y `visualitzacions` (1–4 propuestas coherentes del catálogo de 16 tipos, respetando `tipus_preferit` si encaja). |
-| `aclariment.md` | `alia-40b (nr)` | Redacta 1 pregunta corta de aclaración en catalán + 2–4 opciones concretas dentro de la cobertura real de la BD. |
-| `resum_informe.md` | `alia-40b (nr)` | Resumen ejecutivo para el informe PDF disparado manualmente desde el frontend (fuera del pipeline de respuesta). |
+| `sql_trivial.md` | `alia-40b (nr)` | Nivell 0 (1-shot sense tools): rep esquema + cobertura + historial i retorna JSON estricte `{"estat": "sql", "sql": "..."}` o `{"estat": "fora_cobertura", "motiu": "..."}`. |
+| `agent_sql.md` | `prelude-9b (r)` / `alia-40b (r)` | Nivells 1 i 2 (amb tools): dialecte DuckDB, només `SELECT`, fer servir `periode`, codis Idescat amb zeros, prioritzar vistes `v_*`, quan cridar a `declarar_fora_cobertura(motiu)` sense inventar SQL i com corregir errors/0 files. |
+| `sintesi_visualitzacio.md` | `alia-40b (nr)` | Fase 4: retorna JSON estricte (`SintesiResposta`) amb `text_resposta` (1–3 frases, Markdown limitat, només xifres de `fets`/mostra), `explicacio` (SQL en paraules), `frases_veu` (sense Markdown) i `visualitzacions` (1–4 propostes coherents del catàleg de 16 tipus, respectant `tipus_preferit` si encaixa). |
+| `aclariment.md` | `alia-40b (nr)` | Redacta 1 pregunta curta d'aclariment en català + 2–4 opcions concretes dins de la cobertura real de la BD. |
+| `resum_informe.md` | `alia-40b (nr)` | Resum executiu per a l'informe PDF disparat manualment des del frontend (fora del pipeline de resposta). |
 
 ---
 
-## 6. Contratos internos Pydantic a implementar (Gerard)
+## 6. Contractes interns Pydantic a implementar (Gerard)
 
-Resumen de los tipos internos nuevos/actualizados en `domain/models.py` y `application/ports.py` para implementar el pipeline sin ambigüedades:
+Resum dels tipus interns nous/actualitzats a `domain/models.py` i `application/ports.py` per implementar el pipeline sense ambigüitats:
 
-- `Intencio = Literal["dades", "fora_abast", "ambigua", "no_ho_diu"]` *(se retira `"informe"`)*
+- `Intencio = Literal["dades", "fora_abast", "ambigua", "no_ho_diu"]` *(es retira `"informe"`)*
 - `NivellSQL = Literal["trivial", "estandard", "complexa"]`
 - `TriatgeConsulta(intencio: Intencio, confianca: float, decidit: bool, nomes_explicacio_previa: bool = False, decidit_explicacio: bool = False)`
 - `RespostaSqlDirecta(estat: Literal["sql", "fora_cobertura"], sql: str | None = None, motiu: str | None = None)`

@@ -1,4 +1,4 @@
-"""Fake de AgentLLMPort: devuelve SQL, síntesis y propuestas del fixture (Gerard)."""
+"""Fake de AgentLLMPort: retorna SQL, síntesi i propostes del fixture (Gerard)."""
 
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 from vida.domain.models import (
@@ -41,7 +41,7 @@ def _spec_a_proposta(spec: ChartSpec) -> PropostaVisualitzacio:
 
 
 def _sql_fake() -> str:
-    """SQL del fixture con `periode` para superar la verificación multi-año del agente."""
+    """SQL del fixture amb `periode` per superar la verificació multiany de l'agent."""
     r = resposta_fixture()
     assert r.consulta is not None
     sql = r.consulta.sql
@@ -101,7 +101,7 @@ class FakeLLM:
         return aclariment
 
     async def extreure_afirmacio(self, frase: str) -> Afirmacio:
-        """La afirmación del fixture del modo comprobador (Barcelona, 2 milions)."""
+        """L'afirmació del fixture del mode comprovador (Barcelona, 2 milions)."""
         c = resposta_fixture("resposta_comprovacio.json").comprovacio
         assert c is not None
         return Afirmacio(

@@ -1,4 +1,4 @@
-"""POST /consultes, SSE de eventos, estado de una consulta y comandos (Aimé, P1-4)."""
+"""POST /consultes, SSE d'esdeveniments, estat d'una consulta i comandes (Aimé, P1-4)."""
 
 from collections.abc import AsyncIterator
 
@@ -44,5 +44,5 @@ async def get_consulta(consulta_id: str, casos: Casos) -> EstatConsulta:
     "/consultes/{consulta_id}/comandes", response_model=Comanda, operation_id="enviarComanda"
 )
 async def enviar_comanda(consulta_id: str, peticio: ComandaPeticio, casos: Casos) -> Comanda:
-    """Could (visualización guiada). Solo traduce el texto con `DecisioPort`."""
+    """Could (visualització guiada). Només tradueix el text amb `DecisioPort`."""
     return await casos.ports.decisio.comanda(peticio.text)

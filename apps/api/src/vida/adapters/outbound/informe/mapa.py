@@ -4,7 +4,7 @@ Pinta el `Geo` d'una resposta sobre les mateixes geometries TopoJSON que fa serv
 (`apps/web/public/geo/`), amb les 5 classes per quantils i la rampa del mapa de l'aplicació
 (`answer/map/escala.ts`). Al costat, un rànquing curt perquè al paper es llegeixin els valors.
 
-No calcula dades noves: els valors vénen tal qual a `spec.geo`; aquí només es decideix com es
+No calcula dades noves: els valors venen tal qual a `spec.geo`; aquí només es decideix com es
 pinten (classes de color), igual que fa el frontend. La resolució de capa i l'equivalència de codis
 són una còpia simplificada de `answer/map/geometries.ts`.
 """
@@ -84,7 +84,7 @@ def _anell(indexs: list[int], arcs: list[Anell]) -> Anell:
 
 @lru_cache(maxsize=8)
 def _territoris(capa: str) -> tuple[tuple[str, str, tuple[Anell, ...]], ...]:
-    """(codi, nom, anells) de cada territori de la capa. Els forats es pinten com a anells més."""
+    """(codi, nom, anells) de cada territori de la capa. Els forats es pinten com un anell més."""
     fitxer, objecte = _FITXERS[capa]
     topo = json.loads((GEO_DIR / fitxer).read_text(encoding="utf-8"))
     arcs = _arcs_absoluts(topo)

@@ -59,7 +59,7 @@ const FITXERS_TOPO: Record<CapaGeografica, { fitxer: string; objecte: string }> 
 const PREFIXOS_PROVINCIA_CATALUNYA = new Set(['08', '17', '25', '43']);
 
 /**
- * Traslació cartogràfica constant aplicada a Illes Canàries sobre totes les capes d'Espanya
+ * Translació cartogràfica constant aplicada a Illes Canàries sobre totes les capes d'Espanya
  * (`ccaa`, `provincies`, `comarques`, `municipis`) per situar l'arxipèlag al sud-oest de la
  * Península (zona golf de Cadis / sud de Portugal) sense solapar-se amb la Península ni Ceuta/Melilla.
  */

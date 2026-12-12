@@ -8,7 +8,7 @@ export function KpiView({
   referencia = null,
 }: {
   spec: ChartSpec;
-  /** Modo comprobador (A30): el valor que afirma el usuario, debajo de la cifra real. */
+  /** Mode comprovador (A30): el valor que afirma l'usuari, sota la xifra real. */
   referencia?: ReferenciaGrafic | null;
 }) {
   const firstRow = spec.dades.files[0] ?? {};

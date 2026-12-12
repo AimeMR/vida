@@ -1,4 +1,4 @@
-"""Fake de CatalegPort: una tabla de ejemplo con la fuente del fixture (Aimé)."""
+"""Fake de CatalegPort: una taula d'exemple amb la font del fixture (Aimé)."""
 
 from vida.adapters.outbound.duckdb.cataleg import text_cobertura, text_esquema
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture

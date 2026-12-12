@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { exportUrls } from '@/state/queries/converses';
 import { TEXTOS_EXPORT } from '@/theme/textos/export';
 
-// Esquelet P2 (dueño: Aimé — P12 Extra Power BI).
+// Esquelet P2 (propietari: Aimé — P12 Extra Power BI).
 
 export function PowerBiMenu({ consultaId }: { consultaId: string }) {
   const [copied, setCopied] = useState(false);

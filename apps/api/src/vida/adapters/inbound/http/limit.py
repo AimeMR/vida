@@ -1,8 +1,8 @@
-"""Rate limit por IP en los POST (docs/09).
+"""Rate limit per IP als POST (docs/09).
 
-Se aplica como dependencia de `api_router`, así cubre todos los routers sin decoradores.
-No usamos `SlowAPIMiddleware`: con FastAPI >= 0.16x los routers incluidos no exponen
-`endpoint`, el middleware no encuentra la ruta y nunca limita.
+S'aplica com a dependència d'`api_router`, així cobreix tots els routers sense decoradors.
+No fem servir `SlowAPIMiddleware`: amb FastAPI >= 0.16x els routers inclosos no exposen
+`endpoint`, el middleware no troba la ruta i no limita mai.
 """
 
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ from slowapi.util import get_remote_address
 
 
 class LimitPeticionsSuperat(Exception):
-    """La IP ha superado `RATE_LIMIT`. `errors.py` la traduce a 429 `LIMIT_PETICIONS`."""
+    """La IP ha superat `RATE_LIMIT`. `errors.py` la tradueix a 429 `LIMIT_PETICIONS`."""
 
 
 @dataclass(frozen=True)

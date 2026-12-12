@@ -2,7 +2,7 @@
 
 Per a qui és VIDA, quin problema li resol i què pot fer avui amb les dades carregades. Pensat per al jurat i el pitch: cada cas porta una pregunta **provada amb Aina real** i el que la persona s'emporta. Parteix de les fitxes de client de [`docs/18`](18-cuestionario-cliente-objetivo.md) §6 (D63) i de les dades de [`docs/22`](22-datos-disponibles.md); les preguntes surten de `docs/22` §5 i de [`docs/24`](24-guio-demo.md) §3–§4. La §6 recull cap on es podria fer créixer VIDA.
 
-> Aquest document és en català (excepció a la regla de documentació en castellà) perquè va dirigit al jurat i al pitch.
+> Aquest document va dirigit al jurat i al pitch.
 
 ## 1. El problema
 

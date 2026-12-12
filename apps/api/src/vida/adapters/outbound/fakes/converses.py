@@ -1,4 +1,4 @@
-"""Fake de ConversesPort: en memoria, con la conversación de `converses.json` (Aimé)."""
+"""Fake de ConversesPort: en memòria, amb la conversa de `converses.json` (Aimé)."""
 
 import unicodedata
 from dataclasses import dataclass, field

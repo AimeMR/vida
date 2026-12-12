@@ -1,7 +1,7 @@
-"""Registro en memoria de las SQL bloqueadas, para `GET /seguretat/bloquejades` (Enric, P8-3).
+"""Registre en memòria de les SQL bloquejades, per a `GET /seguretat/bloquejades` (Enric, P8-3).
 
-Guarda como mucho `MAXIM` entradas (las más recientes) para que un atacante que
-mande muchas SQL no pueda hacer crecer la memoria sin límite.
+Desa com a màxim `MAXIM` entrades (les més recents) perquè un atacant que
+enviï moltes SQL no pugui fer créixer la memòria sense límit.
 """
 
 from collections import deque
@@ -20,5 +20,5 @@ class RegistreBloquejades:
         self._items.append(item)
 
     def llistar(self) -> list[ConsultaBloquejada]:
-        """De la más reciente a la más antigua."""
+        """De la més recent a la més antiga."""
         return list(reversed(self._items))

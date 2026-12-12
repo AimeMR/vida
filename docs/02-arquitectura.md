@@ -1,8 +1,8 @@
 # 02 · Arquitectura
 
-Visión de conjunto. El detalle de cada lado está en [03-backend](03-backend.md) y [04-frontend](04-frontend.md); el formato de los datos, en [05-contrato-api](05-contrato-api.md).
+Visió de conjunt. El detall de cada banda és a [03-backend](03-backend.md) i [04-frontend](04-frontend.md); el format de les dades, a [05-contrato-api](05-contrato-api.md).
 
-## 1. Contexto
+## 1. Context
 
 ```mermaid
 flowchart LR
@@ -28,47 +28,47 @@ flowchart LR
       API --- TMP
     end
 
-    API -- "HTTPS (clave solo aquí)" --> AINA["API Aina · BSC<br/>hackathon-api.applied-intelligence.bsc.es/v1<br/>prelude-9b · alia-40b · whisper-ca · matxa-tts · catdecide-1"]
+    API -- "HTTPS (clau només aquí)" --> AINA["API Aina · BSC<br/>hackathon-api.applied-intelligence.bsc.es/v1<br/>prelude-9b · alia-40b · whisper-ca · matxa-tts · catdecide-1"]
 
-    OPEN["Dades obertes<br/>Idescat · Dades Obertes Cat · INE"] -. "make ingest (antes de la demo)" .-> DUCK
+    OPEN["Dades obertes<br/>Idescat · Dades Obertes Cat · INE"] -. "make ingest (abans de la demo)" .-> DUCK
     API -. "xlsx · csv · pbids" .-> PBI["Power BI Desktop"]
 ```
 
-**Qué está fuera del dibujo a propósito:** autenticación, PostgreSQL, Redis, S3, WebRTC, deck.gl, Arrow. Están en el roadmap de producción ([01-vision-y-alcance](01-vision-y-alcance.md#roadmap-posterior)).
+**Què queda fora del dibuix expressament:** autenticació, PostgreSQL, Redis, S3, WebRTC, deck.gl, Arrow. Són al full de ruta de producció ([01-vision-y-alcance](01-vision-y-alcance.md#roadmap-posterior)).
 
-## 2. Las tres reglas que sostienen todo
+## 2. Les tres regles que ho sostenen tot
 
-1. **Contrato primero.** `packages/contracts/openapi.yaml` es la fuente de verdad. Los tipos del frontend se generan (`make types`) y los modelos pydantic del backend se escriben a partir de él. Cualquier cambio de forma empieza ahí.
-2. **Las dependencias apuntan hacia dentro.** En el backend: adaptadores → aplicación → dominio. En el frontend: presentación → estado → servicios. Nunca al revés.
-3. **El backend decide y agrega; el frontend pinta (D26, D58).** El agente post-SQL (`alia-40b` rápido) selecciona las visualizaciones coherentes (principal + 0–3 alternativas) a partir de la pregunta, el esquema, los `fets` y una muestra ≤20 filas; Python valida columnas y calcula todos los números exactos (`fets`, bins de histograma, cuartiles de boxplot, pirámide, LTTB y capas geo Idescat) y envía los `ChartSpec` listos. El frontend traduce el `ChartSpec` a ECharts o MapLibre. Puede filtrar, ordenar y recolocar en local, pero nunca recalcula un valor. Así la tabla, el gráfico, el Excel y el PDF siempre cuadran.
+1. **Contracte primer.** `packages/contracts/openapi.yaml` és la font de veritat. Els tipus del frontend es generen (`make types`) i els models pydantic del backend s'escriuen a partir d'ell. Qualsevol canvi de forma comença aquí.
+2. **Les dependències apunten cap endins.** Al backend: adaptadors → aplicació → domini. Al frontend: presentació → estat → serveis. Mai a l'inrevés.
+3. **El backend decideix i agrega; el frontend pinta (D26, D58).** L'agent post-SQL (`alia-40b` ràpid) selecciona les visualitzacions coherents (principal + 0–3 alternatives) a partir de la pregunta, l'esquema, els `fets` i una mostra ≤20 files; Python valida columnes i calcula tots els números exactes (`fets`, bins d'histograma, quartils de boxplot, piràmide, LTTB i capes geo Idescat) i envia els `ChartSpec` llestos. El frontend tradueix el `ChartSpec` a ECharts o MapLibre. Pot filtrar, ordenar i recol·locar en local, però mai recalcula un valor. Així la taula, el gràfic, l'Excel i el PDF sempre quadren.
 
 ## 3. Backend: hexagonal
 
 ```mermaid
 flowchart TB
-    subgraph IN["Adaptadores de entrada"]
+    subgraph IN["Adaptadors d'entrada"]
       HTTP["http/ · routers FastAPI<br/>REST + SSE"]
       CLI["cli/ · typer<br/>make ingest"]
     end
 
-    subgraph CORE["Núcleo (no conoce tecnologías)"]
+    subgraph CORE["Nucli (no coneix tecnologies)"]
       direction TB
       subgraph APP["application/"]
-        UC["Casos de uso<br/>RespondrePregunta · ExportarDades<br/>GenerarInforme · IngerirDataset<br/>GestionarConverses"]
-        CE["canal_events<br/>registro + asyncio.Queue"]
+        UC["Casos d'ús<br/>RespondrePregunta · ExportarDades<br/>GenerarInforme · IngerirDataset<br/>GestionarConverses"]
+        CE["canal_events<br/>registre + asyncio.Queue"]
         PORTS{{"ports.py · 11 Protocol"}}
       end
       subgraph DOM["domain/"]
         MOD["models.py"]
-        VIS["visualitzacio.py<br/>valida propuestas del agente → ChartSpec + alternativas"]
-        EST["estadistica.py<br/>bins · cuartiles · pirámide"]
+        VIS["visualitzacio.py<br/>valida propostes de l'agent → ChartSpec + alternatives"]
+        EST["estadistica.py<br/>bins · quartils · piràmide"]
         MOS["mostreig.py · LTTB · top_n"]
-        FETS["fets.py · máximo, mínimo, variación"]
-        GEO["geo.py · códigos Idescat · geo.capes"]
+        FETS["fets.py · màxim, mínim, variació"]
+        GEO["geo.py · codis Idescat · geo.capes"]
       end
     end
 
-    subgraph OUT["Adaptadores de salida"]
+    subgraph OUT["Adaptadors de sortida"]
       AINA["aina/<br/>llm · stt · tts · decide · normalitzador"]
       DDB["duckdb/<br/>consulta_dades · cataleg"]
       GUARD["sqlguard/"]
@@ -76,10 +76,10 @@ flowchart TB
       INF["informe/<br/>matplotlib (D61)"]
       FIT["fitxers/"]
       CONV["converses/ · SQLite"]
-      FAKE["fakes/ · uno por puerto"]
+      FAKE["fakes/ · un per port"]
     end
 
-    BOOT["bootstrap.py<br/>elige real o fake"]
+    BOOT["bootstrap.py<br/>tria real o fake"]
 
     HTTP --> UC
     CLI --> UC
@@ -98,24 +98,24 @@ flowchart TB
     BOOT --> OUT
 ```
 
-## 4. Frontend: capas
+## 4. Frontend: capes
 
 ```mermaid
 flowchart TB
-    subgraph P["Presentación · app/ chat/ answer/ composer/ history/ export/ components/ui"]
+    subgraph P["Presentació · app/ chat/ answer/ composer/ history/ export/ components/ui"]
       LAY["LayoutInici · LayoutConversa"]
       CARD["RespostaCard"]
-      CF["chartFactory<br/>ChartSpec → opción ECharts"]
+      CF["chartFactory<br/>ChartSpec → opció ECharts"]
       MAP["MapaCatalunya<br/>MapLibre: coropleta · extrusió · calor · comparativa"]
     end
     subgraph S3D["Escena 3D · orb/"]
       ORB["OrbScene · three.js + GLSL"]
     end
-    subgraph ST["Estado · state/"]
+    subgraph ST["Estat · state/"]
       Z["Zustand<br/>orbMachine · conversa en curs · artefactes · preferències"]
       Q["TanStack Query<br/>converses · fonts · informes · salut · frases pont"]
     end
-    subgraph SV["Servicios · api/ voice/"]
+    subgraph SV["Serveis · api/ voice/"]
       CL["client.ts · openapi-fetch<br/>(real o mocks)"]
       SSE["sse.ts · EventSource"]
       VAD["useRecorder · vad-web → WAV 16 kHz"]
@@ -123,17 +123,17 @@ flowchart TB
     end
 
     P --> ST
-    S3D -- "lee estatOrbe y nivellAudio · emite tocarOrbe / alliberarOrbe" --> Z
+    S3D -- "llegeix estatOrbe i nivellAudio · emet tocarOrbe / alliberarOrbe" --> Z
     Z --> SV
     Q --> CL
-    SSE -- "cada evento = una acción" --> Z
+    SSE -- "cada esdeveniment = una acció" --> Z
     VAD -- "nivellAudio" --> Z
     PL -- "nivellAudio" --> Z
 ```
 
-Los datos suben: los eventos SSE y el nivel de audio cambian el store, y la interfaz y el orbe reaccionan solos. Ningún componente llama a `fetch`.
+Les dades pugen: els esdeveniments SSE i el nivell d'àudio canvien el store, i la interfície i l'orbe reaccionen sols. Cap component crida `fetch`.
 
-## 5. Recorrido de una pregunta por voz
+## 5. Recorregut d'una pregunta per veu
 
 ```mermaid
 sequenceDiagram
@@ -145,18 +145,18 @@ sequenceDiagram
     participant M as Aina
     participant D as DuckDB
 
-    U->>W: toca el orbe
-    W->>W: orbe = escoltant · vad-web graba
+    U->>W: toca l'orbe
+    W->>W: orbe = escoltant · vad-web grava
     W->>A: POST /consultes/veu (WAV)
     A-->>W: 202 {consulta_id, events_url}
     W->>A: GET /consultes/{id}/events (SSE)
-    W->>W: orbe = processant · reproduce frase puente
-    A->>R: lanza en segundo plano
+    W->>W: orbe = processant · reprodueix frase pont
+    A->>R: llança en segon pla
     R->>M: whisper-large-v3-ca (STT)
     R-->>W: event transcripcio
     R-->>W: event estat: pensant
     R->>M: catdecide-1 Fase 2A (cobertura BD + intencio + nomes_explicacio_previa)
-    alt dades que requereixen BD (no atajo follow-up)
+    alt dades que requereixen BD (no drecera follow-up)
       R->>M: catdecide-1 Fase 2B (score complexitat_sql: 0 trivial | 1 estàndard | 2 complexa)
       R-->>W: event estat: consultant
       loop agent SQL escalonat (màx. 4 intents: A(nr) 1-shot -> P(r) -> A(r))
@@ -165,7 +165,7 @@ sequenceDiagram
         R->>D: SELECT (read_only, timeout)
       end
       R->>R: Python: esquema + fets + mostra (<=20 files)
-    else atajo follow-up (nomes_explicacio_previa decided=true)
+    else drecera follow-up (nomes_explicacio_previa decided=true)
       R->>R: reutilitza fets + mostra del torn anterior
     end
     R-->>W: event estat: dibuixant
@@ -180,53 +180,53 @@ sequenceDiagram
       R-->>W: event audio (ordre 1..n)
     end
     R-->>W: event fi
-    W->>W: orbe = parlant fins buidar la cua → repos
+    W->>W: orbe = parlant fins a buidar la cua → repos
 ```
 
-## 6. Máquina de estados del orbe (D47)
+## 6. Màquina d'estats de l'orbe (D47)
 
 ```mermaid
 stateDiagram-v2
     [*] --> repos
-    repos --> pressionat_deformat: pointerdown sobre el orbe
-    pressionat_deformat --> escoltant: pointerup (voz activa)
-    pressionat_deformat --> repos: pointerup (voz desactivada) / retorno elástico
-    escoltant --> processant: vad-web detecta 1,2 s de silencio o segundo toque
-    escoltant --> repos: cancelar (Esc)
-    repos --> processant: pregunta por texto
+    repos --> pressionat_deformat: pointerdown sobre l'orbe
+    pressionat_deformat --> escoltant: pointerup (veu activa)
+    pressionat_deformat --> repos: pointerup (veu desactivada) / retorn elàstic
+    escoltant --> processant: vad-web detecta 1,2 s de silenci o segon toc
+    escoltant --> repos: cancel·lar (Esc)
+    repos --> processant: pregunta per text
     processant --> pensant: event estat = pensant
     pensant --> transicio_al_xat: resultat de la primera pregunta (LayoutInici → LayoutConversa)
-    pensant --> parlant: resultat + primer event audio (no es la primera)
-    pensant --> repos: resultat sin voz (no es la primera)
-    transicio_al_xat --> parlant: fin de la animación + audio pendiente
-    transicio_al_xat --> repos: fin de la animación sin voz
-    parlant --> repos: cola de audio vacía y evento fi
-    processant --> error: evento error
-    pensant --> error: evento error
-    error --> repos: 3 s o toque
+    pensant --> parlant: resultat + primer event audio (no és la primera)
+    pensant --> repos: resultat sense veu (no és la primera)
+    transicio_al_xat --> parlant: fi de l'animació + àudio pendent
+    transicio_al_xat --> repos: fi de l'animació sense veu
+    parlant --> repos: cua d'àudio buida i esdeveniment fi
+    processant --> error: esdeveniment error
+    pensant --> error: esdeveniment error
+    error --> repos: 3 s o toc
 ```
 
-| Estado | Lo provoca | Qué hace el orbe |
+| Estat | Ho provoca | Què fa l'orbe |
 | --- | --- | --- |
-| `repos` | arranque, fin de respuesta, fin de error | respira despacio, amarillo pastel |
-| `pressionat_deformat` | `pointerdown` sobre el orbe (raycasting) | se hunde en el punto tocado (gaussiana angular, conserva volumen) y vuelve con un rebote amortiguado |
-| `escoltant` | `pointerup` con la voz activa | se deforma con `nivellAudio` del micro |
-| `processant` | audio o texto enviado, POST aceptado | gira; texto de carga según `event estat` (`transcrivint`) |
-| `pensant` | `event estat: pensant` (y `consultant`, `dibuixant`) | pulso lento, cambia de tono según la fase |
-| `transicio_al_xat` | primer `resultat` de la conversación | Motion lo lleva del centro a la izquierda (< 600 ms) |
-| `parlant` | primer `event audio` | late con el `AnalyserNode` de la cola de audio |
-| `error` | `event error` | tono rojizo suave + mensaje; vuelve a `repos` tras 3 s o un toque |
+| `repos` | arrencada, fi de resposta, fi d'error | respira a poc a poc, groc pastel |
+| `pressionat_deformat` | `pointerdown` sobre l'orbe (raycasting) | s'enfonsa al punt tocat (gaussiana angular, conserva el volum) i torna amb un rebot esmorteït |
+| `escoltant` | `pointerup` amb la veu activa | es deforma amb `nivellAudio` del micro |
+| `processant` | àudio o text enviat, POST acceptat | gira; text de càrrega segons `event estat` (`transcrivint`) |
+| `pensant` | `event estat: pensant` (i `consultant`, `dibuixant`) | pols lent, canvia de to segons la fase |
+| `transicio_al_xat` | primer `resultat` de la conversa | Motion el porta del centre a l'esquerra (< 600 ms) |
+| `parlant` | primer `event audio` | batega amb l'`AnalyserNode` de la cua d'àudio |
+| `error` | `event error` | to rogenc suau + missatge; torna a `repos` al cap de 3 s o amb un toc |
 
-- La deformación táctil (D46) es un efecto del shader: el estado `pressionat_deformat` lo dispara, pero el retorno elástico se sigue animando aunque el orbe ya haya pasado a `escoltant`.
-- `orb/` emite acciones al store (`tocarOrbe(punt)`, `alliberarOrbe()`); ya no es solo lectura.
-- Antes de las 8:00 (MVP) basta con los estados sin la deformación: `pressionat_deformat` dura lo que el toque y no deforma (D51).
+- La deformació tàctil (D46) és un efecte del shader: l'estat `pressionat_deformat` el dispara, però el retorn elàstic es continua animant encara que l'orbe ja hagi passat a `escoltant`.
+- `orb/` emet accions al store (`tocarOrbe(punt)`, `alliberarOrbe()`); ja no és només lectura.
+- Abans de les 8:00 (MVP) n'hi ha prou amb els estats sense la deformació: `pressionat_deformat` dura el que dura el toc i no deforma (D51).
 
-## 7. Persistencia
+## 7. Persistència
 
-| Qué | Dónde | Vida |
+| Què | On | Vida |
 | --- | --- | --- |
-| Datos abiertos | `data/vida.duckdb` (solo lectura en runtime) | Se regenera con `make ingest` |
-| Conversaciones y respuestas | SQLite `data/vida_converses.sqlite` | Hasta `DELETE /converses` |
-| `Resultat` de cada consulta | Parquet en la carpeta temporal | Sesión del servidor; lo reutilizan export, informe y repreguntas |
-| MP3 y PDF | Carpeta temporal, IDs aleatorios | Sesión del servidor |
-| Preferencias de UI | `localStorage` (voz activada, tamaño de fuente) | Navegador |
+| Dades obertes | `data/vida.duckdb` (només lectura en temps d'execució) | Es regenera amb `make ingest` |
+| Converses i respostes | SQLite `data/vida_converses.sqlite` | Fins a `DELETE /converses` |
+| `Resultat` de cada consulta | Parquet a la carpeta temporal | Sessió del servidor; el reutilitzen export, informe i repreguntes |
+| MP3 i PDF | Carpeta temporal, IDs aleatoris | Sessió del servidor |
+| Preferències de UI | `localStorage` (veu activada, mida de font) | Navegador |

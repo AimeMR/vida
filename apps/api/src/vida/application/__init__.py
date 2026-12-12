@@ -1,1 +1,1 @@
-"""Casos de uso y puertos. Solo importa el dominio."""
+"""Casos d'ús i ports. Només importa el domini."""

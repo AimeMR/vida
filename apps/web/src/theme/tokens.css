@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  /* Superficies (tema clar) */
+  /* Superfícies (tema clar) */
   --bg-canvas: #fffdf7;
   --bg-sidebar: #faf6ec;
   --bg-surface: #ffffff;
@@ -24,7 +24,7 @@
   --accent-primary: #fde068;
   --accent-primary-hover: #f8d347;
   --accent-primary-foreground: #1f1d1a;
-  /* Modo comprobador (A29): veredicto. */
+  /* Mode comprovador (A29): veredicte. */
   --veredicte-cert: #15803d;
   --veredicte-aproximat: #b45309;
   --veredicte-fals: #b91c1c;

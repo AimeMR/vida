@@ -1,4 +1,4 @@
-"""Parquet con Polars (Aimé, P12). También lo usa `converses/sqlite.py` para el Parquet temporal."""
+"""Parquet amb Polars (Aimé, P12). També l'usa `converses/sqlite.py` per al Parquet temporal."""
 
 from pathlib import Path
 
@@ -18,7 +18,7 @@ POLARS: dict[TipusCamp, type[pl.DataType]] = {
 
 
 def _a_columna(valor: Valor, tipus: TipusCamp) -> Valor:
-    """Ajusta un valor al tipo de su columna para que Polars no falle al construir."""
+    """Ajusta un valor al tipus de la seva columna perquè Polars no falli en construir-la."""
     if valor is None:
         return None
     dtype = POLARS[tipus]
@@ -34,7 +34,7 @@ def _a_columna(valor: Valor, tipus: TipusCamp) -> Valor:
 
 
 def escriure_parquet(resultat: Resultat, desti: Path) -> None:
-    """Escribe en `desti` de forma atómica (fichero temporal + replace)."""
+    """Escriu a `desti` de manera atòmica (fitxer temporal + replace)."""
     schema = {c.camp: POLARS[c.tipus] for c in resultat.columnes}
     dades = {
         c.camp: [_a_columna(f.get(c.camp), c.tipus) for f in resultat.files]

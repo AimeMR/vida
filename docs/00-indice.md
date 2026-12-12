@@ -1,47 +1,47 @@
-# VIDA · Documentación
+# VIDA · Documentació
 
-Documentación única del proyecto. Las reglas para personas e IA están en `/AGENTS.md`.
+Documentació única del projecte. Les regles per a persones i IA són a `/AGENTS.md`.
 
-**Orden de autoridad si algo no cuadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > el resto de `docs/`.
+**Ordre d'autoritat si alguna cosa no quadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > la resta de `docs/`.
 
-| Doc | Para qué | Quién lo lee sí o sí |
+| Doc | Per a què | Qui el llegeix sí o sí |
 | --- | --- | --- |
-| [01 · Visión y alcance](01-vision-y-alcance.md) | Qué hace la v1 (Must/Should/Could/Won't) y qué queda fuera | Todos |
-| [02 · Arquitectura](02-arquitectura.md) | Diagramas: contexto, hexagonal, capas del frontend, secuencia, orbe, persistencia | Todos |
-| [03 · Backend](03-backend.md) | Capas, 11 puertos, casos de uso, dominio, carpetas, dependencias, `.env` | Gerard, Aimé, Enric (guarda y ficheros) |
-| [04 · Frontend](04-frontend.md) | Capas, Zustand vs TanStack Query, stack, carpetas, recorrido, `.env` | Jose, Enric |
-| [05 · Contrato API](05-contrato-api.md) | Endpoints, SSE, `Resposta`, errores, cómo cambiar el contrato | Todos |
-| [06 · Visualización](06-visualizacion.md) | Selección visual por agente + validación/ensamblado Python, catálogo de 16 tipos, mapas y modos | Gerard, Aimé, Jose |
-| [07 · Datos e ingesta](07-datos-e-ingesta.md) | Fuentes, pipeline, catálogo YAML con cobertura, batería de pruebas | Aimé, Gerard |
-| [08 · IA y agente](08-ia-y-agente.md) | Pipeline agéntico definitivo (2A/2B, escalado SQL, post-SQL JSON, voz) y prompts | Gerard, Aimé, Enric |
-| [09 · Seguridad](09-seguridad.md) | Guarda SQL y resto de medidas; demo para el pitch | Enric, Aimé |
-| [10 · Flujo de trabajo](10-flujo-de-trabajo.md) | IA y editores, ramas por fase, make | Todos |
-| [11 · Plan de implementación](11-plan-de-implementacion.md) | 16 partes, corte del MVP, fases e integraciones | Todos |
-| [12 · Tareas por persona](12-tareas-por-persona.md) | **Propiedad de ficheros** y tareas de cada uno, en orden | Todos |
-| [13 · Referencia de la API de Aina](13-referencia-api-aina.md) | Endpoints, parámetros y ejemplos de los 6 modelos | Gerard, Enric |
-| [16 · Niveles y granularidad](16-niveles-y-granularidad.md) | Preguntar qué niveles (territorio, sexo, edad) quiere ver el usuario y responder con una vista por nivel (D62) | Todos |
-| [17 · Validación del pipeline](17-validacion-pipeline.md) | Sistema de validación no determinista (6 técnicas, 3 niveles, banco `E01`–`E30`, metamórficos `M01`–`M05`, oráculos `INV-01`–`INV-10` y trazas JSONL) | Gerard, Aimé |
-| [18 · Cuestionario de cliente objetivo](18-cuestionario-cliente-objetivo.md) | Definir para quién es VIDA antes del rediseño de la UI (A21 → J15, E14) | Todos |
-| [19 · Pruebas de punta a punta](19-proves-e2e.md) | Informe de G13: puntos fuertes y flojos, velocidad, calidad y preguntas de la demo (lo escribe Gerard) | Todos |
-| [20 · Pruebas E2E experimentales](20-proves-e2e-experimentals.md) | Mejoras experimentales de Gerard sobre G13: comparativa A/B, latencias y regresiones R1–R6 | Todos |
-| [21 · Datos del INE](21-datos-ine.md) | Investigación de A19: qué datos del INE y del SEPE sirven para el ámbito Espanya y cómo ingerirlos | Aimé |
-| [22 · Datos disponibles](22-datos-disponibles.md) | Qué datos hay (temas, ámbitos, niveles, años), qué no hay y preguntas probadas con Aina: para acotar las preguntas de la demo | Todos |
-| [23 · Modo comprobador](23-modo-comprobador.md) | Modo comprobador: comprobar con datos una afirmación del usuario; diseño, plan y resultados (A25–A31 ✅, Aimé, D65) | Todos |
-| [24 · Guion de la demo](24-guio-demo.md) | Pitch de 3 minutos paso a paso: quién habla, frases exactas, plan B, preguntas de reserva y qué no preguntar (A12) | Todos |
-| [24 · Validación del comprobador](24-validacion-comprobador.md) | Sistema de validación no determinista del modo comprobador (6 técnicas, 3 niveles, banco `C01`–`C30`, metamórficos `MC01`–`MC06`, oráculos `INV-C01`–`INV-C12`, Nivel 0 `N0-C01`–`N0-C12` y trazas JSONL) | Aimé, Gerard |
-| [25 · Informe de validación del comprobador](25-proves-comprovador.md) | Resultados reales (Nivel 0 + Nivel 2: 39 subcasos, `pass^3`, `MC01`–`MC06`, voz E2E, juez `JC1`–`JC4`), fallos `FC01`–`FC10` con `[PETICIÓ]` y comparativa A/B | Aimé, Gerard |
-| [Decisiones](decisiones.md) | D01–D62 y pendientes | Todos |
+| [01 · Visió i abast](01-vision-y-alcance.md) | Què fa la v1 (Must/Should/Could/Won't) i què queda fora | Tots |
+| [02 · Arquitectura](02-arquitectura.md) | Diagrames: context, hexagonal, capes del frontend, seqüència, orbe, persistència | Tots |
+| [03 · Backend](03-backend.md) | Capes, 11 ports, casos d'ús, domini, carpetes, dependències, `.env` | Gerard, Aimé, Enric (guarda i fitxers) |
+| [04 · Frontend](04-frontend.md) | Capes, Zustand vs TanStack Query, stack, carpetes, recorregut, `.env` | Jose, Enric |
+| [05 · Contracte API](05-contrato-api.md) | Endpoints, SSE, `Resposta`, errors, com canviar el contracte | Tots |
+| [06 · Visualització](06-visualizacion.md) | Selecció visual per agent + validació/assemblatge Python, catàleg de 16 tipus, mapes i modes | Gerard, Aimé, Jose |
+| [07 · Dades i ingesta](07-datos-e-ingesta.md) | Fonts, pipeline, catàleg YAML amb cobertura, bateria de proves | Aimé, Gerard |
+| [08 · IA i agent](08-ia-y-agente.md) | Pipeline agèntic definitiu (2A/2B, escalat SQL, post-SQL JSON, veu) i prompts | Gerard, Aimé, Enric |
+| [09 · Seguretat](09-seguridad.md) | Guarda SQL i resta de mesures; demo per al pitch | Enric, Aimé |
+| [10 · Flux de treball](10-flujo-de-trabajo.md) | IA i editors, branques per fase, make | Tots |
+| [11 · Pla d'implementació](11-plan-de-implementacion.md) | 16 parts, tall de l'MVP, fases i integracions | Tots |
+| [12 · Tasques per persona](12-tareas-por-persona.md) | **Propietat de fitxers** i tasques de cadascú, en ordre | Tots |
+| [13 · Referència de l'API d'Aina](13-referencia-api-aina.md) | Endpoints, paràmetres i exemples dels 6 models | Gerard, Enric |
+| [16 · Nivells i granularitat](16-niveles-y-granularidad.md) | Preguntar quins nivells (territori, sexe, edat) vol veure l'usuari i respondre amb una vista per nivell (D62) | Tots |
+| [17 · Validació del pipeline](17-validacion-pipeline.md) | Sistema de validació no determinista (6 tècniques, 3 nivells, banc `E01`–`E30`, metamòrfics `M01`–`M05`, oracles `INV-01`–`INV-10` i traces JSONL) | Gerard, Aimé |
+| [18 · Qüestionari de client objectiu](18-cuestionario-cliente-objetivo.md) | Definir per a qui és VIDA abans del redisseny de la UI (A21 → J15, E14) | Tots |
+| [19 · Proves de punta a punta](19-proves-e2e.md) | Informe de G13: punts forts i febles, velocitat, qualitat i preguntes de la demo (l'escriu en Gerard) | Tots |
+| [20 · Proves E2E experimentals](20-proves-e2e-experimentals.md) | Millores experimentals d'en Gerard sobre G13: comparativa A/B, latències i regressions R1–R6 | Tots |
+| [21 · Dades de l'INE](21-datos-ine.md) | Recerca d'A19: quines dades de l'INE i del SEPE serveixen per a l'àmbit Espanya i com ingerir-les | Aimé |
+| [22 · Dades disponibles](22-datos-disponibles.md) | Quines dades hi ha (temes, àmbits, nivells, anys), què no hi ha i preguntes provades amb Aina: per acotar les preguntes de la demo | Tots |
+| [23 · Mode comprovador](23-modo-comprobador.md) | Mode comprovador: comprovar amb dades una afirmació de l'usuari; disseny, pla i resultats (A25–A31 ✅, Aimé, D65) | Tots |
+| [24 · Guió de la demo](24-guio-demo.md) | Pitch de 3 minuts pas a pas: qui parla, frases exactes, pla B, preguntes de reserva i què no preguntar (A12) | Tots |
+| [24 · Validació del comprovador](24-validacion-comprobador.md) | Sistema de validació no determinista del mode comprovador (6 tècniques, 3 nivells, banc `C01`–`C30`, metamòrfics `MC01`–`MC06`, oracles `INV-C01`–`INV-C12`, Nivell 0 `N0-C01`–`N0-C12` i traces JSONL) | Aimé, Gerard |
+| [25 · Informe de validació del comprovador](25-proves-comprovador.md) | Resultats reals (Nivell 0 + Nivell 2: 39 subcasos, `pass^3`, `MC01`–`MC06`, veu E2E, jutge `JC1`–`JC4`), fallades `FC01`–`FC10` amb `[PETICIÓ]` i comparativa A/B | Aimé, Gerard |
+| [Decisions](decisiones.md) | D01–D62 i pendents | Tots |
 
-## Esquema en una imagen
+## Esquema en una imatge
 
 ```mermaid
 flowchart LR
     subgraph WEB["apps/web · React 19"]
       direction TB
-      PRES["Presentación<br/>shadcn · ECharts · MapLibre · TanStack Table"]
+      PRES["Presentació<br/>shadcn · ECharts · MapLibre · TanStack Table"]
       ORB["Orbe three.js"]
-      STATE["Estado<br/>Zustand · TanStack Query"]
-      SERV["Servicios<br/>openapi-fetch · EventSource · vad-web"]
+      STATE["Estat<br/>Zustand · TanStack Query"]
+      SERV["Serveis<br/>openapi-fetch · EventSource · vad-web"]
       PRES --> STATE
       ORB --> STATE
       STATE --> SERV
@@ -52,14 +52,14 @@ flowchart LR
     subgraph API["apps/api · FastAPI hexagonal"]
       direction TB
       IN["Entrada<br/>REST + SSE · CLI"]
-      APP["Aplicación<br/>casos de uso · 11 puertos"]
-      DOM["Dominio<br/>ChartSpec (validador/ensamblador) · estadística · LTTB · fets"]
-      OUT["Salida<br/>Aina · DuckDB · sqlglot · export · PDF · SQLite · ficheros"]
+      APP["Aplicació<br/>casos d'ús · 11 ports"]
+      DOM["Domini<br/>ChartSpec (validador/assemblador) · estadística · LTTB · fets"]
+      OUT["Sortida<br/>Aina · DuckDB · sqlglot · export · PDF · SQLite · fitxers"]
       IN --> APP --> DOM
       OUT -. implementa .-> APP
     end
 
     SERV <-->|"POST 202 + SSE"| IN
-    CONTRACT -. tipos generados .-> SERV
-    CONTRACT -. modelos pydantic .-> IN
+    CONTRACT -. tipus generats .-> SERV
+    CONTRACT -. models pydantic .-> IN
 ```

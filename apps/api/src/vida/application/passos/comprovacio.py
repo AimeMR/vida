@@ -1,9 +1,9 @@
-"""Modo comprobador en el caso de uso (Aimé A28 · optimización rendimiento docs/25).
+"""Mode comprovador al cas d'ús (Aimé A28 · optimització de rendiment docs/25).
 
-Extrae la afirmación (A27), resuelve ámbito/nivel/atajos sin datos, ejecuta SQL determinista
-cuando aplica (población, atur y renta de Catalunya + población y renta de España, respetando
-`a.any`) y, si la ciudad también es provincia, calcula la provincia con SQL determinista.
-El veredicto lo decide `domain/comprovacio.py`.
+Extreu l'afirmació (A27), resol àmbit/nivell/dreceres sense dades, executa SQL determinista
+quan escau (població, atur i renda de Catalunya + població i renda d'Espanya, respectant
+`a.any`) i, si la ciutat també és província, calcula la província amb SQL determinista.
+El veredicte el decideix `domain/comprovacio.py`.
 """
 
 import logging
@@ -27,9 +27,9 @@ _MESURES_EDAT = ("edat", "piramide", "piràmide")
 
 
 async def extreure(frase: str, llm: AgentLLMPort, consulta_id: str) -> Afirmacio | None:
-    """La afirmación corregida en Python, o `None` si el modelo no da un JSON válido.
+    """L'afirmació corregida en Python, o `None` si el model no dona un JSON vàlid.
 
-    Con `None` la frase sigue por el camino normal, como una pregunta.
+    Amb `None` la frase segueix pel camí normal, com una pregunta.
     """
     try:
         afirmacio = await llm.extreure_afirmacio(frase)
@@ -52,10 +52,10 @@ def _q(nom: str) -> str:
 async def es_de_espanya(
     a: Afirmacio, *, guarda: GuardaSQLPort, consulta: ConsultaDadesPort, consulta_id: str
 ) -> bool:
-    """True si algún territorio no es de Catalunya (ni municipio, ni comarca, ni provincia).
+    """True si algun territori no és de Catalunya (ni municipi, ni comarca, ni província).
 
-    Se mira en `dim_territori` con SQL determinista. «Espanya» o una comunidad cuentan como
-    España.
+    Es mira a `dim_territori` amb SQL determinista. «Espanya» o una comunitat compten com a
+    Espanya.
     """
     for t in a.territoris:
         nom = t.strip()
@@ -85,7 +85,7 @@ async def _tots_a_columna_espanya(
     consulta: ConsultaDadesPort,
     consulta_id: str,
 ) -> bool:
-    """True si todos los territorios de la afirmación existen en `columna` (`ccaa`/`provincia`)."""
+    """True si tots els territoris de l'afirmació existeixen a `columna` (`ccaa`/`provincia`)."""
     for raw in territoris:
         nom = _q(normalitzar_territori_espanya(raw))
         cond = (
@@ -111,14 +111,14 @@ async def nivell_de(
     consulta: ConsultaDadesPort,
     consulta_id: str,
 ) -> NivellPregunta | None:
-    """`provincies` si la frase lo dice; en España, si todos los territorios casan como
-    comunidad autónoma o como provincia (resuelve simetría Madrid↔Catalunya, `FC03`)."""
+    """`provincies` si la frase ho diu; a Espanya, si tots els territoris encaixen com a
+    comunitat autònoma o com a província (resol simetria Madrid↔Catalunya, `FC03`)."""
     baix = frase.lower()
     if "provinci" in baix or "provínci" in baix:
         return "provincies"
     if "comunitat" in baix or "comunidad" in baix:
         return "comunitats"
-    # La población de España está por municipio: solo la renta obliga a otro nivel.
+    # La població d'Espanya és per municipi: només la renda obliga a un altre nivell.
     if not espanya or not a.territoris or not _es_renda(a):
         return None
     for columna, nivell in (("ccaa", "comunitats"), ("provincia", "provincies")):
@@ -163,7 +163,7 @@ def _sql_poblacio(
     nivell: NivellPregunta | None,
     any_demanat: int | None = None,
 ) -> str:
-    """Un SELECT `territori, periode, poblacio` del año pedido o del último disponible."""
+    """Un SELECT `territori, periode, poblacio` de l'any demanat o del darrer disponible."""
     nom = normalitzar_territori_espanya(territori) if espanya else territori.strip()
     baix = nom.lower()
     if espanya:
@@ -200,7 +200,7 @@ def _sql_poblacio(
 def _sql_renda_espanya(
     a: Afirmacio, territori: str, nivell: NivellPregunta, any_demanat: int | None = None
 ) -> str:
-    """Un SELECT `territori, periode, renda_…` (INE, comunidad o provincia)."""
+    """Un SELECT `territori, periode, renda_…` (INE, comunitat o província)."""
     col = "renda_bruta_persona" if a.mesura and "brut" in a.mesura.lower() else "renda_neta_persona"
     t, camp = (
         ("renda_ccaa_espanya", "ccaa")
@@ -265,10 +265,10 @@ async def resultat_directe(
     consulta: ConsultaDadesPort,
     consulta_id: str,
 ) -> Resultat | None:
-    """Consulta determinista para población, paro y renta (Catalunya y España), o `None`.
+    """Consulta determinista per a població, atur i renda (Catalunya i Espanya), o `None`.
 
-    Solo `valor` y `comparacio`. Respeta `a.any` y, si ese año no existe (p. ej. 2018 o 2026),
-    reintenta con `MAX(periode)` para que `comprovar()` informe en `motiu` (`FC02`).
+    Només `valor` i `comparacio`. Respecta `a.any` i, si aquell any no existeix (p. ex. 2018 o
+    2026), reintenta amb `MAX(periode)` perquè `comprovar()` informi a `motiu` (`FC02`).
     """
     if a.tipus not in ("valor", "comparacio") or not a.territoris:
         return None
@@ -333,11 +333,11 @@ async def municipi_sense_renda_cat(
 
 
 def fora_de_dades(a: Afirmacio, espanya: bool) -> str | None:
-    """Motivo de cortocircuito inmediato si el tipo o la medida no están cubiertos (`FC07`).
+    """Motiu de curtcircuit immediat si el tipus o la mesura no estan coberts (`FC07`).
 
-    Evita gastar 15–60 s en el agente SQL para tipos fuera de v1 (`ranquing`/`tendencia`),
-    medidas sin datos en España (paro/edad) o medidas ajenas al catálogo en Catalunya
-    (opiniones, vivienda, calidad de vida).
+    Evita gastar 15–60 s a l'agent SQL per a tipus fora de v1 (`ranquing`/`tendencia`),
+    mesures sense dades a Espanya (atur/edat) o mesures alienes al catàleg a Catalunya
+    (opinions, habitatge, qualitat de vida).
     """
     if a.tipus not in ("valor", "comparacio"):
         return "Encara no sé comprovar aquest tipus d'afirmació."
@@ -351,7 +351,7 @@ def fora_de_dades(a: Afirmacio, espanya: bool) -> str | None:
 
 
 def falta(a: Afirmacio) -> str | None:
-    """La pregunta de aclaración si falta el territorio o la cifra, o `None`."""
+    """La pregunta d'aclariment si falta el territori o la xifra, o `None`."""
     if not a.territoris:
         return "De quin territori parles? Per exemple: Barcelona, el Vallès Occidental o Catalunya."
     if a.tipus == "valor" and a.valor is None:
@@ -388,9 +388,9 @@ async def valor_provincia(
     consulta: ConsultaDadesPort,
     consulta_id: str,
 ) -> float | None:
-    """Población de la provincia homónima («Barcelona» ciudad → provincia), o `None`.
+    """Població de la província homònima («Barcelona» ciutat → província), o `None`.
 
-    Solo para población y ciudades que también son provincia (`docs/23` §4 y §10.3).
+    Només per a població i ciutats que també són província (`docs/23` §4 i §10.3).
     """
     if a.tipus != "valor" or not a.territoris or not es_ambigu(a.territoris[0]):
         return None

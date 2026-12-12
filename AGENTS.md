@@ -1,81 +1,81 @@
-# VIDA · Reglas para personas e IA
+# VIDA · Regles per a persones i IA
 
-Este fichero vale para cualquier asistente de IA (Claude, OpenAI/Codex, Gemini u otro) y para las personas. No usa funciones propias de ninguna herramienta. Si tu IA no lo carga sola, pégaselo al empezar.
+Aquest fitxer serveix per a qualsevol assistent d'IA (Claude, OpenAI/Codex, Gemini o un altre) i per a les persones. No fa servir funcions pròpies de cap eina. Si la teva IA no el carrega sola, enganxa-li'l en començar.
 
-VIDA (Visualització Intel·ligent de Dades Analítiques) es un asistente de datos abiertos de Cataluña que se usa sobre todo con la voz, en catalán (AinaHack 2026, reto 4, Equip 6). Es un monorepo con backend hexagonal en Python y una SPA en React, unidos por un contrato OpenAPI.
+VIDA (Visualització Intel·ligent de Dades Analítiques) és un assistent de dades obertes de Catalunya que s'utilitza sobretot amb la veu, en català (AinaHack 2026, repte 4, Equip 6). És un monorepo amb backend hexagonal en Python i una SPA en React, units per un contracte OpenAPI.
 
-## 0. Antes de escribir código
+## 0. Abans d'escriure codi
 
-1. **Pregunta quién te usa** (Aimé, Jose, Gerard o Enric) y **qué tarea** (`A6`, `P9-2`…), si no te lo han dicho.
-2. Abre `docs/12-tareas-por-persona.md`. Busca la tarea: ahí están la rama, **los ficheros que puedes tocar** y de qué depende.
-3. Lee el `AGENTS.md` de la carpeta en la que vas a trabajar (`apps/api/`, `apps/web/`, `packages/contracts/`).
-4. Si la tarea pide tocar un fichero que no es de esa persona, **no lo edites**: redacta la petición para el dueño (formato en `docs/12`, §3) y sigue con un fake o un mock.
+1. **Pregunta qui et fa servir** (Aimé, Jose, Gerard o Enric) i **quina tasca** (`A6`, `P9-2`…), si no t'ho han dit.
+2. Obre `docs/12-tareas-por-persona.md`. Cerca la tasca: allà hi ha la branca, **els fitxers que pots tocar** i de què depèn.
+3. Llegeix l'`AGENTS.md` de la carpeta on treballaràs (`apps/api/`, `apps/web/`, `packages/contracts/`).
+4. Si la tasca demana tocar un fitxer que no és d'aquesta persona, **no l'editis**: redacta la petició per al propietari (format a `docs/12`, §3) i continua amb un fake o un mock.
 
 ## 1. Mapa del repo
 
 ```
 apps/api/            Backend · Python 3.12 + FastAPI, hexagonal        → apps/api/AGENTS.md
 apps/web/            Frontend · React 19 + TS + Vite                   → apps/web/AGENTS.md
-packages/contracts/  openapi.yaml (FUENTE DE VERDAD) + fixtures        → packages/contracts/AGENTS.md
-data/                catalog/*.yaml · scripts/ · (raw/, *.duckdb, *.sqlite: ignorados por git)
-docs/                Documentación (empieza por docs/00-indice.md)
+packages/contracts/  openapi.yaml (FONT DE VERITAT) + fixtures         → packages/contracts/AGENTS.md
+data/                catalog/*.yaml · scripts/ · (raw/, *.duckdb, *.sqlite: ignorats per git)
+docs/                Documentació (comença per docs/00-indice.md)
 ```
 
-Documentos clave: `docs/11-plan-de-implementacion.md` (partes, MVP, fases), `docs/12-tareas-por-persona.md` (tareas y propiedad de ficheros), `docs/08-ia-y-agente.md` (pipeline agéntico definitivo), `docs/13-referencia-api-aina.md` (cómo llamar a los modelos de Aina en BSC), `docs/decisiones.md` (D01–D60).
+Documents clau: `docs/11-plan-de-implementacion.md` (parts, MVP, fases), `docs/12-tareas-por-persona.md` (tasques i propietat de fitxers), `docs/08-ia-y-agente.md` (pipeline agèntic definitiu), `docs/13-referencia-api-aina.md` (com cridar els models d'Aina al BSC), `docs/decisiones.md` (D01–D60).
 
-**Orden de autoridad si algo no cuadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > `docs/12` > el resto de `docs/`.
+**Ordre d'autoritat si alguna cosa no quadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > `docs/12` > la resta de `docs/`.
 
-## 2. Reglas que no se rompen
+## 2. Regles que no es trenquen
 
-1. **Propiedad de ficheros.** Solo editas ficheros de la persona que te usa (`docs/12`, §1). No reformatees, no renombres y no "arregles de paso" ficheros ajenos.
-2. **Contrato primero.** Ningún cambio de forma de la API sin cambiar antes `packages/contracts/openapi.yaml` y los fixtures, y ejecutar `make contract && make types`. Solo se añaden campos opcionales. El contrato solo lo cambia Aimé (rama `contract/…`).
-3. **Dependencias hacia dentro.**
-   - Backend: `adapters → application → domain`. `domain/` solo importa la librería estándar y pydantic. `application/` no importa adaptadores ni librerías externas. Solo `bootstrap.py` conoce a la vez el núcleo y los adaptadores.
-   - Frontend: `presentación → state → api/voice`. Ningún componente usa `fetch` ni importa `api/client.ts`. three.js solo en `orb/`; MapLibre solo en `answer/map/`.
-4. **El backend decide y agrega; el frontend pinta (D26, D58).** El agente post-SQL selecciona las visualizaciones coherentes; Python valida columnas y calcula todo número exacto (agregados, `fets`, bins, cuartiles, pirámide, LTTB, capas geo) en `apps/api/src/vida/domain/`. El frontend filtra, ordena y recoloca, nunca recalcula. El LLM nunca inventa números: redacta a partir de `fets` y muestra ≤ 20 filas.
-5. **Catalán** para el usuario y el dominio (`Resposta`, `consulta_id`, textos de la UI, prompts, mensajes de error). **Inglés** para piezas técnicas (`XlsxExporter`, `AudioQueue`). **Documentación en español.**
-6. **Sin dependencias nuevas** fuera de las listas de `docs/03-backend.md` y `docs/04-frontend.md`. Si hace falta una, para y pregunta.
-7. **Secretos:** `AINA_API_KEY` (alias compatible `HELMCODE_API_KEY`) solo en `apps/api/.env`. Nunca en código, en el frontend, en los logs ni en commits. No leas ni muestres ficheros `.env`.
-8. **Sin tests** (decisión del equipo). Verifica con `make check` y un recorrido con `make fakes` / `make mocks`. No crees ficheros de test.
-9. **Sin autenticación** en la demo. No añadas login ni JWT.
-10. **MVP primero** (corte: 8:00 del 12 dic). No empieces una tarea marcada como *Extra* si la persona tiene tareas MVP pendientes.
+1. **Propietat de fitxers.** Només edites fitxers de la persona que et fa servir (`docs/12`, §1). No reformatis, no reanomenis i no «arreglis de passada» fitxers aliens.
+2. **Contracte primer.** Cap canvi de forma de l'API sense canviar abans `packages/contracts/openapi.yaml` i els fixtures, i executar `make contract && make types`. Només s'afegeixen camps opcionals. El contracte només el canvia l'Aimé (branca `contract/…`).
+3. **Dependències cap endins.**
+   - Backend: `adapters → application → domain`. `domain/` només importa la biblioteca estàndard i pydantic. `application/` no importa adaptadors ni biblioteques externes. Només `bootstrap.py` coneix alhora el nucli i els adaptadors.
+   - Frontend: `presentació → state → api/voice`. Cap component fa servir `fetch` ni importa `api/client.ts`. three.js només a `orb/`; MapLibre només a `answer/map/`.
+4. **El backend decideix i agrega; el frontend pinta (D26, D58).** L'agent post-SQL selecciona les visualitzacions coherents; Python valida columnes i calcula tot nombre exacte (agregats, `fets`, bins, quartils, piràmide, LTTB, capes geo) a `apps/api/src/vida/domain/`. El frontend filtra, ordena i recol·loca, mai recalcula. L'LLM mai inventa números: redacta a partir de `fets` i mostra ≤ 20 files.
+5. **Català** per a l'usuari i el domini (`Resposta`, `consulta_id`, textos de la UI, prompts, missatges d'error). **Anglès** per a peces tècniques (`XlsxExporter`, `AudioQueue`). **Documentació en català.**
+6. **Sense dependències noves** fora de les llistes de `docs/03-backend.md` i `docs/04-frontend.md`. Si en cal una, atura't i pregunta.
+7. **Secrets:** `AINA_API_KEY` (àlies compatible `HELMCODE_API_KEY`) només a `apps/api/.env`. Mai al codi, al frontend, als logs ni als commits. No llegeixis ni mostris fitxers `.env`.
+8. **Sense tests** (decisió de l'equip). Verifica amb `make check` i un recorregut amb `make fakes` / `make mocks`. No creïs fitxers de test.
+9. **Sense autenticació** a la demo. No afegeixis login ni JWT.
+10. **MVP primer** (tall: 8:00 del 12 des). No comencis una tasca marcada com a *Extra* si la persona té tasques MVP pendents.
 
-## 3. Git (ramas por fase)
+## 3. Git (branques per fase)
 
 ```
-main  ←  fase/<integración>  ←  pNN-<parte>/<tarea>
+main  ←  fase/<integració>  ←  pNN-<part>/<tasca>
 ```
 
-- **Nunca un commit directo a `main`.**
-- Cada tarea tiene su rama de paso, con el nombre que da `docs/12` (`p09-veu/stt`). Sale de la fase abierta en ese momento (`fase/i2-text`…) y vuelve a ella por PR.
-- **PR a la fase:** se mergea sin pedir permiso si `make check` pasa. Para este flujo tampoco hace falta pedir permiso para commit, push ni abrir el PR.
-- **PR a `main`:** lo abre Aimé en cada integración y **necesita permiso**.
-- Commits con el ID de la tarea delante: `P9-2: TTS por frases`. Un cambio de contrato va solo en su commit.
-- No subas `.env`, `data/raw/`, `*.duckdb`, `*.sqlite`, `apps/api/scratch/`.
+- **Mai un commit directe a `main`.**
+- Cada tasca té la seva branca de pas, amb el nom que dona `docs/12` (`p09-veu/stt`). Surt de la fase oberta en aquell moment (`fase/i2-text`…) i hi torna per PR.
+- **PR a la fase:** es mergeja sense demanar permís si `make check` passa. Per a aquest flux tampoc no cal demanar permís per a commit, push ni obrir el PR.
+- **PR a `main`:** l'obre l'Aimé en cada integració i **necessita permís**.
+- Commits amb l'ID de la tasca al davant: `P9-2: TTS per frases`. Un canvi de contracte va sol al seu commit.
+- No pugis `.env`, `data/raw/`, `*.duckdb`, `*.sqlite`, `apps/api/scratch/`.
 
-Detalle en `docs/10-flujo-de-trabajo.md`.
+Detall a `docs/10-flujo-de-trabajo.md`.
 
-## 4. Comandos
+## 4. Ordres
 
 ```bash
 make setup      # uv sync (api) + pnpm i (web)
 make dev        # api :8000 + web :5173
-make fakes      # api con USE_FAKES=true
-make mocks      # web con VITE_USE_MOCKS=true (sin backend)
-make ingest     # datos abiertos → data/vida.duckdb
+make fakes      # api amb USE_FAKES=true
+make mocks      # web amb VITE_USE_MOCKS=true (sense backend)
+make ingest     # dades obertes → data/vida.duckdb
 make types      # openapi.yaml → apps/web/src/api/schema.d.ts
-make contract   # valida los fixtures contra openapi.yaml
+make contract   # valida els fixtures contra openapi.yaml
 make check      # ruff + mypy · tsc + eslint · contract
 ```
 
-## 5. Al acabar una tarea
+## 5. En acabar una tasca
 
-- `make check` en verde.
-- Funciona con fakes/mocks y, si existe, con lo real.
-- Solo has tocado ficheros de la persona que te usa.
-- Textos visibles en catalán, en `theme/textos/` o en los prompts.
-- Resume en 3 líneas: qué has hecho, qué ficheros, y si queda alguna petición pendiente para otro dueño.
+- `make check` en verd.
+- Funciona amb fakes/mocks i, si existeix, amb el real.
+- Només has tocat fitxers de la persona que et fa servir.
+- Textos visibles en català, a `theme/textos/` o als prompts.
+- Resumeix en 3 línies: què has fet, quins fitxers, i si queda alguna petició pendent per a un altre propietari.
 
-## 6. Decisiones
+## 6. Decisions
 
-Están en `docs/decisiones.md`. Si la tarea contradice una decisión, dilo antes de implementar.
+Són a `docs/decisiones.md`. Si la tasca contradiu una decisió, digues-ho abans d'implementar.

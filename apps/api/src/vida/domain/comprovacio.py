@@ -1,13 +1,13 @@
-"""Modo comprobador: veredicto de una afirmación con datos (Aimé, A26, `docs/23` §4, D65).
+"""Mode comprovador: veredicte d'una afirmació amb dades (Aimé, A26, `docs/23` §4, D65).
 
-Módulo puro del dominio (sin I/O, sin async, `mypy --strict`). El veredicto lo decide este
-módulo con reglas fijas; el LLM solo extrae la afirmación (`Afirmacio`) y redacta el texto.
+Mòdul pur del domini (sense I/O, sense async, `mypy --strict`). El veredicte el decideix aquest
+mòdul amb regles fixes; l'LLM només extreu l'afirmació (`Afirmacio`) i redacta el text.
 
 - `llegir_quantitat(text)`: «2 milions», «8,1 M», «el 20 %», «uns 17.000 €», «el doble».
 - `comparador_de(text)`: «uns», «gairebé» → `aprox`; «més de» → `mes_de`; «menys de» → `menys_de`.
-- `veredicte(afirmat, real, unitat, comparador)`: tabla de `docs/23` §4.
-- `pregunta_de(afirmacio)`: la afirmación como pregunta para el agente SQL de Fase 3.
-- `comprovar(afirmacio, resultat, font)`: elige la fila y la medida y devuelve la `Comprovacio`.
+- `veredicte(afirmat, real, unitat, comparador)`: taula de `docs/23` §4.
+- `pregunta_de(afirmacio)`: l'afirmació com a pregunta per a l'agent SQL de Fase 3.
+- `comprovar(afirmacio, resultat, font)`: tria la fila i la mesura i retorna la `Comprovacio`.
 """
 
 import re
@@ -29,12 +29,12 @@ from vida.domain.models import (
 Comparador = Literal["igual", "aprox", "mes_de", "menys_de"]
 TipusMesura = Literal["recompte", "euros", "percentatge", "vegades"]
 
-# ------------------------------------------------------------------ tolerancias (§4)
+# ------------------------------------------------------------------ toleràncies (§4)
 
 
 @dataclass(frozen=True)
 class Tolerancia:
-    """Diferencia máxima para `cert` y para `aproximat` (relativa, o en puntos si `punts`)."""
+    """Diferència màxima per a `cert` i `aproximat` (relativa, o en punts si `punts`)."""
 
     cert: float
     aproximat: float
@@ -48,12 +48,12 @@ TOLERANCIES: dict[TipusMesura, Tolerancia] = {
     "vegades": Tolerancia(0.03, 0.10),
 }
 
-# Ciudades que también son provincia: se comprueban los dos niveles (§4).
+# Ciutats que també són província: es comproven els dos nivells (§4).
 AMBIGUS_CIUTAT_PROVINCIA = frozenset(
     {"barcelona", "girona", "lleida", "tarragona", "madrid", "sevilla", "valencia"}
 )
 
-# ------------------------------------------------------------------ leer cantidades
+# ------------------------------------------------------------------ llegir quantitats
 
 _MULTIPLICADORS: dict[str, float] = {
     "milions": 1e6,
@@ -158,7 +158,7 @@ _RE_COMPARADOR: tuple[tuple[Comparador, re.Pattern[str]], ...] = (
 
 
 def _net(text: str) -> str:
-    """Minúsculas y sin acentos, para comparar nombres y palabras."""
+    """Minúscules i sense accents, per comparar noms i paraules."""
     text = text.replace("€", " euros").replace("’", "'")
     sense = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     return " ".join(sense.lower().split())
@@ -224,9 +224,9 @@ def _llegir_numeral_parlat(net: str) -> Quantitat | None:
 
 
 def llegir_quantitat(text: str) -> Quantitat | None:
-    """La primera cantidad de la frase, normalizada («2 milions» → 2.000.000).
+    """La primera quantitat de la frase, normalitzada («2 milions» → 2.000.000).
 
-    Ignora los años (1900–2099 sin unidad ni multiplicador). Devuelve `None` si no hay número.
+    Ignora els anys (1900–2099 sense unitat ni multiplicador). Retorna `None` si no hi ha nombre.
     """
     net = _net(text)
     for frase, factor in _PROPORCIONS.items():
@@ -301,10 +301,10 @@ _RE_PREFIX_AFIRMACIO = re.compile(
 
 
 def es_afirmacio(text: str) -> bool:
-    """Una afirmación con un dato que se puede comprobar (no una pregunta).
+    """Una afirmació amb una dada que es pot comprovar (no una pregunta).
 
     «Barcelona té 2 milions d'habitants», «És cert que a Catalunya es cobra més que a Madrid?».
-    «Barcelona té 2 milions d'habitants?» es una pregunta: se responde con el dato (§9).
+    «Barcelona té 2 milions d'habitants?» és una pregunta: es respon amb la dada (§9).
     """
     net = _net(text).strip(" .!¡¿")
     prefix = bool(_RE_PREFIX_AFIRMACIO.match(net))
@@ -315,7 +315,7 @@ def es_afirmacio(text: str) -> bool:
     return llegir_quantitat(net) is not None or bool(_RE_COMPARACIO.search(net))
 
 
-# ------------------------------------------------------------------ veredicto
+# ------------------------------------------------------------------ veredicte
 
 
 def tipus_mesura(unitat: str | None, mesura: str | None = None) -> TipusMesura:
@@ -339,12 +339,12 @@ class Diferencia:
 def veredicte(
     afirmat: float, real: float, tipus: TipusMesura, comparador: Comparador = "igual"
 ) -> Diferencia:
-    """Veredicto de `afirmat` frente a `real` (`docs/23` §4).
+    """Veredicte d'`afirmat` respecte a `real` (`docs/23` §4).
 
-    - `igual`: la tabla de tolerancias.
-    - `aprox` («uns 8 milions»): se acepta como `cert` hasta la tolerancia de `aproximat`.
-    - `mes_de` / `menys_de`: `cert` si se cumple; `aproximat` si falla por menos de la
-      tolerancia de `aproximat`; si no, `fals`.
+    - `igual`: la taula de toleràncies.
+    - `aprox` («uns 8 milions»): s'accepta com a `cert` fins a la tolerància d'`aproximat`.
+    - `mes_de` / `menys_de`: `cert` si es compleix; `aproximat` si falla per menys de la
+      tolerància d'`aproximat`; si no, `fals`.
     """
     tol = TOLERANCIES[tipus]
     pct = (afirmat - real) / real * 100 if real else None
@@ -373,7 +373,7 @@ def _r(x: float | None) -> float | None:
     return None if x is None else round(x, 1)
 
 
-# ------------------------------------------------------------------ afirmación → pregunta
+# ------------------------------------------------------------------ afirmació → pregunta
 
 _NOMS_MESURA = {
     "poblacio": "la població",
@@ -408,11 +408,11 @@ NivellPregunta = Literal["provincies", "comunitats"]
 def pregunta_de(
     a: Afirmacio, *, espanya: bool = False, nivell: NivellPregunta | None = None
 ) -> str:
-    """La afirmación como pregunta, con plantillas fijas (sin LLM, `docs/23` §10.3).
+    """L'afirmació com a pregunta, amb plantilles fixes (sense LLM, `docs/23` §10.3).
 
-    - `espanya`: algún territorio no es de Catalunya; se piden las tablas de España.
-    - `nivell`: la frase habla de provincias, o el territorio es una comunidad autónoma.
-    - Sin año, «el darrer any disponible»: si no, el agente puede sumar todos los años.
+    - `espanya`: algun territori no és de Catalunya; es demanen les taules d'Espanya.
+    - `nivell`: la frase parla de províncies, o el territori és una comunitat autònoma.
+    - Sense any, «el darrer any disponible»: si no, l'agent pot sumar tots els anys.
     """
     mesura = _nom_mesura(a.mesura)
     quan = f" el {a.any}" if a.any else " el darrer any disponible"
@@ -433,11 +433,11 @@ def pregunta_de(
 
 
 def es_ambigu(territori: str) -> bool:
-    """Ciudad que también es provincia («Barcelona»): se comprueban los dos niveles."""
+    """Ciutat que també és província («Barcelona»): es comproven els dos nivells."""
     return _net(territori).split("/")[0] in AMBIGUS_CIUTAT_PROVINCIA
 
 
-# ------------------------------------------------------------------ comprobar
+# ------------------------------------------------------------------ comprovar
 
 
 def _num(v: Valor) -> float | None:
@@ -453,7 +453,7 @@ def _columna_mesura(columnes: list[Camp], mesura: str | None) -> Camp | None:
         if c.tipus in ("enter", "decimal", "percentatge")
         and c.unitat != "anys"
         and not c.camp.startswith("codi_")
-        # `SELECT MAX(periode)` no es la medida: el año no se compara con la cifra.
+        # `SELECT MAX(periode)` no és la mesura: l'any no es compara amb la xifra.
         and "periode" not in c.camp
         and c.camp not in ("any", "anys")
     ]
@@ -465,7 +465,7 @@ def _columna_mesura(columnes: list[Camp], mesura: str | None) -> Camp | None:
             for c in numeriques:
                 if paraula in _net(c.camp):
                     return c
-    # «població» → poblacio antes que homes/dones; «renda» → la neta antes que la bruta.
+    # «població» → poblacio abans que homes/dones; «renda» → la neta abans que la bruta.
     preferides = ("poblacio", "renda_neta_persona", "taxa_atur", "rfdb_per_habitant")
     for nom in preferides:
         for c in numeriques:
@@ -492,12 +492,12 @@ def _coincideix(nom: str, territori: str, exacte: bool = False) -> bool:
     parts = {p.strip() for p in a.split("/")}
     if exacte:
         return b == a or b in parts
-    # «Madrid» casa con «Comunidad de Madrid»; «Barcelona» no casa con «Barcelonès».
+    # «Madrid» casa amb «Comunidad de Madrid»; «Barcelona» no casa amb «Barcelonès».
     return b == a or b in parts or bool(re.search(rf"(?<![\w']){re.escape(b)}(?![\w])", a))
 
 
 def _darrer_periode(files: list[Fila], columnes: list[Camp]) -> list[Fila]:
-    """Solo las filas del último año, si el resultado trae varios."""
+    """Només les files del darrer any, si el resultat en porta diversos."""
     camp_any = next((c.camp for c in columnes if c.tipus == "any"), None)
     if camp_any is None:
         return files
@@ -509,8 +509,8 @@ def _darrer_periode(files: list[Fila], columnes: list[Camp]) -> list[Fila]:
 
 
 def _fila_de(files: list[Fila], noms: list[Camp], territori: str) -> Fila | None:
-    """La fila del territorio. Si el nombre se repite en una columna (es el padre de otras
-    filas: «Catalunya» en la columna `ccaa` de las provincias), esa columna no vale."""
+    """La fila del territori. Si el nom es repeteix en una columna (és el pare d'altres
+    files: «Catalunya» a la columna `ccaa` de les províncies), aquesta columna no val."""
     for exacte in (True, False):
         for c in noms:
             trobades = [
@@ -547,10 +547,10 @@ def _no_comprovable(a: Afirmacio, motiu: str) -> Comprovacio:
 
 
 def comprovar(a: Afirmacio, resultat: Resultat | None, font: str | None = None) -> Comprovacio:
-    """Compara la afirmación con el resultado de la consulta y decide el veredicto.
+    """Compara l'afirmació amb el resultat de la consulta i decideix el veredicte.
 
-    Si no se encuentra el dato exacto, `no_comprovable` con el motivo: nunca un veredicto
-    inventado. Solo `valor` y `comparacio` (versión 1, `docs/23` §10).
+    Si no es troba la dada exacta, `no_comprovable` amb el motiu: mai un veredicte
+    inventat. Només `valor` i `comparacio` (versió 1, `docs/23` §10).
     """
     if resultat is None or not resultat.files:
         return _no_comprovable(a, "No tinc dades per comprovar-ho.")
@@ -625,7 +625,7 @@ def _comprovar_comparacio(
     )
 
     if a.valor is not None and a.unitat == "vegades":
-        # «Madrid té el doble que Barcelona»: proporción t1 / t2.
+        # «Madrid té el doble que Barcelona»: proporció t1 / t2.
         proporcio = v1 / v2
         dif = veredicte(a.valor, proporcio, "vegades", a.comparador)
         return base.model_copy(
@@ -638,7 +638,7 @@ def _comprovar_comparacio(
             }
         )
 
-    # «A Catalunya es cobra més que a Madrid»: solo el orden.
+    # «A Catalunya es cobra més que a Madrid»: només l'ordre.
     cert = v1 < v2 if a.comparador == "menys_de" else v1 > v2
     return base.model_copy(
         update={
@@ -656,7 +656,7 @@ def _motiu_any(demanat: int | None, usat: int | None) -> str | None:
     return None
 
 
-# ------------------------------------------------------------------ correcciones y textos
+# ------------------------------------------------------------------ correccions i textos
 
 ETIQUETES_VEREDICTE: dict[Veredicte, str] = {
     "cert": "És correcte",
@@ -695,14 +695,14 @@ _RE_RENDA_EXPLICITA = re.compile(r"\b(?:renda|salari|sou|sous|cobra\w*|guanya\w*
 
 
 def corregir(a: Afirmacio, frase: str) -> Afirmacio:
-    """Corrige en Python lo que el modelo extrae mal (A27, `docs/23` §3, `docs/25` FC03–FC04).
+    """Corregeix en Python el que el model extreu malament (A27, `docs/23` §3, `docs/25` FC03–FC04).
 
-    - La cifra y la unidad se vuelven a leer de la frase («2 milions», «dos milions», «el doble»).
-    - El comparador de la frase gana si el modelo dijo `igual` («uns 14.000 €» → `aprox`).
-    - En una frase de provincias, «Comunidad de Madrid» pasa a «Madrid».
-    - Descarta territorios alucinados que no aparecen en la frase (`FC04`).
-    - Normaliza exónimos catalanes de CCAA al nombre oficial INE (`FC03`).
-    - Evita que temas ajenos (p. ej. «lloguer») se fuercen a `renda` (`C25b`).
+    - La xifra i la unitat es tornen a llegir de la frase («2 milions», «dos milions», «el doble»).
+    - El comparador de la frase guanya si el model va dir `igual` («uns 14.000 €» → `aprox`).
+    - En una frase de províncies, «Comunidad de Madrid» passa a «Madrid».
+    - Descarta territoris al·lucinats que no apareixen a la frase (`FC04`).
+    - Normalitza exònims catalans de CCAA al nom oficial INE (`FC03`).
+    - Evita que temes aliens (p. ex. «lloguer») es forcin a `renda` (`C25b`).
     """
     canvis: dict[str, object] = {}
     net_frase = _net(frase)
@@ -731,7 +731,7 @@ def corregir(a: Afirmacio, frase: str) -> Afirmacio:
 
 
 def amb_alternativa(c: Comprovacio, territori: str, nivell: str, valor: float) -> Comprovacio:
-    """Añade el valor del otro nivel (ciudad o provincia) y usa el que más se acerca (§4)."""
+    """Afegeix el valor de l'altre nivell (ciutat o província) i usa el que més s'acosta (§4)."""
     alternatiu = ValorComprovat(territori=territori, nivell=nivell, valor=valor)
     if c.valor_afirmat is None or c.valor_real is None or c.tipus != "valor":
         return c.model_copy(update={"valors": [*c.valors, alternatiu]})
@@ -755,7 +755,7 @@ def amb_alternativa(c: Comprovacio, territori: str, nivell: str, valor: float) -
 
 
 def instruccio_sintesi(c: Comprovacio) -> str:
-    """La «pregunta» que recibe la síntesis: la afirmación y el veredicto ya decidido."""
+    """La «pregunta» que rep la síntesi: l'afirmació i el veredicte ja decidit."""
     base = (
         f"L'usuari afirma: «{c.afirmacio}». Veredicte ja decidit amb les dades: "
         f"{ETIQUETES_VEREDICTE[c.veredicte].lower()}. Explica en una o dues frases quina és la "

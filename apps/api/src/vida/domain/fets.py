@@ -1,22 +1,22 @@
-"""Hechos de un `Resultat`: máximo, mínimo, total, media, variación, rango (Aimé, P5-2).
+"""Fets d'un `Resultat`: màxim, mínim, total, mitjana, variació, rang (Aimé, P5-2).
 
-Son los únicos números que puede citar el LLM. Se calculan aquí, sin I/O, a partir
-de los tipos de columna (`Camp.tipus`):
+Són els únics números que pot citar l'LLM. Es calculen aquí, sense I/O, a partir
+dels tipus de columna (`Camp.tipus`):
 
-- medidas: `enter`, `decimal`, `percentatge` (como mucho las dos primeras), salvo edades en
-  años, que son categorías;
-- categoría: la primera `text` (el nombre del municipio, la comarca…) o, si no hay, la primera
+- mesures: `enter`, `decimal`, `percentatge` (com a molt les dues primeres), tret d'edats en
+  anys, que són categories;
+- categoria: la primera `text` (el nom del municipi, la comarca…) o, si no n'hi ha, la primera
   `codi_geo`;
-- tiempo: la primera `any` o `data`.
+- temps: la primera `any` o `data`.
 
-Reglas:
-- 1 fila → el valor de cada medida.
-- Siempre: máximo y mínimo con su categoría (o su periodo), y la media.
-- Total solo si se puede sumar: no es porcentaje y no hay tiempo (sumar años no tiene sentido).
-- Con tiempo y una sola serie: variación absoluta y en % entre el primer y el último periodo,
-  y el rango de periodos.
+Regles:
+- 1 fila → el valor de cada mesura.
+- Sempre: màxim i mínim amb la seva categoria (o el seu període), i la mitjana.
+- Total només si es pot sumar: no és percentatge i no hi ha temps (sumar anys no té sentit).
+- Amb temps i una sola sèrie: variació absoluta i en % entre el primer i l'últim període,
+  i el rang de períodes.
 
-`fets_resum()` deja solo máximo, mínimo y valor: para los niveles secundarios de D62.
+`fets_resum()` deixa només màxim, mínim i valor: per als nivells secundaris de D62.
 """
 
 from collections.abc import Sequence
@@ -47,7 +47,7 @@ def _text(v: Valor) -> str | None:
 
 
 def _es_mesura(c: Camp) -> bool:
-    """Un número que se mide. Una edad en años (`edat_inici_grup`) es una categoría."""
+    """Un número que es mesura. Una edat en anys (`edat_inici_grup`) és una categoria."""
     return c.tipus in _MESURES and c.unitat != "anys"
 
 
@@ -63,7 +63,7 @@ def calcular_fets(resultat: Resultat) -> list[Fet]:
         return fets
 
     temps = _primer(resultat.columnes, _TEMPS)
-    # El nombre (`text`) antes que el código (`codi_geo`): «Barcelonès», no «13».
+    # El nom (`text`) abans que el codi (`codi_geo`): «Barcelonès», no «13».
     categoria = _primer(resultat.columnes, ("text",)) or _primer(resultat.columnes, ("codi_geo",))
     mesures = [c for c in resultat.columnes if _es_mesura(c) and c is not temps][:MAX_MESURES]
 
@@ -80,7 +80,7 @@ def calcular_fets(resultat: Resultat) -> list[Fet]:
                 )
             )
 
-    # En pirámides (`grup_edat` + `sexe`), incluir `sexe` en la etiqueta para no mezclar sexos (R5).
+    # En piràmides (`grup_edat` + `sexe`), inclou `sexe` a l'etiqueta per no barrejar sexes (R5).
     sexe = next((c for c in resultat.columnes if c.camp == "sexe"), None)
     if sexe is categoria:
         sexe = None
@@ -191,8 +191,8 @@ def _fets_mesura(
 
 
 def fets_resum(fets: Sequence[Fet]) -> list[Fet]:
-    """Niveles secundarios (D62): solo máximo, mínimo y, con una fila, el valor.
+    """Nivells secundaris (D62): només màxim, mínim i, amb una fila, el valor.
 
-    La síntesis recibe los `fets` completos del nivel principal y este resumen del resto.
+    La síntesi rep els `fets` complets del nivell principal i aquest resum de la resta.
     """
     return [f for f in fets if f.clau.split(":", 1)[0] in ("maxim", "minim", "valor")]

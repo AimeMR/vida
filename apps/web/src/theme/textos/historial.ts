@@ -1,4 +1,4 @@
-// Esquelet P2 (dueño: Aimé — P13 Historial i Configuració).
+// Esquelet P2 (propietari: Aimé — P13 Historial i Configuració).
 
 export const TEXTOS_HISTORIAL = {
   cercaPlaceholder: 'Cerca a l’historial…',

@@ -196,7 +196,7 @@ Rendiment mesurat amb Aina real ([`docs/20`](docs/20-proves-e2e-experimentals.md
 
 ## Documentació
 
-La documentació tècnica és en castellà i comença a [`docs/00-indice.md`](docs/00-indice.md). Els documents més útils:
+La documentació tècnica és en català i comença a [`docs/00-indice.md`](docs/00-indice.md). Els documents més útils:
 
 | Document | Contingut |
 | --- | --- |

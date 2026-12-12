@@ -1,4 +1,4 @@
-"""Fake de FitxersPort: guarda en memoria y escribe a un temporal al abrir (Enric)."""
+"""Fake de FitxersPort: desa en memòria i escriu en un temporal en obrir-lo (Enric)."""
 
 import secrets
 import tempfile

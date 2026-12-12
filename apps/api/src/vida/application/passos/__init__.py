@@ -1,1 +1,1 @@
-"""Pasos de `RespondrePregunta` con otro dueño: `agent.py` (Gerard), `veu.py` (Enric)."""
+"""Passos de `RespondrePregunta` d'altres propietaris: `agent.py` (Gerard), `veu.py` (Enric)."""

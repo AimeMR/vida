@@ -1,7 +1,7 @@
-"""Descarga de los datos abiertos a `data/raw/` (P3-1). Solo se usa offline, con `make ingest`.
+"""Descàrrega de les dades obertes a `data/raw/` (P3-1). Només s'usa offline, amb `make ingest`.
 
-Cada fuente se guarda tal cual (JSON o, las del INE, CSV) y no se vuelve a descargar si ya
-existe, salvo `--force`. Las fuentes del INE están explicadas en `docs/21-datos-ine.md` (A19).
+Cada font es guarda tal qual (JSON o, les de l'INE, CSV) i no es torna a descarregar si ja
+existeix, llevat de `--force`. Les fonts de l'INE s'expliquen a `docs/21-datos-ine.md` (A19).
 """
 
 import json
@@ -24,10 +24,10 @@ PAGINA = 50_000
 
 @dataclass(frozen=True)
 class Font:
-    nom: str  # fichero en data/raw/<nom>.<extensio>
+    nom: str  # fitxer a data/raw/<nom>.<extensio>
     descripcio: str
     descarregar: Callable[[httpx.Client], Any]
-    extensio: str = "json"  # "csv": `descarregar` devuelve el texto tal cual
+    extensio: str = "json"  # "csv": `descarregar` retorna el text tal qual
 
 
 def _socrata(client: httpx.Client, dataset: str, **params: str) -> list[dict[str, Any]]:
@@ -71,7 +71,7 @@ def _indicadors(client: httpx.Client) -> Any:
 
 
 def _renda(client: httpx.Client) -> Any:
-    """Idescat RFDB municipal (JSON-stat). Por bloques de años: entera da timeout."""
+    """Idescat RFDB municipal (JSON-stat). Per blocs d'anys: sencera fa timeout."""
     base = f"{IDESCAT_TAULES}rfdbc/21181/25017/mun"
     meta = client.get(base, params={"lang": "ca"})
     meta.raise_for_status()
@@ -87,11 +87,11 @@ def _renda(client: httpx.Client) -> Any:
 
 
 def _ine_csv(taula: int) -> Callable[[httpx.Client], Any]:
-    """CSV completo de una tabla del INE (separador ';', UTF-8 con BOM). Sin clave."""
+    """CSV complet d'una taula de l'INE (separador ';', UTF-8 amb BOM). Sense clau."""
 
     def descarregar(_client: httpx.Client) -> Any:
-        # El certificado del INE lo emite la FNMT, que no está en certifi: se usa el almacén
-        # de certificados del sistema (Windows y macOS la tienen) solo para estas descargas.
+        # El certificat de l'INE l'emet la FNMT, que no és a certifi: s'usa el magatzem
+        # de certificats del sistema (Windows i macOS el tenen) només per a aquestes descàrregues.
         with httpx.Client(timeout=180, verify=ssl.create_default_context()) as client:
             resposta = client.get(f"{INE_CSV}{taula}.csv")
         resposta.raise_for_status()
@@ -134,7 +134,7 @@ def descarregar(carpeta: Path, force: bool = False, nomes: str | None = None) ->
             log.info("%s: descarregant %s…", font.nom, font.descripcio)
             dades = font.descarregar(client)
             text = dades if font.extensio == "csv" else json.dumps(dades, ensure_ascii=False)
-            desti.write_text(text, encoding="utf-8", newline="")  # sin \r de más en Windows
+            desti.write_text(text, encoding="utf-8", newline="")  # sense \r de més a Windows
 
 
 def llegir(carpeta: Path, nom: str) -> Any:

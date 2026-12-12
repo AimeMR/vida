@@ -1,13 +1,13 @@
-"""RenderInformePort con matplotlib (Aimé, P14-1; cedido por Gerard). D61: sustituye a WeasyPrint.
+"""RenderInformePort amb matplotlib (Aimé, P14-1; cedit per Gerard). D61: substitueix WeasyPrint.
 
-matplotlib guarda directamente en PDF (`PdfPages`) y funciona en Windows sin instalar nada más;
-WeasyPrint necesita GTK/Pango del sistema. Cada página es una figura A4 en la que se escribe de
-arriba abajo con un cursor vertical; si lo siguiente no cabe, se pasa a una página nueva.
+matplotlib desa directament en PDF (`PdfPages`) i funciona a Windows sense instal·lar res més;
+WeasyPrint necessita GTK/Pango del sistema. Cada pàgina és una figura A4 on s'escriu de
+dalt a baix amb un cursor vertical; si el següent element no hi cap, es passa a una pàgina nova.
 
-Estructura del informe:
-- Portada: título, fecha, resumen, consultas incluidas y cifras clave (`fets`).
-- Cada consulta empieza en página nueva: pregunta, respuesta, gráfico principal, tabla (hasta
-  10 filas), cómo se ha calculado (explicación y SQL) y fuentes.
+Estructura de l'informe:
+- Portada: títol, data, resum, consultes incloses i xifres clau (`fets`).
+- Cada consulta comença en pàgina nova: pregunta, resposta, gràfic principal, taula (fins a
+  10 files), com s'ha calculat (explicació i SQL) i fonts.
 """
 
 import asyncio
@@ -63,9 +63,9 @@ def _alt_linia(mida: float) -> float:
 
 @dataclass
 class _Document:
-    """El PDF en construcción: la página actual y su cursor vertical (1 arriba, 0 abajo)."""
+    """El PDF en construcció: la pàgina actual i el seu cursor vertical (1 a dalt, 0 a baix)."""
 
-    pdf: Any  # PdfPages o cualquier objeto con `savefig(fig)` (matplotlib no tiene tipos aquí)
+    pdf: Any  # PdfPages o qualsevol objecte amb `savefig(fig)` (matplotlib no té tipus aquí)
     data: str
     fig: Figure | None = None
     y: float = DALT
@@ -98,14 +98,14 @@ class _Document:
         return fig
 
     def tancar(self) -> None:
-        """Guarda la página actual en el PDF, si hay una abierta."""
+        """Desa la pàgina actual al PDF, si n'hi ha una d'oberta."""
         if self.fig is not None:
             self.pdf.savefig(self.fig)
             plt.close(self.fig)
             self.fig = None
 
     def assegurar(self, alt: float) -> Figure:
-        """La página actual si cabe `alt`; si no, una nueva."""
+        """La pàgina actual si hi cap `alt`; si no, una de nova."""
         if self.fig is None or self.y - alt < BAIX:
             return self.nova_pagina()
         return self.fig
@@ -122,7 +122,7 @@ class _Document:
         familia: str = "sans-serif",
         espai_despres: float = 0.006,
     ) -> None:
-        # Unos 88 caracteres por línea a 10 pt en el ancho útil; se escala con la mida.
+        # Uns 88 caràcters per línia a 10 pt en l'amplada útil; s'escala amb la mida.
         caracters = max(20, int(amplada * 10 / mida))
         linies: list[str] = []
         for paragraf in text.split("\n"):
@@ -144,7 +144,7 @@ class _Document:
         self.y -= espai_despres
 
     def titol_seccio(self, text: str, alt_minim: float = 0.06) -> None:
-        """Título de sección; si después no cabe ni un poco de contenido, va a la página nueva."""
+        """Títol de secció; si després no hi cap ni una mica de contingut, va a pàgina nova."""
         self.assegurar(alt_minim + _alt_linia(11) + 0.008)
         self.y -= 0.008
         self.text(text, mida=11, gruix="bold", espai_despres=0.004)
@@ -180,7 +180,7 @@ def _grafic(doc: _Document, r: Resposta) -> None:
     spec = r.visualitzacio.principal
     titol = _alt_linia(10) + 0.006
     fig = doc.assegurar(titol + ALT_GRAFIC)
-    # Hueco a la izquierda para las etiquetas de las barras horizontales y abajo para el eje.
+    # Espai a l'esquerra per a les etiquetes de les barres horitzontals i a baix per a l'eix.
     caixa = (
         MARGE + 0.1,
         doc.y - titol - ALT_GRAFIC + 0.035,
@@ -314,9 +314,9 @@ def _consulta(doc: _Document, r: Resposta, num: int) -> None:
 def dibuixar_informe(
     informe: DadesInforme, desti: Path, ara: datetime | None = None, pagines: Any = None
 ) -> Path:
-    """Escribe el PDF en `desti` (bloqueante: llamar con `asyncio.to_thread`).
+    """Escriu el PDF a `desti` (bloquejant: cal cridar-lo amb `asyncio.to_thread`).
 
-    `pagines` permite otro destino con `savefig(fig)` (por ejemplo, para revisarlas en PNG).
+    `pagines` permet un altre destí amb `savefig(fig)` (per exemple, per revisar-les en PNG).
     """
     data = (ara or datetime.now()).strftime("%d/%m/%Y a les %H:%M")
     propi = pagines is None

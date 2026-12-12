@@ -1,40 +1,40 @@
 # apps/web · Frontend
 
-Reglas para personas e IA en esta carpeta. Las generales están en `/AGENTS.md`. Antes de tocar un fichero, comprueba en `docs/12-tareas-por-persona.md` que es de la persona que te usa.
+Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tareas-por-persona.md` que és de la persona que et fa servir.
 
-React 19 + TypeScript strict + Vite. Doc completo: `docs/04-frontend.md`. Gráficos y mapas: `docs/06-visualizacion.md`. Orbe y flujo: `docs/02-arquitectura.md` §4–6.
+React 19 + TypeScript strict + Vite. Doc complet: `docs/04-frontend.md`. Gràfics i mapes: `docs/06-visualizacion.md`. Orbe i flux: `docs/02-arquitectura.md` §4–6.
 
-## Dónde va cada cosa
+## On va cada cosa
 
-| Si vas a… | Va en |
+| Si faràs… | Va a |
 | --- | --- |
-| Pintar algo o recoger un clic | componente en `app/`, `chat/`, `answer/`, `composer/`, `history/` o `export/` |
-| Un primitivo de UI (diálogo, menú, pestañas, tooltip) | `components/ui/` vía `pnpm dlx shadcn@latest add <comp>` |
-| Pintar un tipo de `ChartSpec` | `answer/chartFactory/<tipus>.ts` → función pura `(spec: ChartSpec) => EChartsOption` |
-| Mapas | `answer/map/MapaCatalunya.tsx` (MapLibre) |
-| Orbe | `orb/OrbScene.tsx` y shaders (Enric); deformación táctil en `orb/useOrbTouch.ts` y `orb/shaders/deformacio.glsl` (Jose) |
-| Estado compartido, orbe, SSE | `state/store.ts` y `state/orbMachine.ts` (Jose); tu parte en `state/slices/<parte>.ts` |
-| Datos REST con caché | hook en `state/queries/<recurso>.ts` (TanStack Query) |
-| Hablar con la API | `api/client.ts` (openapi-fetch) / `api/sse.ts` |
-| Micro y audio | `voice/` |
-| Un texto visible | `theme/textos/<parte>.ts` (catalán), el fichero de tu parte |
-| Formatear un número o una fecha | `theme/format.ts` (`Intl` `ca-ES`) |
+| Pintar alguna cosa o recollir un clic | component a `app/`, `chat/`, `answer/`, `composer/`, `history/` o `export/` |
+| Un primitiu de UI (diàleg, menú, pestanyes, tooltip) | `components/ui/` via `pnpm dlx shadcn@latest add <comp>` |
+| Pintar un tipus de `ChartSpec` | `answer/chartFactory/<tipus>.ts` → funció pura `(spec: ChartSpec) => EChartsOption` |
+| Mapes | `answer/map/MapaCatalunya.tsx` (MapLibre) |
+| Orbe | `orb/OrbScene.tsx` i shaders (Enric); deformació tàctil a `orb/useOrbTouch.ts` i `orb/shaders/deformacio.glsl` (Jose) |
+| Estat compartit, orbe, SSE | `state/store.ts` i `state/orbMachine.ts` (Jose); la teva part a `state/slices/<part>.ts` |
+| Dades REST amb memòria cau | hook a `state/queries/<recurs>.ts` (TanStack Query) |
+| Parlar amb l'API | `api/client.ts` (openapi-fetch) / `api/sse.ts` |
+| Micro i àudio | `voice/` |
+| Un text visible | `theme/textos/<part>.ts` (català), el fitxer de la teva part |
+| Formatar un número o una data | `theme/format.ts` (`Intl` `ca-ES`) |
 
-## Reglas
+## Regles
 
-- Los tipos de la API salen **solo** de `api/schema.d.ts` (generado con `make types`; no se edita). Usa `components["schemas"]["Resposta"]`, etc. Si falta un campo, pide el cambio de contrato a Aimé.
-- Ningún componente usa `fetch` ni importa `api/client.ts`: usa acciones del store o hooks de `state/queries/`.
-- `chartFactory` **no calcula valores**: traduce. Puede derivar layout (árbol a partir de filas, anchuras de marimekko, % de etiqueta del pastís), nunca agregados nuevos. Sin colores del backend: la paleta sale de `theme/tokens.css`.
-- `orb/` lee `estatOrbe` y `nivellAudio` del store (`useVida.getState()` / `subscribe` dentro del bucle de render) y solo emite acciones de puntero. Libera geometrías, materiales y renderer al desmontar.
-- Selectores finos: `useVida(s => s.estatOrbe)`.
-- Markdown de `text_resposta`: `react-markdown` + `remark-gfm` con `allowedElements={['p','strong','em','ul','ol','li','a','code']}`, sin `rehype-raw`.
-- Accesibilidad: sin requisitos formales (D50).
-- Orbe: 8 estados (D47) en `state/orbMachine.ts`; `orb/` puede emitir `tocarOrbe` / `alliberarOrbe`. La deformación táctil (D46) va después del MVP.
-- Estados especiales (`fora_abast`, `aclariment`, `sense_dades`): 4 preguntas genéricas de `theme/textos/suggeriments.ts` (D49).
-- Las descargas de datos son enlaces a la API (`/consultes/{id}/export?format=…`). En el cliente solo se exportan PNG y SVG.
-- Con `VITE_USE_MOCKS=true` todo tiene que funcionar sin backend: `api/mocks/` reproduce `events_veu.sse` con retardos.
+- Els tipus de l'API surten **només** d'`api/schema.d.ts` (generat amb `make types`; no s'edita). Fes servir `components["schemas"]["Resposta"]`, etc. Si falta un camp, demana el canvi de contracte a l'Aimé.
+- Cap component fa servir `fetch` ni importa `api/client.ts`: utilitza accions del store o hooks de `state/queries/`.
+- `chartFactory` **no calcula valors**: tradueix. Pot derivar layout (arbre a partir de files, amplades de marimekko, % d'etiqueta del pastís), mai agregats nous. Sense colors del backend: la paleta surt de `theme/tokens.css`.
+- `orb/` llegeix `estatOrbe` i `nivellAudio` del store (`useVida.getState()` / `subscribe` dins el bucle de renderització) i només emet accions de punter. Allibera geometries, materials i renderer en desmuntar.
+- Selectors fins: `useVida(s => s.estatOrbe)`.
+- Markdown de `text_resposta`: `react-markdown` + `remark-gfm` amb `allowedElements={['p','strong','em','ul','ol','li','a','code']}`, sense `rehype-raw`.
+- Accessibilitat: sense requisits formals (D50).
+- Orbe: 8 estats (D47) a `state/orbMachine.ts`; `orb/` pot emetre `tocarOrbe` / `alliberarOrbe`. La deformació tàctil (D46) va després de l'MVP.
+- Estats especials (`fora_abast`, `aclariment`, `sense_dades`): 4 preguntes genèriques de `theme/textos/suggeriments.ts` (D49).
+- Les descàrregues de dades són enllaços a l'API (`/consultes/{id}/export?format=…`). Al client només s'exporten PNG i SVG.
+- Amb `VITE_USE_MOCKS=true` tot ha de funcionar sense backend: `api/mocks/` reprodueix `events_veu.sse` amb retards.
 
-## Comandos
+## Ordres
 
 ```bash
 pnpm i
