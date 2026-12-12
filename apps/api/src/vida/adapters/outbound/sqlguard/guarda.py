@@ -7,7 +7,8 @@ ejecutarse. Se bloquea todo lo que no sea una única lectura sobre la lista blan
 2. La raíz es `SELECT` (o `WITH … SELECT`, `UNION`…).
 3. Ningún nodo escribe, configura o carga nada (`INSERT`, `ATTACH`, `PRAGMA`…).
 4. Ninguna función lee ficheros, red o el sistema (`read_csv`, `glob`, `getenv`…).
-5. Solo tablas y vistas del catálogo (o CTE definidas en la misma consulta).
+5. Solo tablas y vistas del catálogo, o CTE **visibles en ese punto** (mismo alcance que
+   DuckDB: en `WITH x AS (SELECT * FROM x)` la `x` de dentro es la tabla real, no la CTE).
 6. `LIMIT` como máximo `LIMIT_MAXIM`: se añade si falta y se rebaja si es mayor.
 
 Si algo falla, se apunta en `RegistreBloquejades` y se lanza `SqlBloquejada`.
@@ -142,7 +143,6 @@ class GuardaSqlglot:
 
     def _revisar_taules(self, arrel: exp.Query) -> None:
         permeses = {t.lower() for t in self.taules_permeses}
-        ctes = {cte.alias_or_name.lower() for cte in arrel.find_all(exp.CTE)}
 
         for taula in arrel.find_all(exp.Table):
             # FROM read_csv(...), FROM 'fitxer.csv', FROM (VALUES …)…
@@ -153,11 +153,39 @@ class GuardaSqlglot:
                 raise _Bloqueig(f"Esquema no permès: {taula.sql(dialect='duckdb')}.")
             if taula.db:
                 taula.set("db", None)
-            nom = taula.name.lower()
-            if nom in ctes and not taula.this.quoted:
+            if _es_cte(taula):
                 continue
+            nom = taula.name.lower()
             if nom not in permeses or "/" in nom or "." in nom:
                 raise _Bloqueig(f"Taula no permesa: {taula.name}.")
+
+
+def _es_cte(taula: exp.Table) -> bool:
+    """La taula és una CTE visible en aquell punt (i llavors no cal que sigui a la llista blanca).
+
+    Com DuckDB: una CTE només es veu des de la consulta principal del seu WITH i des de les CTE
+    que venen després a la mateixa llista. Dins del seu propi cos, o d'una CTE anterior, el
+    mateix nom és una taula real (`WITH x AS (SELECT * FROM x)` llegeix la taula `x`, també amb
+    RECURSIVE), i aquesta sí que ha de ser a la llista blanca. DuckDB compara els noms sense
+    distingir majúscules, també entre cometes: aquí igual.
+    """
+    nom = taula.name.lower()
+    cami: list[exp.Expr] = [taula]  # de la taula cap amunt; cami[-1] és el fill de `node`
+    node = taula.parent
+    while node is not None:
+        with_ = next((v for v in node.args.values() if isinstance(v, exp.With)), None)
+        if with_ is not None:
+            ctes = list(with_.expressions)
+            if len(cami) >= 2 and cami[-1] is with_:
+                # Venim de dins d'una CTE d'aquesta llista: només es veuen les anteriors.
+                dins = cami[-2]
+                index = next((i for i, c in enumerate(ctes) if c is dins), 0)  # si no, cap
+                ctes = ctes[:index]
+            if any(c.alias_or_name.lower() == nom for c in ctes):
+                return True
+        cami.append(node)
+        node = node.parent
+    return False
 
 
 class _Bloqueig(Exception):
@@ -212,13 +240,19 @@ def _agrupa_per_territori(select: exp.Select) -> bool:
     grup = select.args.get("group")
     if not isinstance(grup, exp.Group):
         return False
+    claus: list[exp.Expr] = []
+    if grup.args.get("all"):
+        # GROUP BY ALL (D62): agrupa per les columnes del SELECT que no són agregats.
+        claus = [e for e in select.expressions if not e.find(exp.AggFunc)]
     for e in grup.expressions:
         # GROUP BY 1: la columna és la de la posició 1 del SELECT.
         if isinstance(e, exp.Literal) and e.is_int:
             posicio = int(e.this) - 1
-            if not 0 <= posicio < len(select.expressions):
-                continue
-            e = select.expressions[posicio]
+            if 0 <= posicio < len(select.expressions):
+                claus.append(select.expressions[posicio])
+        else:
+            claus.append(e)
+    for e in claus:
         columnes = [e] if isinstance(e, exp.Column) else list(e.find_all(exp.Column))
         if any(c.name.lower() in COLUMNES_TERRITORI for c in columnes):
             return True

@@ -1,6 +1,6 @@
 # Progreso de Enric · seguridad y voz
 
-Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2-text` (PR #20 y #23). Voz (E3–E6), orbe (E7–E9) y E10 están integrados en `fase/i3-veu-informe`. Ahora se trabaja en la rama `p08-seguretat/guarda-territori` (E12).
+Estado a 12 de diciembre de 2026. Voz (E3–E6), orbe (E7–E9), E10 y E12 están integrados en `fase/i3-veu-informe`. Ahora se trabaja en la rama `p08-seguretat/nivells` (E13).
 
 ## Resumen
 
@@ -18,7 +18,8 @@ Estado a 12 de diciembre de 2026. La voz completa (E3–E6) ya está en `fase/i2
 | E9 · P10-4 | Rendimiento (sin frames de más de 33 ms) | `p10-orbe/rendiment` | ✅ Integrada (PR #31) y medida: 0 frames de más de 33 ms, mediana 4 ms, máximo 6 ms (`vidaRendiment()`) |
 | E10 (extra) | Frases puente + «Torna-ho a dir» | `p09-veu/pont` | ✅ Integrada (PR #36) y escuchada en el navegador: 5 frases generadas una vez con matxa, frase puente a 1,2 s y 9 s si la respuesta tarda, `/tts` y `tornarADir()`. Falta el botón (petición a Jose) |
 | E11 | `GET /seguretat/bloquejades` | — | ✅ Funciona: el endpoint lee el registro de la guarda |
-| E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | 🟡 Hecha, falta integrar: 9 SQL malas rechazadas con motivo en catalán para el modelo y **sin** apuntarse como ataque; «població per comarques» da las 43 y «les 5 comarques amb més atur» pasa (probado sobre la base real) |
+| E12 | Guarda SQL de calidad: sin `SELECT *` ni `LIMIT` sin `ORDER BY` en consultas por territorio | `p08-seguretat/guarda-territori` | ✅ Integrada (PR #47): 9 SQL malas rechazadas sin apuntarse como ataque; «població per comarques» da las 43 |
+| E13 | Niveles (D62): la SQL de agregación pasa la guarda; extra de voz | `p08-seguretat/nivells` | 🟡 **Parte 1 hecha:** la forma de `docs/16` §3.2 (`WITH base AS (…) … JOIN dim_territori … GROUP BY ALL`) y 9 variantes pasan sin apuntarse (43 comarcas, 4 provincias, Catalunya, atur ponderada, renda por cociente…); los 20 tipos de ataque de `docs/09` siguen bloqueados. Además: cerrado un agujero de la lista blanca con las CTE y E12 entiende `GROUP BY ALL`. **Parte 2 (voz, extra):** bloqueada hasta que estén el contrato de A20 (`consulta_origen_id`, `nivells_disponibles`) y la Fase 3b de Gerard |
 
 **Verificación:**
 - `make check` en verde, tanto en la rama como tras fusionarla de prueba con el último `fase/i2-text`.
@@ -84,7 +85,11 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 
 ## Peticiones pendientes para otros dueños
 
-**Para Aimé:** ✅ hecha. La guarda de la pregunta ya se llama antes de catdecide y el contrato tiene `estat="bloquejada"` (PR #19).
+**Para Aimé:**
+- ~~Llamar a la guarda de la pregunta~~ ✅ Hecho (PR #19, `estat="bloquejada"`).
+- Actualizar `docs/12`: E9 ✅ (medida: 0 frames de más de 33 ms), E12 ✅ (PR #47), E13 parte 1 ✅.
+- `apps/web/AGENTS.md` dice «libera geometrías, materiales y renderer al desmontar»: desde E9 el orbe usa a propósito un solo renderer compartido (`orb/motorOrbe.ts`).
+- Cuando exista `sql_agregada()` (A20): avísame y paso su salida real por la guarda. La forma de `docs/16` §3.2 ya pasa, también con `"base"` entre comillas.
 
 **Para Jose:**
 - Botón «Torna-ho a dir» en cada respuesta: `onClick={() => useVida.getState().tornarADir(resposta.consulta_id)}`, texto `TEXTOS_VEU.tornaHoADir`.
@@ -96,8 +101,8 @@ Es una función pura, `revisar_pregunta(text) -> Veredicte`, sin red ni dependen
 
 - ~~Clave de Aina: 401~~ Resuelto: la URL buena es la de BSC y Aimé ya la ha puesto por defecto en `settings.py`.
 - ~~vad-web en el navegador~~ Resuelto: en desarrollo se sirven el modelo y el `.wasm` desde `node_modules`. Para un `build` de producción habrá que copiarlos a `public/vad/`.
-- **Respuestas falsas:** mientras no esté el LLM real de Gerard, las `frases` de voz son las del fake.
-- **Al día:** según `docs/12` toca E7. La voz está integrada; el orbe 3D está entero por hacer.
+- ~~Respuestas falsas~~ Resuelto: el pipeline real de Gerard (G10) ya está en i3.
+- **Agujero de la lista blanca, cerrado en E13.** La guarda de E1 trataba como CTE cualquier tabla con el nombre de una CTE, pero en `WITH x AS (SELECT * FROM x)` DuckDB lee la tabla real `x`. Probado en la base real (solo lectura): `sqlite_master` (lista de tablas) y `pg_settings` (configuración de DuckDB) pasaban la guarda. Sin secretos ni escritura, pero rompía la lista blanca. Ahora una CTE solo cuenta donde DuckDB la ve; si no, la tabla tiene que estar en el catálogo, y el intento se apunta como ataque.
 
 ## Cómo probarlo
 
@@ -140,9 +145,11 @@ g.validar("DROP TABLE dim_territori")               # SqlBloquejada
 | `deccb15` | Fusión con i2: barretina y colores de la senyera de Jose dentro del motor nuevo |
 | `3aed5d7` | E10: frases pont (generades un cop amb matxa) mentre es pensa la resposta, /tts i «Torna-ho a dir» |
 | `83eec02` | P9-3: treure el pegat de la bombolla de veu (Jose ja compara només amb l'últim missatge) |
+| `8bc73ec` | E12: la guarda rebutja SELECT * i LIMIT sense ORDER BY en consultes per territori, sense apuntar-ho com a atac |
 
 ## Siguientes pasos
 
-1. Integrar E12 (PR a `fase/i3-veu-informe`).
-2. Tres preguntas por voz seguidas con respuestas reales del pipeline (G10 ya está en i3).
-3. h 16–18: vigilar `main` mientras Aimé descansa.
+1. E13 parte 1: PR a `fase/i3-veu-informe`.
+2. E13 parte 2 (voz, extra): cuando el contrato de A20 y la Fase 3b de Gerard estén en i3.
+3. Tres preguntas por voz seguidas con respuestas reales del pipeline (G10 ya está en i3).
+4. h 16–18: vigilar `main` mientras Aimé descansa.
