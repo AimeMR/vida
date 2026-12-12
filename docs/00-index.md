@@ -30,7 +30,8 @@ Documentació única del projecte. Les regles per a persones i IA són a `/AGENT
 | [24 · Guió de la demo](24-guio-demo.md) | Pitch de 3 minuts pas a pas: qui parla, frases exactes, pla B, preguntes de reserva i què no preguntar (A12) | Tots |
 | [24 · Validació del comprovador](24-validacio-comprovador.md) | Sistema de validació no determinista del mode comprovador (6 tècniques, 3 nivells, banc `C01`–`C30`, metamòrfics `MC01`–`MC06`, oracles `INV-C01`–`INV-C12`, Nivell 0 `N0-C01`–`N0-C12` i traces JSONL) | Aimé, Gerard |
 | [25 · Informe de validació del comprovador](25-proves-comprovador.md) | Resultats reals (Nivell 0 + Nivell 2: 39 subcasos, `pass^3`, `MC01`–`MC06`, veu E2E, jutge `JC1`–`JC4`), fallades `FC01`–`FC10` amb `[PETICIÓ]` i comparativa A/B | Aimé, Gerard |
-| [Decisions](decisions.md) | D01–D62 i pendents | Tots |
+| [26 · Casos d'ús i públic objectiu](26-casos-us.md) | Públic objectiu, problemes resolts, casos provats amb Aina real i extensions futures | Tots |
+| [Decisions](decisions.md) | D01–D65 i pendents | Tots |
 
 ## Esquema en una imatge
 

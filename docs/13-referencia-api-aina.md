@@ -1,6 +1,6 @@
 # 13 · Referència de l'API d'Aina (AINA Hack 2026 · BSC)
 
-Resum tècnic normatiu de la guia oficial de models ([`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html)) aplicat al pipeline definitiu de VIDA (D56–D59). Per a endpoints, noms de model, capçaleres i quotes, aquest document és la referència exacta.
+Resum tècnic normatiu de la guia oficial de models (`AINA_Hack_2026__Guia_dels_models.html`) aplicat al pipeline definitiu de VIDA (D56–D59). Per a endpoints, noms de model, capçaleres i quotes, aquest document és la referència exacta.
 
 ## Connexió, límits i models
 
@@ -282,4 +282,4 @@ async with semaphore_tts:   # asyncio.Semaphore(2)
 | `finish_reason == "length"` buit | El raonament ha consumit tots els tokens | Escalar a `A(r)` (o error controlat si ja és a `A(r)`) |
 | Bucle repetitiu en raonament | Passa amb alguns prompts | Mantenir `frequency_penalty=0.2` a `A(r)`, vigilar timeout de 45 s |
 
-**Font oficial:** [`AINA_Hack_2026__Guia_dels_models.html`](../AINA_Hack_2026__Guia_dels_models.html) · Plataforma BSC (`https://hackathon-api.applied-intelligence.bsc.es/v1`).
+**Font oficial:** `AINA_Hack_2026__Guia_dels_models.html` · Plataforma BSC (`https://hackathon-api.applied-intelligence.bsc.es/v1`).
