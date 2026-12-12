@@ -25,6 +25,7 @@ Documentación única del proyecto. Las reglas para personas e IA están en `/AG
 | [19 · Pruebas de punta a punta](19-proves-e2e.md) | Informe de G13: puntos fuertes y flojos, velocidad, calidad y preguntas de la demo (lo escribe Gerard) | Todos |
 | [21 · Datos del INE](21-datos-ine.md) | Investigación de A19: qué datos del INE y del SEPE sirven para el ámbito Espanya y cómo ingerirlos | Aimé |
 | [22 · Datos disponibles](22-datos-disponibles.md) | Qué datos hay (temas, ámbitos, niveles, años), qué no hay y preguntas probadas con Aina: para acotar las preguntas de la demo | Todos |
+| [23 · Modo comprobador](23-modo-comprobador.md) | Propuesta: comprobar con datos una afirmación del usuario (veredicto en Python, contrato opcional, reparto) | Todos |
 | [Decisiones](decisiones.md) | D01–D62 y pendientes | Todos |
 
 ## Esquema en una imagen
