@@ -29,3 +29,17 @@ exemples:
 pistes:
   - "Per províncies: SELECT codi_provincia, provincia, SUM(poblacio) AS poblacio FROM poblacio_municipis_espanya WHERE periode = 2025 GROUP BY ALL (amb codi_provincia es pinta el mapa). Per comunitats, igual amb codi_ccaa, ccaa. Total d'Espanya: SUM(poblacio) sense agrupar."
   - "Un municipi: nom exacte (municipi = 'Madrid'); hi ha noms repetits, si cal filtra també per provincia."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+nivells:
+  territori:
+    base: municipi
+    disponibles: [municipi, provincia, ccaa, espanya]
+    unio: dim_territori_espanya
+  sexe:
+    base: per_sexe
+    disponibles: [per_sexe, total]
+mesures:
+  poblacio: { agregacio: suma }
+  homes: { agregacio: suma }
+  dones: { agregacio: suma }
