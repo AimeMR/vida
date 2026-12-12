@@ -17,6 +17,12 @@ Fase 1 de `docs/16` §8: solo la dimensión `territori`. Sexo y edad quedan para
 
 Pasar de comarca a provincia **no** se agrega: Cerdanya, Berguedà, Osona y Selva tienen
 municipios en dos provincias y se contarían dos veces. Ese salto pide reescribir a municipio.
+
+Dos ámbitos (A19, `docs/21`), según el catálogo de las tablas de la consulta:
+
+- `catalunya`: municipi → comarca → provincia → catalunya (con `dim_territori`).
+- `espanya`: municipi → provincia → ccaa → espanya (con `dim_territori_espanya`). Toda
+  provincia está dentro de una sola CCAA, así que aquí todo salto hacia arriba se agrega.
 """
 
 import re
@@ -32,8 +38,18 @@ from vida.domain.models import (
     TaulaCataleg,
 )
 
+Ambit = Literal["catalunya", "espanya"]
+
 ORDRE_TERRITORI: tuple[str, ...] = ("municipi", "comarca", "provincia", "catalunya")
-"""Del más fino al más grueso."""
+"""Del más fino al más grueso (Catalunya)."""
+
+ORDRE_ESPANYA: tuple[str, ...] = ("municipi", "provincia", "ccaa", "espanya")
+"""Del más fino al más grueso (España)."""
+
+TOTALS: frozenset[str] = frozenset({"catalunya", "espanya"})
+"""Niveles sin columna territorial: el total del ámbito."""
+
+NIVELLS_TERRITORI: frozenset[str] = frozenset(ORDRE_TERRITORI) | frozenset(ORDRE_ESPANYA)
 
 ETIQUETES: dict[str, str] = {
     "municipi": "Municipis",
@@ -61,13 +77,25 @@ NOTES_TERRITORI: dict[str, str] = {
     "provincia": "4 províncies",
 }
 
+NOTES_ESPANYA: dict[str, str] = {
+    "municipi": "8.132 municipis",
+    "provincia": "52 províncies",
+    "ccaa": "19 comunitats i ciutats autònomes",
+}
+
 # Columnas territoriales: código y nombre de cada nivel (las de `dim_territori`).
 _CODI: dict[str, str] = {
     "municipi": "codi_municipi",
     "comarca": "codi_comarca",
     "provincia": "codi_provincia",
+    "ccaa": "codi_ccaa",
 }
-_NOM: dict[str, str] = {"municipi": "municipi", "comarca": "comarca", "provincia": "provincia"}
+_NOM: dict[str, str] = {
+    "municipi": "municipi",
+    "comarca": "comarca",
+    "provincia": "provincia",
+    "ccaa": "ccaa",
+}
 _COLUMNES_TERRITORI = frozenset(_CODI.values()) | frozenset(_NOM.values())
 
 _MESURES = ("enter", "decimal", "percentatge")
@@ -78,8 +106,34 @@ ComCalcular = Literal["mateix", "agregacio", "reescriptura"]
 # --------------------------------------------------------------------- utilidades
 
 
-def _index(nivell: str) -> int:
-    return ORDRE_TERRITORI.index(nivell) if nivell in ORDRE_TERRITORI else -1
+def ordre(ambit: Ambit = "catalunya") -> tuple[str, ...]:
+    """Los niveles del ámbito, del más fino al más grueso."""
+    return ORDRE_ESPANYA if ambit == "espanya" else ORDRE_TERRITORI
+
+
+def total(ambit: Ambit = "catalunya") -> str:
+    """El nivel del total del ámbito (`catalunya` o `espanya`)."""
+    return ordre(ambit)[-1]
+
+
+def notes_territori(ambit: Ambit = "catalunya") -> dict[str, str]:
+    return NOTES_ESPANYA if ambit == "espanya" else NOTES_TERRITORI
+
+
+def ambit_taules(taules: Sequence[TaulaCataleg]) -> Ambit:
+    """`espanya` si alguna tabla con niveles va de municipio a España; si no, `catalunya`."""
+    for t in taules:
+        dim = t.nivells.territori
+        if dim is not None and (
+            "espanya" in dim.disponibles or "ccaa" in dim.disponibles or dim.base == "ccaa"
+        ):
+            return "espanya"
+    return "catalunya"
+
+
+def _index(nivell: str, ambit: Ambit = "catalunya") -> int:
+    o = ordre(ambit)
+    return o.index(nivell) if nivell in o else -1
 
 
 def _es_mesura(c: Camp) -> bool:
@@ -92,16 +146,16 @@ def columnes_territori(nivell: str) -> tuple[str, str] | None:
     return (_CODI[nivell], _NOM[nivell]) if nivell in _CODI else None
 
 
-def nivell_columnes(columnes: Sequence[Camp]) -> str:
+def nivell_columnes(columnes: Sequence[Camp], ambit: Ambit = "catalunya") -> str:
     """Nivel territorial de un resultado por sus columnas: el código más fino presente.
 
-    Sin columnas territoriales, `catalunya` (un total, como `v_poblacio_any`).
+    Sin columnas territoriales, el total del ámbito (`catalunya`, como `v_poblacio_any`).
     """
     camps = {c.camp for c in columnes}
-    for nivell in ORDRE_TERRITORI[:-1]:
+    for nivell in ordre(ambit)[:-1]:
         if _CODI[nivell] in camps or _NOM[nivell] in camps:
             return nivell
-    return "catalunya"
+    return total(ambit)
 
 
 def _agregable(mesures_resultat: Sequence[Camp], regles: dict[str, MesuraCataleg]) -> bool:
@@ -114,7 +168,7 @@ def _agregable(mesures_resultat: Sequence[Camp], regles: dict[str, MesuraCataleg
 # ------------------------------------------------------------------ disponibles
 
 
-def com_calcular(origen: str, desti: str) -> ComCalcular:
+def com_calcular(origen: str, desti: str, ambit: Ambit = "catalunya") -> ComCalcular:
     """Cómo se obtiene `desti` a partir de un resultado al nivel `origen`.
 
     - `mateix`: es el mismo nivel.
@@ -123,7 +177,7 @@ def com_calcular(origen: str, desti: str) -> ComCalcular:
     """
     if origen == desti:
         return "mateix"
-    if _index(desti) < _index(origen):
+    if _index(desti, ambit) < _index(origen, ambit):
         return "reescriptura"
     if origen == "comarca" and desti == "provincia":
         return "reescriptura"
@@ -139,8 +193,8 @@ def nivells_disponibles(
     """Niveles territoriales que se pueden ofrecer para un resultado.
 
     `taules`: las tablas de la SQL base (con su catálogo). `columnes`: las del resultado.
-    `demanat`: el nivel que nombra la pregunta (de `granularitat.nivell_demanat`, con
-    `total` → `catalunya`); si es `None`, se marca el nivel del resultado.
+    `demanat`: el nivel que nombra la pregunta (de `granularitat.nivell_demanat`; `total`,
+    `catalunya` o `espanya` → el total del ámbito); si es `None`, se marca el nivel del resultado.
     `equivalents`: las tablas de `nivells.equivalents` (misma medida a otro nivel base).
 
     Un nivel se ofrece si alguna tabla lo tiene en `disponibles` y se puede calcular: si es
@@ -148,8 +202,9 @@ def nivells_disponibles(
     `no_agregable`; si hay que reescribir, basta con que la tabla tenga ese nivel.
     Devuelve `[]` si solo hay un nivel.
     """
-    origen = nivell_columnes(columnes)
-    demanat = "catalunya" if demanat == "total" else demanat
+    ambit = ambit_taules([*taules, *equivalents])
+    origen = nivell_columnes(columnes, ambit)
+    demanat = total(ambit) if demanat == "total" or demanat in TOTALS else demanat
     mesures = [c for c in columnes if _es_mesura(c)]
 
     possibles: set[str] = {origen}
@@ -160,7 +215,7 @@ def nivells_disponibles(
             continue
         notes = {**dim.notes, **notes}
         for nivell in dim.disponibles:
-            com = com_calcular(origen, nivell)
+            com = com_calcular(origen, nivell, ambit)
             if com == "agregacio" and not (dim.unio and _agregable(mesures, taula.mesures)):
                 continue
             possibles.add(nivell)
@@ -170,12 +225,12 @@ def nivells_disponibles(
             possibles.update(dim.disponibles)
             notes = {**dim.notes, **notes}
 
-    nivells = [n for n in ORDRE_TERRITORI if n in possibles]
+    nivells = [n for n in ordre(ambit) if n in possibles]
     if len(nivells) < 2:
         return []
 
     marcat = demanat if demanat in nivells else origen
-    ordre = [marcat] + [n for n in nivells if n != marcat]
+    ordenats = [marcat] + [n for n in nivells if n != marcat]
     return [
         DimensioNivells(
             id="territori",
@@ -186,9 +241,9 @@ def nivells_disponibles(
                     id=n,
                     etiqueta=ETIQUETES[n],
                     demanat=n == marcat,
-                    nota=notes.get(n, NOTES_TERRITORI.get(n)),
+                    nota=notes.get(n, notes_territori(ambit).get(n)),
                 )
-                for n in ordre
+                for n in ordenats
             ],
         )
     ]
@@ -198,7 +253,11 @@ def text_pregunta(dimensions: Sequence[DimensioNivells]) -> str:
     """«He trobat dades per comarques. També n'hi ha per municipis i per províncies. …»"""
 
     def per(o: OpcioNivell) -> str:
-        return "el total de Catalunya" if o.id == "catalunya" else f"per {o.etiqueta.lower()}"
+        if o.id == "catalunya":
+            return "el total de Catalunya"
+        if o.id == "espanya":
+            return "el total d'Espanya"
+        return f"per {o.etiqueta.lower()}"
 
     def llista(parts: list[str]) -> str:
         return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " i " + parts[-1]
@@ -252,6 +311,7 @@ def sql_agregada(
     mesures: dict[str, MesuraCataleg],
     taula: str,
     unio: str = "dim_territori",
+    ambit: Ambit = "catalunya",
 ) -> str:
     """SQL que sube el resultado de `sql_base` (al nivel `origen`) al nivel `desti`.
 
@@ -267,21 +327,29 @@ def sql_agregada(
     las del nivel destino, las medidas se agregan según su regla y el resto (periode, sexe…)
     se mantiene como agrupación.
 
+    Desde municipio se une con `unio` tal cual (un municipio por fila); desde un nivel más
+    grueso (provincia → CCAA en España), con sus pares distintos, para no repetir filas.
+
     Lanza `NoAgregable` si `com_calcular` no da `agregacio`, si falta la columna de código del
     origen o si una medida no tiene regla o es `no_agregable`.
     """
-    if com_calcular(origen, desti) != "agregacio":
+    if com_calcular(origen, desti, ambit) != "agregacio":
         raise NoAgregable(f"De {origen} a {desti} no es pot agregar: cal reescriure la consulta.")
     camps = {c.camp for c in columnes}
     codi_origen = _CODI.get(origen)
-    if desti != "catalunya" and (codi_origen is None or codi_origen not in camps):
+    if desti not in TOTALS and (codi_origen is None or codi_origen not in camps):
         raise NoAgregable(f"Al resultat li falta la columna {codi_origen}.")
 
     select: list[str] = []
     joins: list[str] = []
-    if desti != "catalunya":
+    if desti not in TOTALS and codi_origen is not None:
         select += [f"d.{_CODI[desti]}", f"d.{_NOM[desti]}"]
-        joins.append(f"JOIN {unio} d ON d.{codi_origen} = b.{codi_origen}")
+        font = (
+            unio
+            if origen == "municipi"
+            else f"(SELECT DISTINCT {codi_origen}, {_CODI[desti]}, {_NOM[desti]} FROM {unio})"
+        )
+        joins.append(f"JOIN {font} d ON d.{codi_origen} = b.{codi_origen}")
 
     agregats: list[str] = []
     for c in columnes:

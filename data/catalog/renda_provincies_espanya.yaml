@@ -1,0 +1,28 @@
+# Catàleg (docs/07, docs/21). Textos en català: els llegeix l'agent.
+taula: renda_provincies_espanya
+descripcio: Renda mitjana per província d'Espanya i any (2015–2024), neta i bruta, de l'INE (ADRH).
+cobertura:
+  ambit: "Espanya: 52 províncies (amb Ceuta i Melilla)"
+  periode: "2015–2024 (País Vasco i Navarra només des del 2021)"
+  restriccions: "Només renda, en euros. No se sumen ni se'n fa la mitjana. La població per províncies és a poblacio_municipis_espanya."
+font:
+  id: ine_adrh
+  nom: "INE · Atles de distribució de renda de les llars"
+  url: https://www.ine.es/jaxiT3/Tabla.htm?t=53689
+  data_actualitzacio: 2026-12-12
+columnes:
+  - { camp: periode, etiqueta: Any, tipus: any }
+  - { camp: codi_provincia, etiqueta: Codi província, tipus: codi_geo, nivell: provincia }
+  - { camp: provincia, etiqueta: Província, tipus: text }
+  - { camp: codi_ccaa, etiqueta: Codi comunitat autònoma, tipus: codi_geo, nivell: ccaa }
+  - { camp: ccaa, etiqueta: Comunitat autònoma, tipus: text }
+  - { camp: renda_neta_persona, etiqueta: Renda neta per persona, tipus: decimal, unitat: € }
+  - { camp: renda_neta_llar, etiqueta: Renda neta per llar, tipus: decimal, unitat: € }
+  - { camp: renda_mitjana_uc, etiqueta: Renda mitjana per u. de consum, tipus: decimal, unitat: € }
+  - { camp: renda_mediana_uc, etiqueta: Renda mediana per u. de consum, tipus: decimal, unitat: € }
+  - { camp: renda_bruta_persona, etiqueta: Renda bruta per persona, tipus: decimal, unitat: € }
+  - { camp: renda_bruta_llar, etiqueta: Renda bruta per llar, tipus: decimal, unitat: € }
+exemples:
+  - "Quines províncies tenen més renda per persona?"
+pistes:
+  - "«Renda» sense més = renda_neta_persona. Rànquing: SELECT codi_provincia, provincia, renda_neta_persona FROM renda_provincies_espanya WHERE periode = 2024 ORDER BY 3 DESC (amb el codi es pinta el mapa)."

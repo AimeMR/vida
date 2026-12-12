@@ -15,7 +15,7 @@ import polars as pl
 import typer
 import yaml
 
-from vida.adapters.inbound.cli import fonts, transformacions
+from vida.adapters.inbound.cli import espanya, fonts, transformacions
 from vida.application.ingerir_dataset import validar_cataleg
 from vida.domain.models import TaulaCataleg
 from vida.settings import get_settings
@@ -29,6 +29,13 @@ TAULES: dict[str, Transformacio] = {
     "piramide_edats": transformacions.piramide_edats,
     "atur_municipis": transformacions.atur_municipis,
     "renda_municipis": transformacions.renda_municipis,
+}
+
+
+# España (A19, docs/21): sin `dim_territori` de Catalunya; con la suya propia.
+TAULES_ESPANYA: dict[str, Callable[[Path], pl.DataFrame]] = {
+    "renda_provincies_espanya": espanya.renda_provincies_espanya,
+    "renda_ccaa_espanya": espanya.renda_ccaa_espanya,
 }
 
 
@@ -55,6 +62,12 @@ def _carregar(db: Path, raw: Path, vistes: Path) -> None:
         _crear_taula(conn, "dim_territori", dim, Path(tmp))
         for nom, transformar in TAULES.items():
             _crear_taula(conn, nom, transformar(raw, dim), Path(tmp))
+        dim_esp = espanya.dim_territori_espanya(raw)
+        _crear_taula(conn, "dim_territori_espanya", dim_esp, Path(tmp))
+        poblacio_esp = espanya.poblacio_municipis_espanya(raw, dim_esp)
+        _crear_taula(conn, "poblacio_municipis_espanya", poblacio_esp, Path(tmp))
+        for nom, llegir_taula in TAULES_ESPANYA.items():
+            _crear_taula(conn, nom, llegir_taula(raw), Path(tmp))
         conn.execute(vistes.read_text(encoding="utf-8"))
     try:
         os.replace(temporal, db)
@@ -104,7 +117,9 @@ def todo(
 
 @app.command()
 def descarrega(
-    font: str | None = typer.Argument(None, help="municipis, padro, piramide, indicadors, renda"),
+    font: str | None = typer.Argument(
+        None, help="municipis, padro, piramide, indicadors, renda, ine_padro o ine_renda"
+    ),
     force: bool = typer.Option(False, help="Torna a descarregar encara que ja hi sigui"),
 ) -> None:
     """Només descarrega a data/raw/."""

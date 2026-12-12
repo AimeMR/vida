@@ -36,12 +36,16 @@ from vida.domain.models import (
 )
 from vida.domain.nivells import (
     ETIQUETES,
-    NOTES_TERRITORI,
-    ORDRE_TERRITORI,
+    NIVELLS_TERRITORI,
+    TOTALS,
+    Ambit,
+    ambit_taules,
     columnes_territori,
     com_calcular,
     nivell_columnes,
     nivells_disponibles,
+    notes_territori,
+    ordre,
     sql_agregada,
 )
 
@@ -49,17 +53,17 @@ log = logging.getLogger(__name__)
 
 TEMPS_REESCRIPTURA_S = 20.0
 TEMPS_AGREGACIONS_S = 10.0
-MIN_FILES = 3  # salvo `catalunya`, que es una fila (o una por periodo)
+MIN_FILES = 3  # salvo el total (`catalunya`, `espanya`), que es una fila (o una por periodo)
 
 # Un filtro por territorio en la SQL base («municipi = 'Lleida'», «codi_comarca IN (…)»).
 _RE_FILTRE_TERRITORI = re.compile(
-    r"\b(?:codi_)?(?:municipi|comarca|provincia)\s*(?:=|<>|!=|\bIN\b|\bLIKE\b|\bILIKE\b)",
+    r"\b(?:codi_)?(?:municipi|comarca|provincia|ccaa)\s*(?:=|<>|!=|\bIN\b|\bLIKE\b|\bILIKE\b)",
     re.IGNORECASE,
 )
 
 
 def filtra_territori(sql: str) -> bool:
-    """La SQL filtra por territorio: agregarla a `catalunya` daría solo la parte filtrada."""
+    """La SQL filtra por territorio: agregarla al total daría solo la parte filtrada."""
     _, _, despres_where = sql.partition(" WHERE ")
     if not despres_where:
         m = re.search(r"\bWHERE\b", sql, re.IGNORECASE)
@@ -101,10 +105,32 @@ def _equivalents(taules: Sequence[TaulaCataleg], cataleg: CatalegPort) -> list[T
     return sortida
 
 
+# `granularitat.nivell_demanat` da `total` tanto para Catalunya como para España.
+_RE_TOTAL_ESPANYA = re.compile(
+    r"\b(?:tota\s+espanya|espanya\s+sencera|total\s+d'espanya|conjunt\s+d'espanya)\b",
+    re.IGNORECASE,
+)
+
+
 def demanat(pregunta: str) -> str | None:
-    """El nivel que nombra la pregunta, con el vocabulario de `docs/16` (`total` → `catalunya`)."""
+    """El nivel que nombra la pregunta, con el vocabulario de `docs/16` (`total` → el total).
+
+    `total` se devuelve como `catalunya`; `nivells_disponibles` lo cambia por `espanya` si las
+    tablas son de España.
+    """
+    if _RE_TOTAL_ESPANYA.search(pregunta):
+        return "espanya"
     n = nivell_demanat(pregunta)
     return "catalunya" if n == "total" else n
+
+
+def _ambit(taules: Sequence[TaulaCataleg], cataleg: CatalegPort) -> Ambit:
+    return ambit_taules([*taules, *_equivalents(taules, cataleg)])
+
+
+def _unio(taula: TaulaCataleg | None) -> str:
+    dim = taula.nivells.territori if taula is not None else None
+    return dim.unio if dim is not None and dim.unio else "dim_territori"
 
 
 # ------------------------------------------------------------------ ofrecer
@@ -120,6 +146,8 @@ async def nivells_oferibles(
     consulta_id: str,
 ) -> list[DimensioNivells]:
     """Niveles que se pueden ofrecer para el resultado base. `[]` si solo hay uno.
+
+    El ámbito (Catalunya o España) sale del catálogo de las tablas de la SQL base.
 
     - Con menos de 3 filas (uno o dos territorios) no se ofrece nada.
     - Los niveles que se agregan se ejecutan ya (SQL de milisegundos, en paralelo) y solo se
@@ -137,19 +165,27 @@ async def nivells_oferibles(
     if not dims:
         return []
     principal = _taula_principal(taules, resultat)
-    origen = nivell_columnes(resultat.columnes)
+    ambit = _ambit(taules, cataleg)
+    origen = nivell_columnes(resultat.columnes, ambit)
     filtrat = filtra_territori(resultat.sql)
 
     # Las SQL de agregación de cada opción, para ejecutarlas todas a la vez.
     sqls: dict[str, str] = {}
     for o in (o for d in dims for o in d.nivells):
-        if com_calcular(origen, o.id) != "agregacio" or principal is None:
+        if com_calcular(origen, o.id, ambit) != "agregacio" or principal is None:
             continue
-        if o.id == "catalunya" and filtrat:
+        if o.id in TOTALS and filtrat:
             continue
         try:
             sqls[o.id] = sql_agregada(
-                resultat.sql, origen, o.id, resultat.columnes, principal.mesures, principal.nom
+                resultat.sql,
+                origen,
+                o.id,
+                resultat.columnes,
+                principal.mesures,
+                principal.nom,
+                _unio(principal),
+                ambit,
             )
         except NoAgregable:
             continue
@@ -172,12 +208,12 @@ async def nivells_oferibles(
     for dim in dims:
         opcions: list[OpcioNivell] = []
         for o in dim.nivells:
-            com = com_calcular(origen, o.id)
+            com = com_calcular(origen, o.id, ambit)
             if com == "agregacio":
                 n_files = files.get(o.id, 0)
-                if n_files == 0 or (o.id != "catalunya" and n_files < MIN_FILES):
+                if n_files == 0 or (o.id not in TOTALS and n_files < MIN_FILES):
                     continue
-            if filtrat and o.nota == NOTES_TERRITORI.get(o.id):
+            if filtrat and o.nota == notes_territori(ambit).get(o.id):
                 n_files = files.get(o.id, 0) if com != "reescriptura" else 0
                 nota = f"{n_files} {ETIQUETES[o.id].lower()}" if n_files >= MIN_FILES else None
                 o = o.model_copy(update={"nota": nota})
@@ -189,7 +225,7 @@ async def nivells_oferibles(
 
 def ordenar(elegits: Sequence[str], pregunta: str) -> list[str]:
     """El nivel principal primero (el demanat, o el primero de la lista) y el resto en su orden."""
-    unics = list(dict.fromkeys(n for n in elegits if n in ORDRE_TERRITORI))
+    unics = list(dict.fromkeys(n for n in elegits if n in NIVELLS_TERRITORI))
     dem = demanat(pregunta)
     if dem in unics:
         unics.remove(dem)
@@ -213,19 +249,20 @@ async def calcular_nivells(
 ) -> list[tuple[str, Resultat]]:
     """Un `Resultat` por nivel elegido, en el orden de `ordenar()`. Los que fallan no salen."""
     nivells = ordenar(elegits, pregunta)
-    origen = nivell_columnes(resultat_base.columnes)
     taules = taules_sql(resultat_base.sql, cataleg)
+    ambit = _ambit(taules, cataleg)
+    origen = nivell_columnes(resultat_base.columnes, ambit)
     principal = _taula_principal(taules, resultat_base)
 
     # 1. Una sola reescritura, al nivel más fino que haga falta.
     fi: tuple[str, Resultat] | None = None
-    cal_reescriure = [n for n in nivells if com_calcular(origen, n) == "reescriptura"]
+    cal_reescriure = [n for n in nivells if com_calcular(origen, n, ambit) == "reescriptura"]
     if cal_reescriure:
-        desti = min(cal_reescriure, key=ORDRE_TERRITORI.index)
-        if desti == "provincia":  # comarques partides entre províncies: millor des de municipi
-            desti = "municipi"
+        desti = min(cal_reescriure, key=ordre(ambit).index)
+        if ambit == "catalunya" and desti == "provincia":
+            desti = "municipi"  # comarques partides entre províncies: millor des de municipi
         r = await _reescriure(
-            pregunta, resultat_base.sql, desti, llm, cataleg, guarda, consulta, consulta_id
+            pregunta, resultat_base.sql, desti, llm, cataleg, guarda, consulta, consulta_id, ambit
         )
         if r is not None:
             fi = (desti, r)
@@ -241,16 +278,21 @@ async def calcular_nivells(
         if n in llestos:
             continue
         for nivell_font, r_font, taula in fonts:
-            if taula is None or com_calcular(nivell_font, n) != "agregacio":
+            if taula is None or com_calcular(nivell_font, n, ambit) != "agregacio":
                 continue
-            if n == "catalunya" and filtra_territori(r_font.sql):
-                log.info(
-                    "[%s] nivell catalunya descartat: la SQL filtra per territori", consulta_id
-                )
+            if n in TOTALS and filtra_territori(r_font.sql):
+                log.info("[%s] nivell %s descartat: la SQL filtra per territori", consulta_id, n)
                 continue
             try:
                 sqls[n] = sql_agregada(
-                    r_font.sql, nivell_font, n, r_font.columnes, taula.mesures, taula.nom
+                    r_font.sql,
+                    nivell_font,
+                    n,
+                    r_font.columnes,
+                    taula.mesures,
+                    taula.nom,
+                    _unio(taula),
+                    ambit,
                 )
                 break
             except NoAgregable as e:
@@ -277,7 +319,7 @@ async def calcular_nivells(
         r = llestos.get(n)
         if r is None or r.files_totals == 0:
             continue
-        if n != "catalunya" and r.files_totals < MIN_FILES:
+        if n not in TOTALS and r.files_totals < MIN_FILES:
             log.info("[%s] nivell %s descartat: %s files", consulta_id, n, r.files_totals)
             continue
         sortida.append((n, r))
@@ -303,6 +345,7 @@ async def _reescriure(
     guarda: GuardaSQLPort,
     consulta: ConsultaDadesPort,
     consulta_id: str,
+    ambit: Ambit = "catalunya",
 ) -> Resultat | None:
     """Una llamada `A(nr)` («la mateixa consulta, per municipis»). `None` si no sale bien."""
     columnes = columnes_territori(desti)
@@ -319,15 +362,17 @@ async def _reescriure(
             llm.generar_sql_directa(instruccio, cataleg.esquema_complet(), []),
             timeout=TEMPS_REESCRIPTURA_S,
         )
-    except (TimeoutError, ErrorVida) as e:
-        log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, e)
+    except (TimeoutError, ErrorVida, ValueError) as e:
+        # ValueError: el modelo devolvió SQL suelta en vez de JSON (pydantic ValidationError).
+        # Se pierde solo este nivel; los demás se sirven igual.
+        log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, str(e)[:200])
         return None
     if directa.estat != "sql" or not directa.sql:
         log.info("[%s] reescriptura a %s sense SQL: %s", consulta_id, desti, directa.motiu)
         return None
     log.info("[%s] reescriptura a %s: %s", consulta_id, desti, " ".join(directa.sql.split()))
     r = await _executar(directa.sql, guarda, consulta, consulta_id)
-    if r is None or nivell_columnes(r.columnes) != desti:
+    if r is None or nivell_columnes(r.columnes, ambit) != desti:
         log.info("[%s] la reescriptura no dona el nivell %s", consulta_id, desti)
         return None
     return r
@@ -337,7 +382,9 @@ async def _reescriure(
 
 
 _RE_NIVELL_TEXT = re.compile(
-    r"\b(municipis?|comarques|comarca|prov[íi]ncies|prov[íi]ncia)\b", re.IGNORECASE
+    r"\b(municipis?|comarques|comarca|prov[íi]ncies|prov[íi]ncia|"
+    r"comunitats\s+aut[òo]nomes|comunitat\s+aut[òo]noma|comunitats)\b",
+    re.IGNORECASE,
 )
 
 
@@ -346,7 +393,8 @@ def propostes_per_nivell(
 ) -> list[PropostaVisualitzacio]:
     """Las propuestas del nivel principal, con las columnas y el título del nivel `desti`.
 
-    En `catalunya` no hay columna territorial: se deja al rescate determinista.
+    En el total (`catalunya`, `espanya`) no hay columna territorial: se deja al rescate
+    determinista.
     """
     de = columnes_territori(origen)
     a = columnes_territori(desti)
@@ -380,15 +428,16 @@ def propostes_per_nivell(
 
 def titol_nivell(pregunta: str, desti: str) -> str:
     """Título por defecto de un nivel secundario («Població per províncies el 2024»)."""
-    if desti == "catalunya":
+    if desti in TOTALS:
+        nom = ETIQUETES[desti]
         text = re.sub(
-            r"\bper\s+" + _RE_NIVELL_TEXT.pattern,
-            "a Catalunya",
+            r"\bper\s+" + _RE_NIVELL_TEXT.pattern + r"(?:\s+(?:d'Espanya|de\s+Catalunya))?",
+            f"a {nom}",
             pregunta,
             count=1,
             flags=re.IGNORECASE,
         )
-        return text if text != pregunta else f"{pregunta} · Catalunya"
+        return text if text != pregunta else f"{pregunta} · {nom}"
     etiqueta = ETIQUETES[desti].lower()
     if _RE_NIVELL_TEXT.search(pregunta):
         return _RE_NIVELL_TEXT.sub(etiqueta, pregunta, count=1)

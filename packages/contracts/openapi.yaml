@@ -720,10 +720,17 @@ components:
       type: object
       required: [nivell, camp_codi, capes]
       description: |
-        Solo cuando `tipus` es `mapa`. Claves: código Idescat de comarca (2 dígitos, "13")
-        o de municipio (6 dígitos con dígito de control, "080193"). Las mismas que lleva el TopoJSON.
+        Solo cuando `tipus` es `mapa`. Las claves son las mismas que lleva el TopoJSON y dependen de `ambit`:
+        - `catalunya` (o sin `ambit`): código Idescat de comarca (2 dígitos, "13") o de municipio
+          (6 dígitos con dígito de control, "080193").
+        - `espanya`: código INE de municipio (5 dígitos, "08019"), provincia (2 dígitos, "08") o
+          comunidad autónoma (2 dígitos, "09").
       properties:
-        nivell: { type: string, enum: [comarca, municipi] }
+        nivell: { type: string, enum: [comarca, municipi, provincia, ccaa] }
+        ambit:
+          type: string
+          enum: [catalunya, espanya]
+          description: Territorio de los códigos. Si no viene, `catalunya` (compatibilidad con la v1.1).
         camp_codi: { type: string }
         capes:
           type: array
@@ -736,7 +743,7 @@ components:
           additionalProperties: { type: string }
         alternatiu:
           description: |
-            El mismo indicador al otro nivel territorial (comarca ↔ municipio), calculado por el
+            El mismo indicador a otro nivel territorial (comarca ↔ municipio, provincia ↔ ccaa…), calculado por el
             backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
             y no ofrece el selector de nivel.
           oneOf:
@@ -748,7 +755,11 @@ components:
       required: [nivell, camp_codi, capes]
       description: Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`.
       properties:
-        nivell: { type: string, enum: [comarca, municipi] }
+        nivell: { type: string, enum: [comarca, municipi, provincia, ccaa] }
+        ambit:
+          type: string
+          enum: [catalunya, espanya]
+          description: Como `Geo.ambit`. Si no viene, el de `Geo`.
         camp_codi: { type: string }
         capes:
           type: array

@@ -233,6 +233,20 @@ Con A19 (España): las tablas INE llevan `territori.base: municipi_ine` y `dispo
 - **Gráficos de los niveles secundarios:** las propuestas de la síntesis del principal con las columnas territoriales cambiadas (`codi_comarca` → `codi_provincia`…) y el título adaptado; `ensamblar_visualitzacio` repara o rescata. Ids con prefijo de nivel (`provincia_c2`) para que no se repitan entre pestañas.
 - **`fets`:** los del principal completos y, de los demás, solo máximo, mínimo o valor, con la clave prefijada (`provincia:maxim:poblacio`).
 
+### 5.5 España (A19, `docs/21`)
+
+El ámbito sale del catálogo de las tablas de la SQL base (`nivells.ambit_taules`): si alguna va hasta `ccaa` o `espanya`, la consulta es de España.
+
+| Ámbito | Niveles (de fino a grueso) | Tabla de unión | Total |
+| --- | --- | --- | --- |
+| `catalunya` | municipi → comarca → provincia → catalunya | `dim_territori` | «el total de Catalunya» |
+| `espanya` | municipi → provincia → ccaa → espanya | `dim_territori_espanya` | «el total d'Espanya» |
+
+- En España todo salto hacia arriba se agrega (cada provincia está en una sola CCAA). Desde un nivel que no es municipio, la unión se hace con los pares distintos (`SELECT DISTINCT codi_provincia, codi_ccaa, ccaa FROM dim_territori_espanya`) para no repetir filas.
+- `passos/nivells.demanat()` reconoce «per comunitats autònomes» y «el total d'Espanya» antes de `granularitat.nivell_demanat`, que solo conoce los niveles de Catalunya.
+- Hoy solo `poblacio_municipis_espanya` tiene bloque `nivells`. La renta del INE (`renda_*_espanya`) son medias publicadas, que no se agregan, y no ofrece niveles.
+- Verificado con DuckDB real y la guarda: «Població per províncies d'Espanya el 2025» ofrece municipis, comunitats autònomes y el total d'Espanya, y los cuatro niveles suman 49.114.494.
+
 ## 6. Frontend
 
 ### 6.1 Card de pregunta de niveles (Jose, `chat/Aclariment.tsx`)

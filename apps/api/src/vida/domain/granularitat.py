@@ -2,7 +2,8 @@
 
 Módulo puro del dominio (sin I/O, sin async, `mypy --strict`):
 - `nivell_demanat(pregunta)`: detecta si la pregunta pide un desglose territorial concreto
-  (`comarca`, `municipi`, `provincia` o `total`). Las preguntas de conteo («quants municipis…»)
+  (`comarca`, `municipi`, `provincia`, `ccaa` o `total`, este para Catalunya y España).
+  Las preguntas de conteo («quants municipis…»)
   o sobre un único territorio («població de Lleida») devuelven `None` para no exigir un desglose
   y dejar pasar el resultado numérico (`COUNT(*)` o 1 fila → `kpi`).
 - `nivell_resultat(columnes, files)`: detecta el nivel territorial real del resultado
@@ -15,11 +16,12 @@ from typing import Literal
 
 from vida.domain.models import Camp, Fila, Valor
 
-NivellTerritorial = Literal["comarca", "municipi", "provincia", "total"]
+NivellTerritorial = Literal["comarca", "municipi", "provincia", "ccaa", "total"]
+_NivellCodi = Literal["comarca", "municipi", "provincia", "ccaa"]
 
 _RE_CONTEO_TERRITORI = re.compile(
     r"\b(?:quants?|quantes|nombre\s+de|n[uú]mero\s+de|total\s+de)\s+"
-    r"(?:municipis?|comarqu(?:es|a)|prov[ií]nci(?:es|a))\b",
+    r"(?:municipis?|comarqu(?:es|a)|prov[ií]nci(?:es|a)|comunitats?\s+aut[òo]nomes?)\b",
     re.IGNORECASE,
 )
 
@@ -59,7 +61,14 @@ _RE_PROVINCIA = re.compile(
     re.IGNORECASE,
 )
 
+_RE_CCAA = re.compile(
+    r"\bcomunitats?\s+aut[òo]nomes?\b|\bper\s+comunitats\b|\bccaa\b|\bautonomies\b",
+    re.IGNORECASE,
+)
+
 _RE_TOTAL = re.compile(
+    r"\btota\s+espanya\b|\bespanya\s+sencera\b|\btotal\s+d'espanya\b|"
+    r"\bconjunt\s+d'espanya\b|"
     r"\bcatalunya\s+sencera\b|"
     r"\btot(?:a)?\s+catalunya\b|"
     r"\bconjunt\s+de\s+catalunya\b|"
@@ -95,6 +104,8 @@ def nivell_demanat(pregunta: str) -> NivellTerritorial | None:
         return "comarca"
     if _RE_PROVINCIA.search(text):
         return "provincia"
+    if _RE_CCAA.search(text):
+        return "ccaa"
     if _RE_TOTAL.search(text):
         return "total"
     return None
@@ -120,9 +131,7 @@ def _nivell_codi_per_valors(valors: list[Valor]) -> Literal["comarca", "municipi
     return None
 
 
-def _nivell_de_codi(
-    camp: Camp, files: list[Fila]
-) -> Literal["comarca", "municipi", "provincia"] | None:
+def _nivell_de_codi(camp: Camp, files: list[Fila]) -> _NivellCodi | None:
     nom = camp.camp.lower()
     if nom == "codi_municipi" or (nom.startswith("codi_") and "municipi" in nom):
         return "municipi"
@@ -130,6 +139,8 @@ def _nivell_de_codi(
         return "comarca"
     if nom == "codi_provincia" or (nom.startswith("codi_") and "provinc" in nom):
         return "provincia"
+    if nom.startswith("codi_") and "ccaa" in nom:
+        return "ccaa"
     if camp.tipus == "codi_geo":
         return _nivell_codi_per_valors([f.get(camp.camp) for f in files])
     return None
@@ -146,7 +157,7 @@ def nivell_resultat(columnes: list[Camp], files: list[Fila]) -> NivellTerritoria
     if not files:
         return None
 
-    nivells_codi: set[Literal["comarca", "municipi", "provincia"]] = set()
+    nivells_codi: set[_NivellCodi] = set()
     for c in columnes:
         niv = _nivell_de_codi(c, files)
         if niv is not None and _te_valors(c.camp, files):
@@ -158,15 +169,16 @@ def nivell_resultat(columnes: list[Camp], files: list[Fila]) -> NivellTerritoria
         return "comarca"
     if "provincia" in nivells_codi:
         return "provincia"
+    if "ccaa" in nivells_codi:
+        return "ccaa"
 
     noms = {c.camp.lower() for c in columnes}
     if "provincia" in noms and any(
         c.camp.lower() == "provincia" and _te_valors(c.camp, files) for c in columnes
     ):
         return "provincia"
-
-    # Hay columna textual de comarca/municipi pero falta `codi_comarca` / `codi_municipi`.
-    if "municipi" in noms or "comarca" in noms:
+    # Hay columna textual de comarca/municipi/ccaa pero falta su `codi_*` (sin código no hay mapa).
+    if "municipi" in noms or "comarca" in noms or "ccaa" in noms:
         return None
 
     return "total"
@@ -209,13 +221,19 @@ def coherent(demanat: NivellTerritorial | None, resultat: NivellTerritorial | No
     if demanat == "provincia":
         return (
             "S'ha demanat per províncies i el resultat no té `provincia`. "
-            "Uneix la taula de dades amb `dim_territori` per `codi_municipi` i agrupa per "
-            "`provincia`."
+            "Uneix la taula de dades amb `dim_territori` (o `dim_territori_espanya` si és "
+            "d'Espanya) per `codi_municipi` i agrupa per `codi_provincia, provincia`."
+        )
+
+    if demanat == "ccaa":
+        return (
+            "S'ha demanat per comunitats autònomes i el resultat no té `codi_ccaa`. "
+            "Selecciona `codi_ccaa, ccaa` d'una taula d'Espanya i agrupa per comunitat."
         )
 
     # demanat == "total"
     return (
-        f"S'ha demanat el total de Catalunya sencera, però el resultat està desglossat per "
-        f"{resultat or 'territoris'}. Fes servir `v_poblacio_any` o agrega sense `GROUP BY` "
-        "territorial."
+        f"S'ha demanat el total (de Catalunya o d'Espanya), però el resultat està desglossat per "
+        f"{resultat or 'territoris'}. Agrega sense `GROUP BY` territorial (a Catalunya pots fer "
+        "servir `v_poblacio_any`)."
     )

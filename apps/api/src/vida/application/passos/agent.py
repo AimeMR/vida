@@ -48,7 +48,8 @@ _MOTIU_SENSE_DADES_EXHAURIT = (
 )
 _MOTIU_BLOQUEJADA_AGENT = (
     "No he pogut consultar aquesta petició amb les taules de dades obertes disponibles. "
-    "Pots preguntar-me per població, piràmide d'edats, taxa d'atur o renda municipal de Catalunya."
+    "Pots preguntar-me per població, piràmide d'edats, taxa d'atur o renda municipal de "
+    "Catalunya, o per la població i la renda de províncies i comunitats autònomes d'Espanya."
 )
 _RE_AGREGACIO_RATIO_INVALIDA = re.compile(
     r"\b(?:sum|avg)\s*\([^)]*\b(?:rfdb_per_habitant|taxa_atur|taxa_atur_2023|taxa_atur_2024|"
