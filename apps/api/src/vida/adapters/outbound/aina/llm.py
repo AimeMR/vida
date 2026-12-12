@@ -1,9 +1,9 @@
-"""AgentLLMPort con `alia-40b` y `prelude-9b` (Gerard, G4 / P4-4 y G5 / P4-5).
+"""AgentLLMPort amb `alia-40b` i `prelude-9b` (Gerard, G4 / P4-4 i G5 / P4-5).
 
-Perfiles exactos (docs/08 y docs/13):
+Perfils exactes (docs/08 i docs/13):
 - `generar_sql_directa` (`A(nr)`): `alia-40b`, `temp=0.1`, `enable_thinking=False`, 30 s.
-- `generar_sql` Nivel 1 (`P(r)`): `prelude-9b`, `temp=0.6`, `top_p=0.95`, `stream=True`, 45 s.
-- `generar_sql` Nivel 2 (`A(r)`): `alia-40b`, `temp=0.1`, `freq_penalty=0.2`, `stream=True`, 45 s.
+- `generar_sql` Nivell 1 (`P(r)`): `prelude-9b`, `temp=0.6`, `top_p=0.95`, `stream=True`, 45 s.
+- `generar_sql` Nivell 2 (`A(r)`): `alia-40b`, `temp=0.1`, `freq_penalty=0.2`, `stream=True`, 45 s.
 """
 
 import asyncio
@@ -23,6 +23,7 @@ from vida.domain.models import (
     Aclariment,
     Afirmacio,
     Camp,
+    Comprovacio,
     CridaEina,
     Fet,
     Fila,
@@ -120,7 +121,7 @@ def _carregar_prompt(nom_fitxer: str) -> str:
 
 
 def _netejar_bloc_json(text: str) -> str:
-    """Elimina envoltoris Markdown ```json ... ``` i text sobrant fora de l'objecte JSON."""
+    """Elimina embolcalls Markdown ```json ... ``` i text sobrant fora de l'objecte JSON."""
     net = text.strip()
     if net.startswith("```"):
         linies = net.splitlines()
@@ -192,7 +193,7 @@ def _construir_missatges(
             continue
         missatges.append(_missatge_a_openai(m))
 
-    # Evita duplicar la pregunta si el bucle de l'agent ja l'ha posada al historial.
+    # Evita duplicar la pregunta si el bucle de l'agent ja l'ha posada a l'historial.
     te_pregunta_al_final = any(m.rol == "user" and m.contingut == pregunta for m in historial[-1:])
     if not te_pregunta_al_final and (not historial or historial[-1].rol != "tool"):
         missatges.append({"role": "user", "content": pregunta})
@@ -224,6 +225,25 @@ def _netejar_markdown(text: str) -> str:
     return " ".join(net.split())
 
 
+def _format_valor_ca(v: object) -> str:
+    """Formata un número en català sense `.0` sobrers (FC08)."""
+    if isinstance(v, bool) or v is None:
+        return str(v)
+    if isinstance(v, int):
+        return f"{v:,}".replace(",", ".")
+    if isinstance(v, float):
+        if v.is_integer():
+            return f"{int(v):,}".replace(",", ".")
+        return (
+            f"{v:,.2f}".replace(",", "_")
+            .replace(".", ",")
+            .replace("_", ".")
+            .rstrip("0")
+            .rstrip(",")
+        )
+    return str(v)
+
+
 def _text_des_de_fets(fets: list[Fet]) -> str:
     """Resum determinista en català generat exclusivament a partir de `fets`."""
     if not fets:
@@ -234,11 +254,11 @@ def _text_des_de_fets(fets: list[Fet]) -> str:
             continue
         unitat = f" {f.unitat}" if f.unitat else ""
         etiqueta = f" ({f.etiqueta})" if f.etiqueta else ""
-        parts.append(f"{f.descripcio}{etiqueta}: {f.valor}{unitat}.")
+        parts.append(f"{f.descripcio}{etiqueta}: {_format_valor_ca(f.valor)}{unitat}.")
         if len(parts) >= 3:
             break
     if not parts:
-        return f"S'han obtingut {fets[0].valor} registres a la consulta."
+        return f"S'han obtingut {_format_valor_ca(fets[0].valor)} registres a la consulta."
     return " ".join(parts)
 
 
@@ -278,7 +298,7 @@ def _a_llista_str(valor: Any) -> list[str]:
 
 
 def _normalitzar_sintesi_crua(cru: str, titol_defecte: str) -> SintesiResposta:
-    """Normaliza pequeñas desviaciones de JSON de `alia-40b` antes de validar con Pydantic."""
+    """Normalitza petites desviacions de JSON d'`alia-40b` abans de validar amb Pydantic."""
     dades = json.loads(_netejar_bloc_json(cru))
     if not isinstance(dades, dict):
         raise ValueError("La resposta JSON de Fase 4 no és un objecte")
@@ -348,7 +368,7 @@ _RE_RANG_ANYS_O_EDAT = re.compile(
 )
 _RE_NOMBRE_TEXT = re.compile(
     r"(?<![\w,])(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)(?!\w)"
-    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers|milions?|milió|mil(?!\w)))?",
+    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers?|milions?|mili[oó]|mil(?!\w)))?",
     re.IGNORECASE,
 )
 _RE_SQL_PLANA = re.compile(r"^(?:SELECT|WITH)\b", re.IGNORECASE)
@@ -385,10 +405,10 @@ _MAX_VALORS_PARELLES = 300
 
 
 def _es_suma_o_diferencia(valor: float, conjunt: set[float]) -> bool:
-    """Si `valor` es la suma o la diferencia de dos valores reales («homes + dones», «2 punts»).
+    """Si `valor` és la suma o la diferència de dos valors reals («homes + dones», «2 punts»).
 
-    Solo se usa en frases de agregado o con «punts» (F9 de G13): fuera de ahí, una cifra que
-    cuadra por casualidad con una suma sería una alucinación que se escapa.
+    Només s'usa en frases d'agregat o amb «punts» (F9 de G13): fora d'aquí, una xifra que
+    quadra per casualitat amb una suma seria una al·lucinació que s'escaparia.
     """
     valors = sorted(conjunt)[:_MAX_VALORS_PARELLES]
     for i, a in enumerate(valors):
@@ -401,7 +421,7 @@ def _es_suma_o_diferencia(valor: float, conjunt: set[float]) -> bool:
 def _extreure_valors_i_etiquetes(
     fets: list[Fet], mostra: list[Fila]
 ) -> tuple[set[float], set[float], dict[str, tuple[str, set[float]]]]:
-    """Devuelve (valores válidos, agregados globales, mapa etiqueta_norm -> (orig, vals))."""
+    """Retorna (valors vàlids, agregats globals, mapa etiqueta_norm -> (orig, vals))."""
     tots: set[float] = set()
     agregats: set[float] = set()
     etiquetes: dict[str, tuple[str, set[float]]] = {}
@@ -419,8 +439,8 @@ def _extreure_valors_i_etiquetes(
             continue
         v = float(f.valor)
         tots.add(v)
-        # `afirmat`: la cifra del usuario en el modo comprobador (A28) se cita junto al
-        # territorio («Sevilla, no 14.000 €») sin ser de esa fila.
+        # `afirmat`: la xifra de l'usuari en el mode comprovador (A28) se cita al costat del
+        # territori («Sevilla, no 14.000 €») sense ser d'aquesta fila.
         if f.clau.startswith(("mitjana:", "total:", "variacio", "files", "afirmat", "diferencia")):
             agregats.add(v)
         if f.etiqueta:
@@ -435,8 +455,8 @@ def _extreure_valors_i_etiquetes(
                 continue
             if not isinstance(val, bool) and isinstance(val, int | float):
                 nums_fila.add(float(val))
-        # Aceptar sumas y diferencias exactas entre 2 medidas de una misma fila (p. ej. homes+dones
-        # en E08 o taxa_2024 - taxa_2023 en comparativas) sin disparar falsos positivos (F9).
+        # Acceptar sumes i diferències exactes entre 2 mesures de la mateixa fila (p. ex.
+        # homes+dones a E08 o taxa_2024 - taxa_2023) sense disparar falsos positius (F9).
         if 2 <= len(nums_fila) <= 4:
             llista_nums = sorted(nums_fila)
             for i in range(len(llista_nums)):
@@ -467,7 +487,7 @@ def _extreure_valors_i_etiquetes(
 
 
 def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]) -> str | None:
-    """Verifica que las cifras de `text` existan y correspondan a la etiqueta mencionada."""
+    """Verifica que les xifres de `text` existeixin i corresponguin a l'etiqueta esmentada."""
     tots, agregats, etiquetes = _extreure_valors_i_etiquetes(fets, mostra)
     if not tots:
         return None
@@ -492,13 +512,14 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
             val = _parsejar_nombre_ca(raw)
             if val is None:
                 continue
-            # «2,37 milions» vale si alguna cifra real, redondeada a esas decimales, da 2,37
-            # (2.369.316 → 2,37 milions). Demo, A12.
+            # «2,37 milions» / «49,57 milions» val si una xifra real, arrodonida a aquests
+            # decimals, coincideix (2.369.316 → 2,37 M; 49.571.175 → 49,57 M). A12/FC08.
+            unitat_min = unitat.lower()
             escala = (
                 1_000_000.0
-                if unitat.lower().startswith("mili")
+                if unitat_min.startswith("mili")
                 else 1_000.0
-                if unitat.lower() == "mil"
+                if unitat_min in ("mil", "miler", "milers")
                 else 0.0
             )
             if escala:
@@ -507,19 +528,19 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
                     (v for v in tots if round(abs(v) / escala, decimals) == abs(val)), None
                 )
                 val = arrodonida if arrodonida is not None else val * escala
-            # Ignorar años (1900–2099) y conteos pequeños sin unidad (p. ej. "5 municipis").
+            # Ignorar anys (1900–2099) i recomptes petits sense unitat (p. ex. "5 municipis").
             if val.is_integer() and 1900 <= val <= 2099 and not unitat:
                 continue
             if val.is_integer() and 0 <= val <= 50 and not unitat:
                 continue
 
             if not _coincideix_valor(val, tots) and not (
-                (es_frase_agregat or unitat.lower().startswith("punt"))
+                (es_frase_agregat or unitat_min.startswith("punt"))
                 and _es_suma_o_diferencia(val, tots)
             ):
                 return f"La xifra {raw} no apareix ni a `fets` ni a `mostra`."
 
-            # En pirámides, si cita una cifra de un solo sexo sin mencionar homes/dones, avisar.
+            # En piràmides, si cita una xifra d'un sol sexe sense esmentar homes/dones, avisar.
             if (
                 es_piramide
                 and not any(w in clausula_min for w in ("home", "dona", "dones"))
@@ -537,8 +558,8 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
                             f"({fila.get('sexe')}), no al total del grup {fila.get('grup_edat')}."
                         )
 
-            # Si la cláusula nombra exactamente 1 etiqueta territorial y no es frase de agregado,
-            # verificar que la cifra pertenezca realmente a esa fila.
+            # Si la clàusula nomena exactament 1 etiqueta territorial i no és frase d'agregat,
+            # verificar que la xifra pertanyi realment a aquesta fila.
             if len(noms_presents) == 1 and not es_frase_agregat:
                 orig, vals_etiqueta = noms_presents[0]
                 if (
@@ -572,7 +593,7 @@ class AinaLLM:
             'sense text ni blocs de codi fora del JSON: {"estat":"sql","sql":"SELECT ..."} '
             'o {"estat":"fora_cobertura","motiu":"..."}.'
         )
-        # Formatear el historial del assistant como JSON SQL para que A(nr) no imite prosa.
+        # Formatar l'historial de l'assistant com a JSON SQL perquè A(nr) no imiti prosa.
         historial_json: list[MissatgeAgent] = []
         for m in historial:
             if m.rol == "assistant" and not m.crides:
@@ -606,7 +627,7 @@ class AinaLLM:
             raise ModelNoDisponible() from e
         contingut = resposta.choices[0].message.content if resposta.choices else ""
         net = _netejar_bloc_json(contingut or "")
-        # F1: si alia-40b devuelve SQL plana sin envoltorio JSON, aceptarla sin ValidationError.
+        # F1: si alia-40b retorna SQL plana sense JSON, acceptar-la sense ValidationError.
         if not net.startswith("{"):
             match_inline = _RE_SQL_UTILITZADA.search(net)
             if match_inline:
@@ -838,7 +859,7 @@ class AinaLLM:
         )
         try:
             cru = await self._cridar_alia_rapid(
-                missatges, max_tokens=300, timeout_s=TIMEOUT_AUXILIAR_S
+                missatges, max_tokens=180, timeout_s=TIMEOUT_AUXILIAR_S
             )
         except APIConnectionError as e:
             raise ModelNoDisponible() from e
@@ -846,7 +867,7 @@ class AinaLLM:
         if not isinstance(dades, dict):
             raise ValueError("extreure_afirmacio: la resposta no és un objecte JSON")
         dades.setdefault("text", frase)
-        # El modelo a veces devuelve `null` en listas o comparadores fuera del enum.
+        # El model de vegades retorna `null` en llistes o comparadors fora de l'enum.
         if not isinstance(dades.get("territoris"), list):
             dades["territoris"] = []
         if dades.get("comparador") not in ("igual", "aprox", "mes_de", "menys_de"):
@@ -854,6 +875,93 @@ class AinaLLM:
         if dades.get("tipus") not in ("valor", "comparacio", "ranquing", "tendencia"):
             dades["tipus"] = "valor"
         return Afirmacio.model_validate(dades)
+
+    async def sintetitzar_comprovacio(
+        self,
+        comprovacio: Comprovacio,
+        fets: list[Fet],
+        mostra: list[Fila],
+    ) -> SintesiResposta:
+        """Fase 4 lleugera del comprovador: només 1–2 frases en català amb `alia-40b (nr)`."""
+        prompt = _carregar_prompt("sintesi_comprovacio.md")
+        payload = {
+            "afirmacio": comprovacio.afirmacio,
+            "tipus": comprovacio.tipus,
+            "veredicte": comprovacio.veredicte,
+            "valor_afirmat": comprovacio.valor_afirmat,
+            "valor_real": comprovacio.valor_real,
+            "unitat": comprovacio.unitat,
+            "diferencia_pct": comprovacio.diferencia_pct,
+            "diferencia_punts": comprovacio.diferencia_punts,
+            "any": comprovacio.any,
+            "valors": [v.model_dump() for v in comprovacio.valors],
+            "motiu": comprovacio.motiu,
+        }
+        missatges: list[ChatCompletionMessageParam] = cast(
+            list[ChatCompletionMessageParam],
+            [
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ],
+        )
+        prefixos_repetits = (
+            "És correcte",
+            "És aproximat",
+            "No és correcte",
+            "No ho puc comprovar",
+        )
+        ultim_error: Exception | None = None
+        for intent in range(2):
+            cru = ""
+            try:
+                cru = (
+                    await self._cridar_alia_rapid(
+                        missatges, max_tokens=160, timeout_s=TIMEOUT_AUXILIAR_S
+                    )
+                ).strip()
+                # Netejar cometes o possibles etiquetes duplicades al principi.
+                text = cru.strip().strip('"«»').strip()
+                text_sense_md = text.replace("**", "").strip()
+                for pref in prefixos_repetits:
+                    if text_sense_md.startswith(pref):
+                        text = re.sub(
+                            rf"^(?:\*\*)?{re.escape(pref)}[\.:,!\s]*(?:\*\*)?\s*",
+                            "",
+                            text,
+                            count=1,
+                        ).strip()
+                        break
+                if not text:
+                    raise ValueError("`text_resposta` buit en síntesi de comprovació")
+                error_xifres = _verificar_xifres_i_etiquetes(text, fets, mostra)
+                if error_xifres is not None:
+                    raise ValueError(f"Error de verificació numèrica: {error_xifres}")
+                return SintesiResposta(
+                    text_resposta=text,
+                    explicacio=None,
+                    frases_veu=_frases_des_de_text(text),
+                    visualitzacions=[],
+                )
+            except Exception as exc:
+                ultim_error = exc
+                log.warning("Fase 4 comprovació fallida (intent %d/2): %s", intent + 1, exc)
+                if intent == 0:
+                    extra: list[dict[str, Any]] = []
+                    if cru:
+                        extra.append({"role": "assistant", "content": cru})
+                    extra.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Error: {exc}. Cita només les xifres literals del JSON i "
+                                "retorna 1 o 2 frases breus en català."
+                            ),
+                        }
+                    )
+                    missatges = cast(list[ChatCompletionMessageParam], [*missatges, *extra])
+
+        log.warning("Fase 4 comprovació fallback determinista: %s", ultim_error)
+        return _sintesi_fallback(fets)
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
         prompt = (
@@ -918,7 +1026,7 @@ class AinaLLM:
         return _text_des_de_fets(fets)
 
     async def redactar(self, fets: list[Fet], pregunta: str, sql: str) -> Redaccio:
-        """Transicional hasta G6 (`respondre_pregunta.py` migra a `sintetitzar_resposta`)."""
+        """Transicional fins a G6 (`respondre_pregunta.py` migra a `sintetitzar_resposta`)."""
         sintesi = await self.sintetitzar_resposta(pregunta, sql, [], fets, [])
         return Redaccio(
             text_resposta=sintesi.text_resposta,

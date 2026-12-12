@@ -1,14 +1,14 @@
-"""Informe PDF de una conversación o de varias consultas (Aimé, P14-1; cedido por Gerard).
+"""Informe PDF d'una conversa o de diverses consultes (Aimé, P14-1; cedit per Gerard).
 
-Flujo: `crear()` valida la petición, registra el informe en estado `generant` y lanza la
-generación en segundo plano; el frontend sondea `estat()` hasta `llest` y descarga con
+Flux: `crear()` valida la petició, registra l'informe en estat `generant` i llança la
+generació en segon pla; el frontend sondeja `estat()` fins a `llest` i el descarrega amb
 `fitxer()`.
 
-El informe solo usa lo que ya está guardado de cada respuesta: el texto que el modelo redactó a
-partir de los `fets`, el gráfico principal ya ensamblado, la tabla, la consulta y las fuentes.
-Los `fets` se recalculan en el dominio a partir del `Resultat` guardado. No hay llamada nueva al
-LLM: el resumen se compone con los textos ya redactados, así que no aparece ningún número que
-no esté en los datos (D24).
+L'informe només fa servir el que ja està desat de cada resposta: el text que el model va redactar
+a partir dels `fets`, el gràfic principal ja muntat, la taula, la consulta i les fonts.
+Els `fets` es recalculen al domini a partir del `Resultat` desat. No hi ha cap crida nova a
+l'LLM: el resum es compon amb els textos ja redactats, de manera que no hi apareix cap nombre que
+no sigui a les dades (D24).
 """
 
 import asyncio
@@ -57,7 +57,7 @@ def _primera_frase(text: str) -> str:
 
 
 def _resum(respostes: list[Resposta]) -> str:
-    """Resumen a partir de los textos ya redactados (una frase por consulta, sin cifras nuevas)."""
+    """Resum a partir dels textos ja redactats (una frase per consulta, sense xifres noves)."""
     if len(respostes) == 1:
         return _sense_markdown(respostes[0].text_resposta)
     return " ".join(_primera_frase(r.text_resposta) for r in respostes)

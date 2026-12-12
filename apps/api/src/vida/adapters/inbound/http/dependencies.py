@@ -1,4 +1,4 @@
-"""Inyección de los casos de uso en los routers (`bootstrap.py` los deja en `app.state`)."""
+"""Injecció dels casos d'ús als routers (`bootstrap.py` els deixa a `app.state`)."""
 
 from typing import Annotated
 

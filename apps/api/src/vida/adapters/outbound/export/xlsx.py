@@ -1,16 +1,16 @@
-"""Excel de una respuesta con XlsxWriter (Aimé, P12-1, D21).
+"""Excel d'una resposta amb XlsxWriter (Aimé, P12-1, D21).
 
-Hojas:
-- **Dades**: el `Resultat` completo como tabla con nombre (`Dades_VIDA`), con el formato
-  numérico de cada tipo de columna. Es la tabla que Power BI importa por nombre.
-- **Gràfic**: los datos del gráfico principal (`ChartSpec.dades`, ya agregados en el
-  dominio) y un gráfico nativo equivalente cuando el tipo es `barres`, `barres_agrupades`,
-  `linia`, `area`, `pastis` o `dispersio` (docs/06 §115). Para el resto no hay hoja.
-- **Consulta**: pregunta, respuesta, SQL, explicación, fecha y número de filas.
-- **Fonts**: las fuentes oficiales con su enlace.
+Fulls:
+- **Dades**: el `Resultat` complet com a taula amb nom (`Dades_VIDA`), amb el format
+  numèric de cada tipus de columna. És la taula que Power BI importa pel nom.
+- **Gràfic**: les dades del gràfic principal (`ChartSpec.dades`, ja agregades al
+  domini) i un gràfic natiu equivalent quan el tipus és `barres`, `barres_agrupades`,
+  `linia`, `area`, `pastis` o `dispersio` (docs/06 §115). Per a la resta no hi ha full.
+- **Consulta**: pregunta, resposta, SQL, explicació, data i nombre de files.
+- **Fonts**: les fonts oficials amb el seu enllaç.
 
-Aquí no se calcula nada nuevo: solo se copian datos que ya vienen del dominio. Lo único
-que se hace es pivotar `serie` a columnas, porque un gráfico de Excel lo necesita así.
+Aquí no es calcula res de nou: només es copien dades que ja venen del domini. L'únic
+que es fa és pivotar `serie` a columnes, perquè un gràfic d'Excel ho necessita així.
 """
 
 import re
@@ -24,7 +24,7 @@ from xlsxwriter.worksheet import Worksheet
 from vida.domain.models import Camp, ChartSpec, Resposta, Resultat, TipusCamp, Valor
 
 NOM_TAULA = "Dades_VIDA"
-FILA_TAULA = 3  # 0-based: título, nota y una fila en blanco encima
+FILA_TAULA = 3  # base 0: títol, nota i una fila en blanc a sobre
 TIPUS_AMB_GRAFIC = ("barres", "barres_agrupades", "linia", "area", "pastis", "dispersio")
 MAX_FILES_GRAFIC = 2000
 COLORS = ["#E8A93A", "#4C78A8", "#59A14F", "#E15759", "#76B7B2", "#B07AA1", "#9C755F"]
@@ -36,7 +36,7 @@ _FORMATS: dict[TipusCamp, str | None] = {
     "enter": "#,##0",
     "any": "0",
     "decimal": "#,##0.00",
-    "percentatge": '0.0" %"',  # los valores ya son puntos porcentuales (7,6), no fracciones
+    "percentatge": '0.0" %"',  # els valors ja són punts percentuals (7,6), no fraccions
 }
 
 
@@ -191,7 +191,7 @@ class XlsxExporter:
                 opcions = {"type": "scatter"}
         chart = wb.add_chart(opcions)
         if horitzontal and spec.tipus in ("barres", "barres_agrupades"):
-            chart.set_y_axis({"reverse": True})  # el primero arriba, como en la web
+            chart.set_y_axis({"reverse": True})  # el primer a dalt, com a la web
         return chart
 
     # ------------------------------------------------------------ Consulta / Fonts

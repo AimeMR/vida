@@ -1,8 +1,8 @@
-"""Agente SQL escalonado y Barrera 2 de BD acotada (Gerard, G4 / P4-4).
+"""Agent SQL escalonat i Barrera 2 de BD acotada (Gerard, G4 / P4-4).
 
-Escalado unidireccional: `A(nr)` 1-shot → `P(r)` tools → `A(r)` tools, máximo 4 intentos.
-Toda SQL pasa obligatoriamente por `GuardaSQLPort` antes de `ConsultaDadesPort`.
-Barrera 2: `declarar_fora_cobertura` corta de inmediato; 0 filas admite como máximo 1 verificación.
+Escalat unidireccional: `A(nr)` 1-shot → `P(r)` eines → `A(r)` eines, màxim 4 intents.
+Tota SQL passa obligatòriament per `GuardaSQLPort` abans de `ConsultaDadesPort`.
+Barrera 2: `declarar_fora_cobertura` talla d'immediat; 0 files admet com a màxim 1 verificació.
 """
 
 import json
@@ -144,8 +144,12 @@ _RE_PREGUNTA_CONTEO = re.compile(
     r"\b(?:quants?|quantes|nombre\s+de|n[uú]mero\s+de|total\s+de)\b",
     re.IGNORECASE,
 )
+# Arrels amb `\w*` al final: amb un `\b` just després de l'arrel, «Espanya» o «autònomes» no
+# coincidien i es podaven les taules d'Espanya. Províncies i autonomies també obren l'esquema
+# (el nivell província només existeix a les taules d'Espanya).
 _RE_ESPANYA = re.compile(
-    r"\b(?:espany|estat|comunitats?\s+aut[òo]nom|ccaa|madrid|andalusia|val[èe]ncia|"
+    r"\b(?:espany\w*|espa[ñn]\w*|estat|comunitats?\s+aut[òo]nom\w*|"
+    r"comunidad(?:es)?\s+aut[óo]nom\w*|autonomi\w*|prov[íi]nci\w*|ccaa|madrid|andalusia|val[èe]ncia|"
     r"sevilla|bilbao|gal[ií]cia|euskadi|pa[ií]s\s+basc|arag[óo]|m[úu]rcia|can[àa]ries|"
     r"balears|navarra|ast[úu]ries|cant[àa]bria|extremadura|castella|rioja|ceuta|melilla)\b",
     re.IGNORECASE,
@@ -158,8 +162,8 @@ _MISSATGE_CODI_INVENTAT = (
 )
 
 
-# Preguntas que se responden solo con `dim_territori` («A quina comarca pertany Cardona?»,
-# «Quins municipis té el Bages?»): ahí la consulta a `dim_territori` es la respuesta (F5 de G13).
+# Preguntes que es responen només amb `dim_territori` («A quina comarca pertany Cardona?»,
+# «Quins municipis té el Bages?»): aquí la consulta a `dim_territori` és la resposta (F5 de G13).
 _RE_PREGUNTA_TERRITORI = re.compile(
     r"\bpertany\b|\bpertanyen\b|"
     r"\b(?:a|de|en)\s+quin(?:a|es|s)?\s+(?:comarca|prov[ií]ncia|comunitat)\b|"
@@ -180,7 +184,7 @@ _RE_VARIACIO_DESC = re.compile(r"\bORDER\s+BY\s+[\w.]*variacio_punts\s+DESC\b", 
 
 
 def _falta_exclusio(pregunta: str, sql: str) -> str | None:
-    """R6: detecta exclusiones («sense comptar», «excepte») omitidas en la SQL."""
+    """R6: detecta exclusions («sense comptar», «excepte») omeses a la SQL."""
     if not _RE_EXCLUSIO_PREGUNTA.search(pregunta):
         return None
     if _RE_EXCLUSIO_SQL.search(sql):
@@ -194,7 +198,7 @@ def _falta_exclusio(pregunta: str, sql: str) -> str | None:
 
 
 def _ordre_variacio_invertit(pregunta: str, sql: str) -> str | None:
-    """R6: detecta `ORDER BY variacio_punts DESC` cuando se pregunta dónde ha bajado más."""
+    """R6: detecta `ORDER BY variacio_punts DESC` quan es pregunta on ha baixat més."""
     if not _RE_BAIXADA_PREGUNTA.search(pregunta):
         return None
     if not _RE_VARIACIO_DESC.search(sql):
@@ -207,7 +211,7 @@ def _ordre_variacio_invertit(pregunta: str, sql: str) -> str | None:
 
 
 def _falta_rang_anys(pregunta: str, sql: str) -> str | None:
-    """Detecta si la pregunta pide un rango explícito (p. ej. 2015–2023) y la SQL no lo filtra."""
+    """Detecta si la pregunta demana un rang explícit (p. ex. 2015–2023) i la SQL no el filtra."""
     m = _RE_RANG_ANYS_PREGUNTA.search(pregunta)
     if not m:
         return None
@@ -221,14 +225,14 @@ def _falta_rang_anys(pregunta: str, sql: str) -> str | None:
 
 
 def _te_filtre_codi_inventat(pregunta: str, sql: str) -> bool:
-    """F2: bloquea WHERE/HAVING sobre `codi_comarca`/`codi_municipi` si el usuario no dio código."""
+    """F2: bloqueja WHERE/HAVING sobre `codi_comarca`/`codi_municipi` sense codi de l'usuari."""
     if _RE_CODI_A_PREGUNTA.search(pregunta):
         return False
     return bool(_RE_FILTRE_CODI_INVENTAT.search(sql))
 
 
 def _es_resultat_tot_nul(resultat: Resultat) -> bool:
-    """R3: `SELECT SUM(...)` sobre 0 filas coincidentes devuelve 1 fila con NULL."""
+    """R3: `SELECT SUM(...)` sobre 0 files coincidents retorna 1 fila amb NULL."""
     return (
         resultat.files_totals == 1
         and bool(resultat.files)
@@ -237,8 +241,8 @@ def _es_resultat_tot_nul(resultat: Resultat) -> bool:
 
 
 def _falta_filtre_entitat(pregunta: str, sql: str, resultat: Resultat) -> str | None:
-    """R2: si la pregunta no pide desglose territorial (p. ej. «poblacio de lleida») pero
-    la SQL devuelve > 100 filas sin filtrar por municipi/comarca, exige filtrar."""
+    """R2: si la pregunta no demana desglossament territorial (p. ex. «poblacio de lleida») però
+    la SQL retorna > 100 files sense filtrar per municipi/comarca, exigeix filtrar."""
     if resultat.files_totals <= 100 or nivell_demanat(pregunta) is not None:
         return None
     q_min = pregunta.lower()
@@ -255,7 +259,7 @@ def _falta_filtre_entitat(pregunta: str, sql: str, resultat: Resultat) -> str | 
 
 
 def _es_count_zero_fals(pregunta: str, sql: str, resultat: Resultat) -> bool:
-    """F10: `SELECT COUNT(*)` que devuelve 0 cuando el usuario no preguntó «quants?»."""
+    """F10: `SELECT COUNT(*)` que retorna 0 quan l'usuari no ha preguntat «quants?»."""
     if "count(" not in sql.lower() or _RE_PREGUNTA_CONTEO.search(pregunta):
         return False
     if resultat.files_totals != 1 or len(resultat.columnes) != 1 or not resultat.files:
@@ -265,7 +269,7 @@ def _es_count_zero_fals(pregunta: str, sql: str, resultat: Resultat) -> bool:
 
 
 def _podar_esquema_ambit(esquema: str, pregunta: str, historial: list[MissatgeAgent]) -> str:
-    """L3: si hay tablas `*_espanya` en el esquema pero la consulta es de Catalunya, las poda."""
+    """L3: si hi ha taules `*_espanya` a l'esquema però la consulta és de Catalunya, les poda."""
     if "_espanya" not in esquema:
         return esquema
     context = pregunta + " " + " ".join(m.contingut for m in historial[-2:])
@@ -285,7 +289,7 @@ def _es_error_xarxa(exc: Exception) -> bool:
 
 
 def _es_consulta_auxiliar(sql: str, resultat: Resultat, pregunta: str = "") -> str | None:
-    """Detecta consultas exploratorias (`dim_territori`, `SELECT DISTINCT`, `MAX(periode)`)."""
+    """Detecta consultes exploratòries (`dim_territori`, `SELECT DISTINCT`, `MAX(periode)`)."""
     sql_min = sql.lower()
     if (
         "dim_territori" in sql_min
@@ -293,7 +297,7 @@ def _es_consulta_auxiliar(sql: str, resultat: Resultat, pregunta: str = "") -> s
         and "count(" not in sql_min
         and not any(t in sql_min for t in _TAULES_DADES)
     ):
-        # F5: permitir consultas directas de pertenencia («A quina comarca pertany Cardona?»).
+        # F5: permetre consultes directes de pertinença («A quina comarca pertany Cardona?»).
         if resultat.files_totals == 1 or _RE_PREGUNTA_TERRITORI_DIRECTA.search(pregunta):
             return None
         return (
@@ -334,10 +338,10 @@ _MISSATGE_FILTRE_CODI = (
 
 
 def _filtra_per_codi_inventat(pregunta: str, sql: str) -> bool:
-    """La SQL filtra por un código territorial literal y la pregunta no trae ningún código.
+    """La SQL filtra per un codi territorial literal i la pregunta no porta cap codi.
 
-    F2 de G13: el modelo escribió `codi_comarca = '05'` (Alta Ribagorça) para el Pallars
-    Sobirà y devolvió cifras de otra comarca con `estat = ok`.
+    F2 de G13: el model va escriure `codi_comarca = '05'` (Alta Ribagorça) per al Pallars
+    Sobirà i va retornar xifres d'una altra comarca amb `estat = ok`.
     """
     return bool(_RE_FILTRE_CODI.search(sql)) and not re.search(r"\d{2,}", pregunta)
 
@@ -348,10 +352,10 @@ _RE_PREGUNTA_RECOMPTE = re.compile(
 
 
 def _recompte_zero_no_demanat(pregunta: str, sql: str, resultat: Resultat) -> bool:
-    """`SELECT COUNT(*)` que da 0 cuando la pregunta no pide contar (F10 de G13).
+    """`SELECT COUNT(*)` que dona 0 quan la pregunta no demana comptar (F10 de G13).
 
-    «Població de Barcelona el 2018» con `COUNT(*) … WHERE periode = 2018` devuelve una fila
-    con 0: es un resultado vacío disfrazado y se trata como 0 filas.
+    «Població de Barcelona el 2018» amb `COUNT(*) … WHERE periode = 2018` retorna una fila
+    amb 0: és un resultat buit disfressat i es tracta com a 0 files.
     """
     if resultat.files_totals != 1 or "count(" not in sql.lower():
         return False
@@ -364,7 +368,7 @@ def _recompte_zero_no_demanat(pregunta: str, sql: str, resultat: Resultat) -> bo
 
 
 def _atur_evolucio_incompleta(pregunta: str, sql: str, resultat: Resultat) -> bool:
-    """Si piden evolución anterior a 2023 sin mencionar atur y consultan `atur_municipis`."""
+    """Si demanen evolució anterior al 2023 sense esmentar atur i consulten `atur_municipis`."""
     q = pregunta.lower()
     if "atur" in q:
         return False
@@ -374,17 +378,17 @@ def _atur_evolucio_incompleta(pregunta: str, sql: str, resultat: Resultat) -> bo
 
 
 def _te_agregacio_ratio_invalida(sql: str) -> bool:
-    """Detecta `SUM(...)` o `AVG(...)` sobre ratios/tasas (`rfdb_per_habitant`, `taxa_atur`…)."""
+    """Detecta `SUM(...)` o `AVG(...)` sobre ràtios/taxes (`rfdb_per_habitant`, `taxa_atur`…)."""
     return bool(_RE_AGREGACIO_RATIO_INVALIDA.search(sql))
 
 
 def _te_select_asterisc(sql: str) -> bool:
-    """Detecta `SELECT *` que suele indicar una consulta demasiado genérica sin agregación."""
+    """Detecta `SELECT *` que sol indicar una consulta massa genèrica sense agregació."""
     return bool(re.search(r"\bselect\s+\*", sql, re.IGNORECASE))
 
 
 def _detall_error_sql(exc: ErrorVida) -> str:
-    """Devuelve el mensaje técnico de DuckDB o GuardaSQL para que el LLM pueda corregir la SQL."""
+    """Retorna el missatge tècnic de DuckDB o GuardaSQL perquè l'LLM pugui corregir la SQL."""
     if isinstance(exc, ErrorConsulta):
         return exc.detall
     if isinstance(exc, SqlBloquejada):
@@ -417,7 +421,7 @@ async def executar_agent_escalonat(
     consulta_id: str,
     nivell_inicial: NivellSQL = "estandard",
 ) -> ResultatAgent:
-    """Ejecuta Fase 3 (D56): escalado `A(nr) → P(r) → A(r)`, máx. 4 intentos y Barrera 2."""
+    """Executa Fase 3 (D56): escalat `A(nr) → P(r) → A(r)`, màx. 4 intents i Barrera 2."""
     esquema = _podar_esquema_ambit(cataleg.esquema_complet(), pregunta, historial)
     missatges: list[MissatgeAgent] = [*historial, MissatgeAgent(rol="user", contingut=pregunta)]
 
@@ -434,7 +438,7 @@ async def executar_agent_escalonat(
     reintent_granularitat_fet = False
     respatller_granularitat: tuple[Resultat, str, str] | None = None
 
-    # ------------------------------------------------------------ Nivel 0: A(nr) 1-shot
+    # ------------------------------------------------------------ Nivell 0: A(nr) 1-shot
     if nivell_inicial == "trivial":
         intents += 1
         try:
@@ -455,8 +459,8 @@ async def executar_agent_escalonat(
         else:
             if directa.estat == "fora_cobertura":
                 motiu_fc = (directa.motiu or "").strip() or _MOTIU_FORA_COBERTURA_DEFECTE
-                # Aceptar en 1.3 s los descartes claros (año fuera de rango, territorio no en BD);
-                # solo verificar con A(r) si parece falso positivo por agregación comarcal/pirámide.
+                # Acceptar en 1.3 s els descarts clars (any fora de rang, territori no a la BD);
+                # verificar amb A(r) només si sembla fals positiu per agregació comarcal/piràmide.
                 motiu_min = motiu_fc.lower()
                 sospitos = any(
                     k in motiu_min for k in ("comarc", "piràmid", "piramid", "mitjan", "agrega")
@@ -662,9 +666,9 @@ async def executar_agent_escalonat(
                             )
                         )
 
-    # -------------------------------------------------------- Niveles 1 y 2: escalado a A(r)
-    # Si A(nr) falló en una pregunta trivial o vino directo de complexa, vamos directo a A(r)
-    # para no gastar un turno extra intermedio en P(r) (L2).
+    # -------------------------------------------------------- Nivells 1 i 2: escalat a A(r)
+    # Si A(nr) ha fallat en una pregunta trivial o ha vingut directe de complexa, anem directes
+    # a A(r) per no gastar un torn extra intermedi a P(r) (L2).
     nivell_actual: NivellSQL = (
         "complexa" if nivell_inicial in ("complexa", "trivial") else "estandard"
     )
@@ -695,7 +699,7 @@ async def executar_agent_escalonat(
 
         ultim_model = pas.model
 
-        # Control de finish_reason=="length" sin contenido ni herramientas (docs/08 §4)
+        # Control de finish_reason=="length" sense contingut ni eines (docs/08 §4)
         if not pas.crides and pas.motiu_fi == "length" and not pas.text:
             intents += 1
             log.warning("[%s] %s ha exhaurit tokens de raonament", consulta_id, pas.model)
@@ -978,7 +982,7 @@ async def executar_agent_escalonat(
                             MissatgeAgent(rol="tool", contingut=msg_var_loop, crida_id=crida.id)
                         )
                         continue
-                    # R2: nunca aceptar sumas multi-año sin `periode` (ni en el último intento).
+                    # R2: no acceptar mai sumes multi-any sense `periode` (ni a l'últim intent).
                     if _falta_periode_multiany(sql_validada.sql, resultat):
                         missatges.append(
                             MissatgeAgent(
@@ -1079,8 +1083,8 @@ async def executar_agent_escalonat(
             intents=intents,
         )
 
-    # G10 (1): si todos los intentos SQL se bloquean, nunca mostrar error SQL_BLOQUEJADA al usuario;
-    # las SQL rechazadas ya quedan registradas en GuardaSQLPort.bloquejades().
+    # G10 (1): si totes les SQL es bloquegen, no mostrar mai SQL_BLOQUEJADA a l'usuari;
+    # les SQL rebutjades ja queden registrades a GuardaSQLPort.bloquejades().
     if ultima_bloquejada is not None and intents_bloquejats == intents_sql_provats:
         log.warning(
             "[%s] Totes les SQL bloquejades (%d); degradant a sense_dades",
@@ -1096,8 +1100,8 @@ async def executar_agent_escalonat(
             intents=intents,
         )
 
-    # F7: si todos los intentos fallaron por error de red/timeout con Aina sin ejecutar SQL,
-    # propagar ModelNoDisponible (503) en vez de enmascararlo como sense_dades.
+    # F7: si tots els intents han fallat per error de xarxa/timeout amb Aina sense executar SQL,
+    # propagar ModelNoDisponible (503) en lloc d'emmascarar-ho com a sense_dades.
     if intents > 0 and errors_xarxa == intents and intents_sql_provats == 0:
         raise ModelNoDisponible(
             "No s'ha pogut connectar amb el servei d'IA d'Aina. Torna-ho a provar en uns segons.",
@@ -1114,12 +1118,12 @@ async def executar_agent_escalonat(
     )
 
 
-# ---------------------------------------------------------------- compatibilidad transicional G6
+# ---------------------------------------------------------------- compatibilitat transicional G6
 
 
 @dataclass
 class ResultatAgentLegacy:
-    """Envoltorio temporal para `respondre_pregunta.py` hasta su migración en G6."""
+    """Embolcall temporal per a `respondre_pregunta.py` fins a la seva migració a G6."""
 
     resultat: Resultat
     sql: str
@@ -1136,7 +1140,7 @@ async def executar_agent(
     consulta: ConsultaDadesPort,
     consulta_id: str,
 ) -> ResultatAgentLegacy:
-    """Firma legacy usada por `respondre_pregunta.py` hasta G6."""
+    """Signatura legacy usada per `respondre_pregunta.py` fins a G6."""
     res = await executar_agent_escalonat(
         pregunta=pregunta,
         historial=historial,

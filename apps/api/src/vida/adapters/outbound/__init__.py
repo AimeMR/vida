@@ -1,1 +1,1 @@
-"""Adaptadores de salida: una implementación por puerto + fakes."""
+"""Adaptadors de sortida: una implementació per port + fakes."""

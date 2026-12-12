@@ -1,12 +1,12 @@
-"""DecisioPort con `catdecide-1` vía `POST /chat/completions` (Gerard, G3 / P4-3).
+"""DecisioPort amb `catdecide-1` via `POST /chat/completions` (Gerard, G3 / P4-3).
 
 Implementa:
-- Fase 2A (`triar`): cobertura de la BD + intención + atajo `nomes_explicacio_previa`.
-- Fase 2B (`puntuar_complexitat`): puntuación `score` 0/1/2 (`trivial`/`estandard`/`complexa`).
-- `comanda`: clasificación de comandos cortos de navegación/gráfico.
+- Fase 2A (`triar`): cobertura de la BD + intenció + drecera `nomes_explicacio_previa`.
+- Fase 2B (`puntuar_complexitat`): puntuació `score` 0/1/2 (`trivial`/`estandard`/`complexa`).
+- `comanda`: classificació de comandes curtes de navegació/gràfic.
 
-Política fail-open (D56, docs/08): cualquier error de red, timeout, 429/5xx o JSON inválido
-degrada a `dades` en Fase 2A y a `estandard` en Fase 2B para nunca bloquear al usuario.
+Política fail-open (D56, docs/08): qualsevol error de xarxa, timeout, 429/5xx o JSON invàlid
+degrada a `dades` a la Fase 2A i a `estandard` a la Fase 2B per no bloquejar mai l'usuari.
 """
 
 import asyncio
@@ -116,15 +116,15 @@ _SENYALS_RESUM_PREVI: tuple[str, ...] = (
 
 
 def _classificar_complexitat_local(pregunta: str, historial_sql: list[str]) -> NivellSQL:
-    """Router determinista instantáneo (< 1 ms): vía rápida `A(nr)` 1-shot para 1 tabla/vista;
-    `complexa` (`A(r)`) directo solo para JOINs reales, exclusiones o comparativas complejas."""
+    """Router determinista instantani (< 1 ms): via ràpida `A(nr)` 1-shot per a 1 taula/vista;
+    `complexa` (`A(r)`) directe només per a JOINs reals, exclusions o comparatives complexes."""
     q = pregunta.lower()
     if any(s in q for s in _SENYALS_COMPLEXA):
         return "complexa"
-    # Renda per comarques o mitjana territorial exige JOIN ponderado con poblacio_municipis.
+    # Renda per comarques o mitjana territorial exigeix JOIN ponderat amb poblacio_municipis.
     if "renda" in q and any(w in q for w in ("comarc", "mitjan")):
         return "complexa"
-    # Follow-up sobre una consulta anterior que ya requería JOIN.
+    # Seguiment sobre una consulta anterior que ja requeria JOIN.
     if historial_sql and " join " in historial_sql[-1].lower():
         return "complexa"
     return "trivial"
@@ -150,9 +150,9 @@ def _acotar_confianca(valor: Any) -> float:
 
 @dataclass
 class AinaDecisio:
-    """Adaptador de `DecisioPort` sobre `catdecide-1` vía `AsyncOpenAI`.
+    """Adaptador de `DecisioPort` sobre `catdecide-1` via `AsyncOpenAI`.
 
-    Acepta `(base_url, api_key)` (firma actual de `bootstrap.py`) o un `client` compartido.
+    Accepta `(base_url, api_key)` (signatura actual de `bootstrap.py`) o un `client` compartit.
     """
 
     base_url: str = ""
@@ -172,8 +172,8 @@ class AinaDecisio:
         timeout_s: float,
     ) -> dict[str, Any]:
         payload = json.dumps({"state": state, "questions": questions}, ensure_ascii=False)
-        # catdecide-1 no admite temperature ni max_tokens (docs/13).
-        # asyncio.wait_for garantiza el tope aunque AsyncOpenAI haga 1 reintento.
+        # catdecide-1 no admet temperature ni max_tokens (docs/13).
+        # asyncio.wait_for garanteix el límit encara que AsyncOpenAI faci 1 reintent.
         resposta = await asyncio.wait_for(
             self._client.chat.completions.create(
                 model=MODEL_DECIDE,
@@ -245,8 +245,8 @@ class AinaDecisio:
                 if isinstance(answers.get("nomes_explicacio_previa"), dict):
                     ans_exp = answers["nomes_explicacio_previa"]
                     nomes_explicacio = str(ans_exp.get("choice", "")).strip().lower() == "true"
-                    # R1: exigir `decided == True` estricto en catdecide-1 para evitar falsos
-                    # atajos cuando el usuario cambia año o entidad (E25, Jordi_2).
+                    # R1: exigir `decided == True` estricte a catdecide-1 per evitar falses
+                    # dreceres quan l'usuari canvia d'any o d'entitat (E25, Jordi_2).
                     decidit_explicacio = bool(ans_exp.get("decided", False))
                 q_min = pregunta.lower()
                 if (
@@ -281,7 +281,7 @@ class AinaDecisio:
         taules: str,
         historial_sql: list[str],
     ) -> NivellSQL:
-        del taules  # routing determinista sin latencia ni gasto de cuota RPM
+        del taules  # encaminament determinista sense latència ni consum de quota RPM
         return _classificar_complexitat_local(pregunta, historial_sql)
 
     async def comanda(self, text: str) -> Comanda:
@@ -304,7 +304,7 @@ class AinaDecisio:
         return Comanda(accio="desconeguda")
 
     async def classificar(self, text: str) -> str:
-        """Transicional hasta G6 (`respondre_pregunta.py` migra a `triar`)."""
+        """Transicional fins a G6 (`respondre_pregunta.py` migra a `triar`)."""
         triatge = await self.triar(
             text,
             resum_cobertura=(

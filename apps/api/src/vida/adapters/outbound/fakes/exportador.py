@@ -1,4 +1,4 @@
-"""Fake de ExportadorPort: un CSV mínimo, sea cual sea el formato (Aimé)."""
+"""Fake de ExportadorPort: un CSV mínim, sigui quin sigui el format (Aimé)."""
 
 import tempfile
 from pathlib import Path

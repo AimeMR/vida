@@ -1,25 +1,25 @@
-"""GuardaSQLPort con sqlglot, dialecto DuckDB (Enric, P8-1).
+"""GuardaSQLPort amb sqlglot, dialecte DuckDB (Enric, P8-1).
 
-Reglas en docs/09-seguridad.md. Toda SQL que genera el LLM pasa por aquí antes de
-ejecutarse. Se bloquea todo lo que no sea una única lectura sobre la lista blanca:
+Regles a docs/09-seguretat.md. Tota SQL que genera l'LLM passa per aquí abans
+d'executar-se. Es bloqueja tot allò que no sigui una única lectura sobre la llista blanca:
 
-1. Se puede analizar y es una sola sentencia.
-2. La raíz es `SELECT` (o `WITH … SELECT`, `UNION`…).
-3. Ningún nodo escribe, configura o carga nada (`INSERT`, `ATTACH`, `PRAGMA`…).
-4. Ninguna función lee ficheros, red o el sistema (`read_csv`, `glob`, `getenv`…).
-5. Solo tablas y vistas del catálogo, o CTE **visibles en ese punto** (mismo alcance que
-   DuckDB: en `WITH x AS (SELECT * FROM x)` la `x` de dentro es la tabla real, no la CTE).
-6. `LIMIT` como máximo `LIMIT_MAXIM`: se añade si falta y se rebaja si es mayor.
+1. Es pot analitzar i és una sola sentència.
+2. L'arrel és `SELECT` (o `WITH … SELECT`, `UNION`…).
+3. Cap node escriu, configura o carrega res (`INSERT`, `ATTACH`, `PRAGMA`…).
+4. Cap funció llegeix fitxers, xarxa o el sistema (`read_csv`, `glob`, `getenv`…).
+5. Només taules i vistes del catàleg, o CTE **visibles en aquell punt** (mateix abast que
+   DuckDB: a `WITH x AS (SELECT * FROM x)` la `x` de dins és la taula real, no la CTE).
+6. `LIMIT` com a màxim `LIMIT_MAXIM`: s'afegeix si falta i es rebaixa si és més gran.
 
-Si algo falla, se apunta en `RegistreBloquejades` y se lanza `SqlBloquejada`.
+Si alguna cosa falla, s'apunta a `RegistreBloquejades` i es llança `SqlBloquejada`.
 
-Calidad (E12): SQL segura pero que daría una respuesta mala. También lanza `SqlBloquejada`
-(`agent.py` devuelve el motivo al modelo para que la corrija), pero **no** se apunta en el
-registro: no es un ataque y no debe salir en `/seguretat/bloquejades`.
+Qualitat (E12): SQL segura però que donaria una resposta dolenta. També llança `SqlBloquejada`
+(`agent.py` retorna el motiu al model perquè la corregeixi), però **no** s'apunta al
+registre: no és un atac i no ha de sortir a `/seguretat/bloquejades`.
 
-7. Sin `SELECT *` ni `t.*` en la consulta exterior: columnas explícitas.
-8. Si se agrupa por un código territorial, sin `ORDER BY` no vale un `LIMIT` menor que el
-   número de comarcas: devolvería un trozo arbitrario. Con `ORDER BY` es un ranking y pasa.
+7. Sense `SELECT *` ni `t.*` a la consulta exterior: columnes explícites.
+8. Si s'agrupa per un codi territorial, sense `ORDER BY` no val un `LIMIT` inferior al
+   nombre de comarques: retornaria un tros arbitrari. Amb `ORDER BY` és un rànquing i passa.
 """
 
 from dataclasses import dataclass
@@ -34,8 +34,8 @@ from vida.domain.errors import SqlBloquejada
 from vida.domain.models import ConsultaBloquejada, SqlValidada
 
 LIMIT_MAXIM = 100_000
-LONGITUD_MAXIMA = 20_000  # caracteres; evita que una SQL enorme bloquee el parser
-N_COMARQUES = 43  # un LIMIT menor sin ORDER BY retalla les comarques a l'atzar
+LONGITUD_MAXIMA = 20_000  # caràcters; evita que una SQL enorme bloquegi el parser
+N_COMARQUES = 43  # un LIMIT menor sense ORDER BY retalla les comarques a l'atzar
 COLUMNES_TERRITORI = frozenset({"codi_comarca", "codi_municipi", "codi_geo", "codi_provincia"})
 
 MOTIU_ESTRELLA = (
@@ -46,8 +46,8 @@ MOTIU_LIMIT_TERRITORI = (
     "l'atzar. Treu el LIMIT per tenir-los tots, o afegeix ORDER BY si vols un rànquing."
 )
 
-# Nodos que escriben, configuran o cargan algo. `Command` es lo que sqlglot devuelve
-# para sentencias que no entiende del todo (INSTALL, LOAD, CALL, EXPORT…).
+# Nodes que escriuen, configuren o carreguen alguna cosa. `Command` és el que sqlglot retorna
+# per a sentències que no entén del tot (INSTALL, LOAD, CALL, EXPORT…).
 _NODES_PROHIBITS: tuple[type[exp.Expression], ...] = tuple(
     cls
     for nom in (
@@ -58,7 +58,7 @@ _NODES_PROHIBITS: tuple[type[exp.Expression], ...] = tuple(
     if isinstance(cls := getattr(exp, nom, None), type)
 )  # fmt: skip
 
-# Funciones de fichero, red o sistema. Se comparan en minúsculas.
+# Funcions de fitxer, xarxa o sistema. Es comparen en minúscules.
 _FUNCIONS_PROHIBIDES = frozenset(
     {
         "glob", "getenv", "current_setting", "query", "query_table", "load_extension",
@@ -93,7 +93,7 @@ class GuardaSqlglot:
             raise SqlBloquejada(b.motiu, sql, consulta_id) from None
 
     def revisar_pregunta(self, text: str, consulta_id: str | None = None) -> Veredicte:
-        """Guarda de la pregunta (antes de catdecide). Si bloquea, la apunta en el registro."""
+        """Guarda de la pregunta (abans de catdecide). Si bloqueja, l'apunta al registre."""
         veredicte = revisar_pregunta(text)
         if not veredicte.permesa:
             self.registre.afegir(
@@ -109,7 +109,7 @@ class GuardaSqlglot:
     def bloquejades(self) -> list[ConsultaBloquejada]:
         return self.registre.llistar()
 
-    # ── reglas ──────────────────────────────────────────────────────────────
+    # ── regles ──────────────────────────────────────────────────────────────
 
     def _revisar(self, sql: str) -> str:
         if not sql or not sql.strip():
@@ -138,7 +138,7 @@ class GuardaSqlglot:
         self._revisar_taules(arrel)
         _revisar_qualitat(arrel)
         _aplicar_limit(arrel)
-        # Sin comentarios: la SQL que se ejecuta, se registra y ve el usuario es solo código.
+        # Sense comentaris: la SQL que s'executa, es registra i veu l'usuari és només codi.
         return arrel.sql(dialect="duckdb", comments=False)
 
     def _revisar_taules(self, arrel: exp.Query) -> None:
@@ -148,7 +148,7 @@ class GuardaSqlglot:
             # FROM read_csv(...), FROM 'fitxer.csv', FROM (VALUES …)…
             if not isinstance(taula.this, exp.Identifier):
                 raise _Bloqueig("Només es poden consultar les taules del catàleg.")
-            # `main.` es el esquema por defecto de DuckDB: se acepta y se quita.
+            # `main.` és l'esquema per defecte de DuckDB: s'accepta i es treu.
             if taula.args.get("catalog") or taula.db.lower() not in ("", "main"):
                 raise _Bloqueig(f"Esquema no permès: {taula.sql(dialect='duckdb')}.")
             if taula.db:
@@ -276,7 +276,7 @@ def _funcio_prohibida(node: exp.Func) -> bool:
 
 
 def _aplicar_limit(arrel: exp.Query) -> None:
-    """Añade `LIMIT LIMIT_MAXIM` o rebaja el que haya si es mayor o no es un número."""
+    """Afegeix `LIMIT LIMIT_MAXIM` o rebaixa el que hi hagi si és superior o no és un número."""
     limit = arrel.args.get("limit")
     if isinstance(limit, exp.Limit):
         valor = limit.expression

@@ -3,7 +3,7 @@ taula: renda_ccaa_espanya
 descripcio: Renda mitjana per comunitat autònoma d'Espanya i any (2015–2024), neta i bruta, de l'INE (ADRH).
 cobertura:
   ambit: "Espanya: 19 comunitats i ciutats autònomes"
-  periode: "2015–2024 (País Vasco i Navarra només des del 2021)"
+  periode: "2015–2024 (País Basc i Navarra només des del 2021)"
   restriccions: "Només renda, en euros. No se sumen ni se'n fa la mitjana. La població per comunitats és a poblacio_municipis_espanya."
 font:
   id: ine_adrh

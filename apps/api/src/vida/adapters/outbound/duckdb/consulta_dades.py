@@ -1,12 +1,12 @@
-"""ConsultaDadesPort con DuckDB `read_only=True` (Aimé, P3-3).
+"""ConsultaDadesPort amb DuckDB `read_only=True` (Aimé, P3-3).
 
-- Abre una conexión de solo lectura por consulta: así la ingesta puede sustituir
-  `vida.duckdb` mientras la API está en marcha (en Windows un fichero abierto no
-  se puede reemplazar).
-- Lo bloqueante va en un hilo (`asyncio.to_thread`). Si pasa `SQL_TIMEOUT_S`,
-  se interrumpe la consulta con `conn.interrupt()` y se lanza `TempsEsgotat`.
-- Las columnas toman etiqueta, tipo y unidad del catálogo YAML por nombre; si la
-  columna es calculada (`SUM(...) AS total`), el tipo sale del tipo de DuckDB.
+- Obre una connexió de només lectura per consulta: així la ingesta pot substituir
+  `vida.duckdb` mentre l'API està en marxa (a Windows un fitxer obert no
+  es pot reemplaçar).
+- La part bloquejant s'executa en un fil (`asyncio.to_thread`). Si supera `SQL_TIMEOUT_S`,
+  s'interromp la consulta amb `conn.interrupt()` i es llança `TempsEsgotat`.
+- Les columnes prenen etiqueta, tipus i unitat del catàleg YAML per nom; si la
+  columna és calculada (`SUM(...) AS total`), el tipus surt del tipus de DuckDB.
 """
 
 import asyncio
@@ -86,7 +86,7 @@ class DuckDBConsultaDades:
             columnes, files = await asyncio.wait_for(asyncio.shield(feina), self.timeout_s)
         except TimeoutError:
             conn.interrupt()
-            # Esperamos a que el hilo suelte la conexión antes de cerrarla.
+            # Esperem que el fil deixi anar la connexió abans de tancar-la.
             await asyncio.gather(feina, return_exceptions=True)
             raise TempsEsgotat from None
         except duckdb.Error as e:

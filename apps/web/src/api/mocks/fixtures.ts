@@ -59,7 +59,7 @@ export const FIXTURE_RESPOSTA_ACLARIMENT_NIVELLS: Resposta =
   respostaAclarimentNivellsRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_PER_NIVELL: Resposta = respostaPerNivellRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_BLOQUEJADA: Resposta = respostaBloquejadaRaw as unknown as Resposta;
-/** Modo comprobador (A29): `fals` con KPI y `cert` con barras. */
+/** Mode comprovador (A29): `fals` amb KPI i `cert` amb barres. */
 export const FIXTURE_RESPOSTA_COMPROVACIO: Resposta = respostaComprovacioRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_COMPROVACIO_CERT: Resposta =
   respostaComprovacioCertRaw as unknown as Resposta;

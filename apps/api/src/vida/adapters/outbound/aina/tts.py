@@ -1,8 +1,8 @@
-"""VeuPort con matxa-tts-ca (Enric, P9-2). Referencia: docs/13, «Voz».
+"""VeuPort amb matxa-tts-ca (Enric, P9-2). Referència: docs/13, «Veu».
 
-- Una frase por llamada (matxa recomienda frases cortas) → MP3.
-- El texto pasa antes por `normalitzar` (markdown, símbolos, abreviaturas).
-- Errores de Aina → `ModelNoDisponible` con mensaje en catalán. Nunca se registra la clave.
+- Una frase per crida (matxa recomana frases curtes) → MP3.
+- El text passa abans per `normalitzar` (markdown, símbols, abreviatures).
+- Errors d'Aina → `ModelNoDisponible` amb missatge en català. No es registra mai la clau.
 """
 
 import logging

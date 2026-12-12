@@ -1,6 +1,6 @@
-"""Los 11 puertos (docs/03). Cada uno tiene un adaptador real y un fake.
+"""Els 11 ports (docs/03). Cadascun té un adaptador real i un fake.
 
-Lo que hace I/O es `async`; la guarda y el catálogo (en memoria) son síncronos.
+El que fa I/O és `async`; la guarda i el catàleg (en memòria) són síncrons.
 """
 
 from pathlib import Path
@@ -11,6 +11,7 @@ from vida.domain.models import (
     Afirmacio,
     Camp,
     Comanda,
+    Comprovacio,
     ConsultaBloquejada,
     Conversa,
     ConversaResum,
@@ -38,7 +39,7 @@ from vida.domain.models import (
 
 
 class AgentLLMPort(Protocol):
-    """Pipeline LLM escalonado: `alia-40b` rápido/razonamiento y `prelude-9b` (Gerard)."""
+    """Pipeline LLM escalonat: `alia-40b` ràpid/raonament i `prelude-9b` (Gerard)."""
 
     async def generar_sql_directa(
         self,
@@ -46,7 +47,7 @@ class AgentLLMPort(Protocol):
         esquema: str,
         historial: list[MissatgeAgent],
     ) -> RespostaSqlDirecta:
-        """Fase 3 Nivel 0: SQL 1-shot sin tools con `alia-40b` rápido (`sql_trivial.md`)."""
+        """Fase 3 Nivell 0: SQL 1-shot sense eines amb `alia-40b` ràpid (`sql_trivial.md`)."""
         ...
 
     async def generar_sql(
@@ -56,7 +57,7 @@ class AgentLLMPort(Protocol):
         historial: list[MissatgeAgent],
         nivell: NivellSQL = "estandard",
     ) -> PasAgent:
-        """Fase 3 Niveles 1 y 2: agente SQL con tools (`prelude-9b` o `alia-40b` razonamiento)."""
+        """Fase 3 Nivells 1 i 2: agent SQL amb eines (`prelude-9b` o `alia-40b` raonament)."""
         ...
 
     async def sintetitzar_resposta(
@@ -68,24 +69,33 @@ class AgentLLMPort(Protocol):
         mostra: list[Fila],
         tipus_preferit: TipusGrafic | None = None,
     ) -> SintesiResposta:
-        """Fase 4: llamada única JSON con redacción, explicación, voz y visualizaciones."""
+        """Fase 4: crida única JSON amb redacció, explicació, veu i visualitzacions."""
         ...
 
     async def aclarir(self, pregunta: str, cobertura: str) -> Aclariment:
-        """Una pregunta corta + 2–4 opciones dentro de la cobertura real (`aclariment.md`)."""
+        """Una pregunta curta + 2–4 opcions dins la cobertura real (`aclariment.md`)."""
         ...
 
     async def extreure_afirmacio(self, frase: str) -> Afirmacio:
-        """Modo comprobador (A27, `docs/23`): qué afirma la frase, sin comprobarlo.
+        """Mode comprovador (A27, `docs/23`): què afirma la frase, sense comprovar-ho.
 
-        `extreure_afirmacio.md` con `alia-40b` rápido. Lanza `ValueError` si no sale JSON.
+        `extreure_afirmacio.md` amb `alia-40b` ràpid. Llança `ValueError` si no surt JSON.
         """
+        ...
+
+    async def sintetitzar_comprovacio(
+        self,
+        comprovacio: Comprovacio,
+        fets: list[Fet],
+        mostra: list[Fila],
+    ) -> SintesiResposta:
+        """Fase 4 lleugera del comprovador: només 1–2 frases en català amb `alia-40b (nr)`."""
         ...
 
     async def resumir(self, fets: list[Fet]) -> str: ...
 
     async def redactar(self, fets: list[Fet], pregunta: str, sql: str) -> Redaccio:
-        """Transicional hasta G6 (`respondre_pregunta.py` migra a `sintetitzar_resposta`)."""
+        """Transicional fins a G6 (`respondre_pregunta.py` migra a `sintetitzar_resposta`)."""
         ...
 
 
@@ -102,7 +112,7 @@ class VeuPort(Protocol):
 
 
 class DecisioPort(Protocol):
-    """catdecide-1 vía `/chat/completions` (Gerard, Fases 2A y 2B)."""
+    """catdecide-1 via `/chat/completions` (Gerard, Fases 2A i 2B)."""
 
     async def triar(
         self,
@@ -110,7 +120,7 @@ class DecisioPort(Protocol):
         resum_cobertura: str,
         torn_previ: TornPrevi | None = None,
     ) -> TriatgeConsulta:
-        """Fase 2A: cobertura BD, intención y atajo `nomes_explicacio_previa`."""
+        """Fase 2A: cobertura BD, intenció i drecera `nomes_explicacio_previa`."""
         ...
 
     async def puntuar_complexitat(
@@ -119,13 +129,13 @@ class DecisioPort(Protocol):
         taules: str,
         historial_sql: list[str],
     ) -> NivellSQL:
-        """Fase 2B: complejidad SQL (`trivial` | `estandard` | `complexa`)."""
+        """Fase 2B: complexitat SQL (`trivial` | `estandard` | `complexa`)."""
         ...
 
     async def comanda(self, text: str) -> Comanda: ...
 
     async def classificar(self, text: str) -> str:
-        """Transicional hasta G6 (`respondre_pregunta.py` migra a `triar`)."""
+        """Transicional fins a G6 (`respondre_pregunta.py` migra a `triar`)."""
         ...
 
 
@@ -136,54 +146,54 @@ class ConsultaDadesPort(Protocol):
 
 
 class CatalegPort(Protocol):
-    """Catálogo YAML (Aimé)."""
+    """Catàleg YAML (Aimé)."""
 
     def resum(self) -> str: ...
 
     def cobertura(self) -> str:
-        """Temas, ámbito y años de la BD en pocas líneas (Fase 2A, `catdecide-1`)."""
+        """Temes, àmbit i anys de la BD en poques línies (Fase 2A, `catdecide-1`)."""
         ...
 
     def esquema_complet(self) -> str:
-        """Tablas, columnas y cobertura para el agente SQL (≤ 4k tokens)."""
+        """Taules, columnes i cobertura per a l'agent SQL (≤ 4k tokens)."""
         ...
 
     def descriu(self, taula: str) -> TaulaCataleg: ...
 
     def nivells(self, taula: str) -> NivellsCataleg:
-        """Niveles por dimensión de la tabla (D62). Vacío si no tiene bloque `nivells`."""
+        """Nivells per dimensió de la taula (D62). Buit si no té bloc `nivells`."""
         ...
 
     def mesures(self, taula: str) -> dict[str, MesuraCataleg]:
-        """Regla de agregación de cada medida de la tabla (D62)."""
+        """Regla d'agregació de cada mesura de la taula (D62)."""
         ...
 
     def fonts(self) -> list[Font]: ...
 
     def taules(self) -> list[str]:
-        """Nombres de tablas y vistas permitidas (lista blanca de la guarda)."""
+        """Noms de taules i vistes permeses (llista blanca de la guarda)."""
         ...
 
 
 class VeredictePregunta(Protocol):
-    """Lo que el caso de uso lee del veredicto de la guarda de la pregunta (Enric, P8)."""
+    """Allò que el cas d'ús llegeix del veredicte de la guarda de la pregunta (Enric, P8)."""
 
     @property
     def permesa(self) -> bool: ...
 
     @property
     def motiu(self) -> str | None:
-        """Motivo en catalán, para el usuario."""
+        """Motiu en català, per a l'usuari."""
         ...
 
 
 class GuardaSQLPort(Protocol):
-    """sqlglot (Enric). Lanza `SqlBloquejada` y la registra."""
+    """sqlglot (Enric). Llança `SqlBloquejada` i la registra."""
 
     def validar(self, sql: str, consulta_id: str | None = None) -> SqlValidada: ...
 
     def revisar_pregunta(self, text: str, consulta_id: str | None = None) -> VeredictePregunta:
-        """Guarda de la pregunta, antes de catdecide. Si bloquea, la apunta en el registro."""
+        """Guarda de la pregunta, abans de catdecide. Si bloqueja, l'apunta al registre."""
         ...
 
     def bloquejades(self) -> list[ConsultaBloquejada]: ...
@@ -199,18 +209,18 @@ class ExportadorPort(Protocol):
         titol: str,
         resposta: Resposta | None = None,
     ) -> Path:
-        """`resposta` da al Excel la pregunta, la SQL, las fuentes y el gráfico principal."""
+        """`resposta` dona a l'Excel la pregunta, la SQL, les fonts i el gràfic principal."""
         ...
 
 
 class RenderInformePort(Protocol):
-    """Informe PDF con matplotlib (Aimé, D61)."""
+    """Informe PDF amb matplotlib (Aimé, D61)."""
 
     async def render(self, informe: DadesInforme) -> Path: ...
 
 
 class FitxersPort(Protocol):
-    """Ficheros temporales: MP3, Parquet, PDF (Enric). IDs aleatorios, nunca rutas del usuario."""
+    """Fitxers temporals: MP3, Parquet, PDF (Enric). IDs aleatoris, mai rutes de l'usuari."""
 
     async def desar(self, dades: bytes, ext: str) -> str: ...
 
@@ -218,26 +228,26 @@ class FitxersPort(Protocol):
 
 
 class ConversesPort(Protocol):
-    """Historial en SQLite y Parquet temporal del resultado de cada consulta (Aimé)."""
+    """Historial en SQLite i Parquet temporal del resultat de cada consulta (Aimé)."""
 
     async def desar(self, resposta: Resposta, resultat: Resultat | None = None) -> None:
-        """Guarda la respuesta y, si hay, el `Resultat` completo (para exportar sin repetir)."""
+        """Desa la resposta i, si n'hi ha, el `Resultat` complet (per exportar sense repetir)."""
         ...
 
     async def resultat(self, consulta_id: str) -> Resultat:
-        """El `Resultat` guardado con `desar`. Lanza `NoTrobat` si no hay."""
+        """El `Resultat` desat amb `desar`. Llança `NoTrobat` si no n'hi ha."""
         ...
 
     async def resposta(self, consulta_id: str) -> Resposta:
-        """La `Resposta` guardada de una consulta. Lanza `NoTrobat` si no existe."""
+        """La `Resposta` desada d'una consulta. Llança `NoTrobat` si no existeix."""
         ...
 
     async def llistar(self, cerca: str | None, limit: int, offset: int) -> list[ConversaResum]: ...
 
     async def obtenir(self, conversa_id: str) -> Conversa:
-        """Lanza `NoTrobat` si no existe."""
+        """Llança `NoTrobat` si no existeix."""
         ...
 
     async def esborrar(self, conversa_id: str | None = None) -> None:
-        """None = borrar todo el historial."""
+        """None = esborrar tot l'historial."""
         ...

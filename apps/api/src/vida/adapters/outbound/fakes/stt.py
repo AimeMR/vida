@@ -1,4 +1,4 @@
-"""Fake de TranscripcioPort: siempre la pregunta del fixture (Enric)."""
+"""Fake de TranscripcioPort: sempre la pregunta del fixture (Enric)."""
 
 from vida.adapters.outbound.fakes._fixtures import resposta_fixture
 

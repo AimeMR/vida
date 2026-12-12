@@ -33,7 +33,7 @@ export interface OpcionsPregunta {
   preguntarNivells?: boolean;
   textBombolla?: string;
   mockVariant?: MockFixtureVariant;
-  /** Modo comprobador (A29, `docs/23`): la frase es una afirmación para comprobar. */
+  /** Mode comprovador (A29, `docs/23`): la frase és una afirmació per comprovar. */
   mode?: ModeConsulta;
   onConversesInvalidated?: () => void;
 }

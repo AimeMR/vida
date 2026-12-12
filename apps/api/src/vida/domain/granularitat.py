@@ -1,14 +1,14 @@
-"""Coherencia de nivel territorial entre la pregunta y el resultado SQL (Gerard, G11 / P4-9).
+"""Coherència de nivell territorial entre la pregunta i el resultat SQL (Gerard, G11 / P4-9).
 
-Módulo puro del dominio (sin I/O, sin async, `mypy --strict`):
-- `nivell_demanat(pregunta)`: detecta si la pregunta pide un desglose territorial concreto
-  (`comarca`, `municipi`, `provincia`, `ccaa` o `total`, este para Catalunya y España).
-  Las preguntas de conteo («quants municipis…»)
-  o sobre un único territorio («població de Lleida») devuelven `None` para no exigir un desglose
-  y dejar pasar el resultado numérico (`COUNT(*)` o 1 fila → `kpi`).
-- `nivell_resultat(columnes, files)`: detecta el nivel territorial real del resultado
-  reutilizando la convención `tipus == "codi_geo"` / `codi_*` de `domain/fets.py`.
-- `coherent(demanat, resultat)`: devuelve `None` si cuadran o el motivo en catalán si no.
+Mòdul pur del domini (sense I/O, sense async, `mypy --strict`):
+- `nivell_demanat(pregunta)`: detecta si la pregunta demana un desglossament territorial concret
+  (`comarca`, `municipi`, `provincia`, `ccaa` o `total`, aquest per a Catalunya i Espanya).
+  Les preguntes de recompte («quants municipis…»)
+  o sobre un únic territori («població de Lleida») retornen `None` per no exigir un desglossament
+  i deixar passar el resultat numèric (`COUNT(*)` o 1 fila → `kpi`).
+- `nivell_resultat(columnes, files)`: detecta el nivell territorial real del resultat
+  reutilitzant la convenció `tipus == "codi_geo"` / `codi_*` de `domain/fets.py`.
+- `coherent(demanat, resultat)`: retorna `None` si quadren o el motiu en català si no.
 """
 
 import re
@@ -87,17 +87,17 @@ _RE_RANQUING_TOP_N = re.compile(
 
 
 def nivell_demanat(pregunta: str) -> NivellTerritorial | None:
-    """Devuelve el nivel territorial pedido en `pregunta`, o `None` si no exige desglose.
+    """Retorna el nivell territorial demanat a `pregunta`, o `None` si no exigeix desglossament.
 
-    Las preguntas de conteo («quants municipis té Osona?») devuelven `None` para que
-    `coherent()` acepte el número resultante sin forzar un desglose por filas.
+    Les preguntes de recompte («quants municipis té Osona?») retornen `None` perquè
+    `coherent()` accepti el nombre resultant sense forçar un desglossament per files.
     """
     text = " ".join(pregunta.lower().split())
     if not text:
         return None
     if _RE_CONTEO_TERRITORI.search(text):
         return None
-    # Si pide municipios (p. ej. «municipis de la comarca del Bages»), `municipi` gana a `comarca`.
+    # Si demana municipis («municipis de la comarca del Bages»), `municipi` guanya a `comarca`.
     if _RE_MUNICIPI.search(text) or re.search(r"\bmunicipis\b", text):
         return "municipi"
     if _RE_COMARCA.search(text):
@@ -112,7 +112,7 @@ def nivell_demanat(pregunta: str) -> NivellTerritorial | None:
 
 
 def es_ranquing_top_n(pregunta: str) -> bool:
-    """True si la pregunta pide explícitamente un top-N o rànquing (p. ej. «Els 10 municipis…»)."""
+    """True si la pregunta demana explícitament un top-N o rànquing («Els 10 municipis…»)."""
     return bool(_RE_RANQUING_TOP_N.search(pregunta))
 
 
@@ -147,12 +147,12 @@ def _nivell_de_codi(camp: Camp, files: list[Fila]) -> _NivellCodi | None:
 
 
 def nivell_resultat(columnes: list[Camp], files: list[Fila]) -> NivellTerritorial | None:
-    """Detecta el nivel territorial del resultado a partir de sus columnas `codi_geo`/`codi_*`.
+    """Detecta el nivell territorial del resultat a partir de les columnes `codi_geo`/`codi_*`.
 
-    - Prioriza el código más fino presente (`municipi` > `comarca` > `provincia`).
-    - Acepta también `provincia` en texto (vía `dim_territori`).
-    - Devuelve `None` si hay nombres de `comarca`/`municipi` sin su `codi_*` (falta el código).
-    - Devuelve `"total"` si no hay ninguna columna territorial (p. ej. `v_poblacio_any` o un total).
+    - Prioritza el codi més fi present (`municipi` > `comarca` > `provincia`).
+    - Accepta també `provincia` en text (via `dim_territori`).
+    - Retorna `None` si hi ha noms de `comarca`/`municipi` sense el seu `codi_*` (falta el codi).
+    - Retorna `"total"` si no hi ha cap columna territorial (p. ex. `v_poblacio_any` o un total).
     """
     if not files:
         return None
@@ -177,7 +177,7 @@ def nivell_resultat(columnes: list[Camp], files: list[Fila]) -> NivellTerritoria
         c.camp.lower() == "provincia" and _te_valors(c.camp, files) for c in columnes
     ):
         return "provincia"
-    # Hay columna textual de comarca/municipi/ccaa pero falta su `codi_*` (sin código no hay mapa).
+    # Hi ha columna textual de comarca/municipi/ccaa però sense `codi_*` (no es pot fer mapa).
     if "municipi" in noms or "comarca" in noms or "ccaa" in noms:
         return None
 
@@ -185,7 +185,7 @@ def nivell_resultat(columnes: list[Camp], files: list[Fila]) -> NivellTerritoria
 
 
 def coherent(demanat: NivellTerritorial | None, resultat: NivellTerritorial | None) -> str | None:
-    """Devuelve `None` si el nivel pedido y el del resultado cuadran, o el motivo en catalán."""
+    """Retorna `None` si el nivell demanat i el del resultat quadren, o el motiu en català."""
     if demanat is None or demanat == resultat:
         return None
 

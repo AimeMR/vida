@@ -1,15 +1,15 @@
-"""Comprobaciones de la ingesta (Aimé, P3-1).
+"""Comprovacions de la ingesta (Aimé, P3-1).
 
-La descarga y la carga son un proceso offline (`adapters/inbound/cli/`); aquí queda la
-regla que no depende de la tecnología: el catálogo y la base tienen que cuadrar, porque
-el agente solo ve lo que dice el catálogo y la guarda solo deja pasar esas tablas.
+La descàrrega i la càrrega són un procés offline (`adapters/inbound/cli/`); aquí queda la
+regla que no depèn de la tecnologia: el catàleg i la base de dades han de quadrar, perquè
+l'agent només veu el que diu el catàleg i la guarda només deixa passar aquestes taules.
 """
 
 from vida.domain.models import TaulaCataleg
 
 
 def validar_cataleg(cataleg: dict[str, TaulaCataleg], esquema_db: dict[str, set[str]]) -> list[str]:
-    """Problemas encontrados (vacío = todo bien). `esquema_db`: tabla → columnas."""
+    """Problemes trobats (buit = tot bé). `esquema_db`: taula → columnes."""
     problemes = []
     for nom, taula in cataleg.items():
         if nom not in esquema_db:

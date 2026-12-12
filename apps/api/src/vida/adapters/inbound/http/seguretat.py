@@ -1,4 +1,4 @@
-"""SQL bloqueadas por la guarda, para el pitch (Enric, Extra E11)."""
+"""SQL bloquejades per la guarda, per al pitch (Enric, Extra E11)."""
 
 from fastapi import APIRouter
 

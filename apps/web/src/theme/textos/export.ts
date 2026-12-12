@@ -1,4 +1,4 @@
-// Esquelet P2 (dueño: Aimé — P12 Salidas).
+// Esquelet P2 (propietari: Aimé — P12 Sortides).
 
 export const TEXTOS_EXPORT = {
   descarregar: 'Descarrega',

@@ -1,51 +1,51 @@
 # 04 · Frontend (`apps/web`)
 
-SPA en React 19 + TypeScript (strict) + Vite (dueño de cada fichero: `docs/12-tareas-por-persona.md`), solo escritorio (Chrome, Edge, Firefox, Safari), sin SSR. Sustituye a la "guía técnica del frontend" y al "documento de Jose" en lo que no coincidan.
+SPA en React 19 + TypeScript (strict) + Vite (propietari de cada fitxer: `docs/12-tasques-per-persona.md`), només escriptori (Chrome, Edge, Firefox, Safari), sense SSR. Substitueix la «guia tècnica del frontend» i el «document d'en Jose» en allò que no coincideixin.
 
-## Capas
+## Capes
 
-| Capa | Carpetas | Responsabilidad | Puede importar | No puede importar |
+| Capa | Carpetes | Responsabilitat | Pot importar | No pot importar |
 | --- | --- | --- | --- | --- |
-| Presentación | `app/` `chat/` `answer/` `composer/` `history/` `export/` `components/ui/` | Pintar y recoger acciones | hooks del store, hooks de TanStack Query, `theme/`, tipos del contrato | `api/client.ts` directamente, `fetch`, three.js |
-| Escena 3D | `orb/` | Orbe con shader, raycasting y deformación táctil | store (lee `estatOrbe` y `nivellAudio`; emite `tocarOrbe`, `alliberarOrbe`), three.js | `api/`, componentes de presentación |
-| Estado | `state/` | Única fuente de verdad: Zustand (orbe, SSE, conversación en curso, artefactos, preferencias) + hooks de TanStack Query | servicios, tipos | componentes |
-| Servicios | `api/` `voice/` | Backend y APIs del navegador | tipos del contrato, APIs del navegador | estado, componentes |
+| Presentació | `app/` `chat/` `answer/` `composer/` `history/` `export/` `components/ui/` | Pintar i recollir accions | hooks del store, hooks de TanStack Query, `theme/`, tipus del contracte | `api/client.ts` directament, `fetch`, three.js |
+| Escena 3D | `orb/` | Orbe amb shader, raycasting i deformació tàctil | store (llegeix `estatOrbe` i `nivellAudio`; emet `tocarOrbe`, `alliberarOrbe`), three.js | `api/`, components de presentació |
+| Estat | `state/` | Única font de veritat: Zustand (orbe, SSE, conversa en curs, artefactes, preferències) + hooks de TanStack Query | serveis, tipus | components |
+| Serveis | `api/` `voice/` | Backend i APIs del navegador | tipus del contracte, APIs del navegador | estat, components |
 
-> El mapa ya no está en `orb/`: es un componente de presentación (`answer/map/`) con MapLibre.
+> El mapa ja no és a `orb/`: és un component de presentació (`answer/map/`) amb MapLibre.
 
-### Quién hace qué con el estado
+### Qui fa què amb l'estat
 
-| Herramienta | Guarda | Por qué |
+| Eina | Desa | Per què |
 | --- | --- | --- |
-| **Zustand** `useVida` | `estatOrbe`, `nivellAudio`, `layout` (`inici`/`conversa`), `consultaEnCurs`, mensajes de la conversación abierta, `artefactes[consulta_id]` (spec activa, filtros locales, modo de vista), `preferencies` (persistidas: `respostaVeu`, `midaFont`) | Lo escribe el SSE y lo lee three.js fuera de React |
-| **TanStack Query** | `converses` (lista y búsqueda), `conversa/{id}`, `fonts`, `salut`, `audio/pont`, `informes/{id}` (polling cada 1 s mientras `generant`) | Caché, reintentos y polling sin código propio |
+| **Zustand** `useVida` | `estatOrbe`, `nivellAudio`, `layout` (`inici`/`conversa`), `consultaEnCurs`, missatges de la conversa oberta, `artefactes[consulta_id]` (spec activa, filtres locals, mode de vista), `preferencies` (persistides: `respostaVeu`, `midaFont`) | L'escriu l'SSE i el llegeix three.js fora de React |
+| **TanStack Query** | `converses` (llista i cerca), `conversa/{id}`, `fonts`, `salut`, `audio/pont`, `informes/{id}` (polling cada 1 s mentre `generant`) | Memòria cau, reintents i polling sense codi propi |
 
-**Artefacto = consulta.** El `artifactId` del documento de Jose es el `consulta_id`. Cada `RespostaCard` lee `artefactes[consulta_id]` para saber qué spec está activa (principal o alternativa), qué filtros locales hay y si se ve en la burbuja, en el panel derecho o a pantalla completa.
+**Artefacte = consulta.** L'`artifactId` del document d'en Jose és el `consulta_id`. Cada `RespostaCard` llegeix `artefactes[consulta_id]` per saber quina spec és activa (principal o alternativa), quins filtres locals hi ha i si es veu a la bombolla, al panell dret o a pantalla completa.
 
 ## Stack
 
-| Área | Tecnología | Notas |
+| Àrea | Tecnologia | Notes |
 | --- | --- | --- |
 | Base | React 19, TypeScript 5 strict, Vite | `pnpm` |
-| Estilos | Tailwind CSS v4 + shadcn/ui | Tokens de la paleta pastel en `theme/tokens.css` (`@theme`); el modo oscuro queda preparado en tokens, pero no se diseña |
-| Animación | Motion (`motion/react`) | Orbe del centro a la izquierda (`layoutId`), entrada de respuestas |
-| Estado | Zustand (+ `persist` para preferencias) | |
-| Red | TanStack Query + `openapi-fetch` | Tipos de `api/schema.d.ts` (generado) |
-| SSE | `EventSource` nativo en `api/sse.ts` | Reconexión; si falla 2 veces, sondeo de `GET /consultes/{id}` |
-| Orbe | three.js + GLSL | 8 estados (D47). Deformación táctil (D46): raycasting del puntero → uniforms `uPuntTocat`, `uForca`, `uTemps` en `orb.vert.glsl`; desplazamiento gaussiano angular, conservación de volumen en los ejes perpendiculares y retorno elástico amortiguado. Libera recursos al desmontar; si un frame tarda más de 33 ms, baja el detalle |
-| Gráficos | Apache ECharts (`echarts/core` con importación por partes) | `chartFactory` traduce `ChartSpec` → opción. Sin `echarts-stat` (los bins vienen del backend) |
-| Mapas | MapLibre GL JS | TopoJSON local (`public/geo/`), convertido con `topojson-client`; base del ICGC solo si hay red |
-| Tabla | TanStack Table | Ordenar y filtrar en local |
-| Texto | `react-markdown` + `remark-gfm` | Elementos permitidos: `p strong em ul ol li a code`; sin HTML crudo |
-| SQL | highlight.js (solo `sql`) | Pestaña "SQL" |
-| Voz | `@ricky0123/vad-web` + Web Audio API | Corte a 1,2 s de silencio; sale WAV 16 kHz mono |
-| Formato | `Intl.NumberFormat('ca-ES')`, `Intl.DateTimeFormat('ca-ES')` | En `theme/format.ts` |
-| Tipografía | `@fontsource/nunito` | Local; funciona sin red |
+| Estils | Tailwind CSS v4 + shadcn/ui | Tokens de la paleta pastel a `theme/tokens.css` (`@theme`); el mode fosc queda preparat en tokens, però no es dissenya |
+| Animació | Motion (`motion/react`) | Orbe del centre a l'esquerra (`layoutId`), entrada de respostes |
+| Estat | Zustand (+ `persist` per a preferències) | |
+| Xarxa | TanStack Query + `openapi-fetch` | Tipus d'`api/schema.d.ts` (generat) |
+| SSE | `EventSource` nadiu a `api/sse.ts` | Reconnexió; si falla 2 vegades, sondeig de `GET /consultes/{id}` |
+| Orbe | three.js + GLSL | 8 estats (D47). Deformació tàctil (D46): raycasting del punter → uniforms `uPuntTocat`, `uForca`, `uTemps` a `orb.vert.glsl`; desplaçament gaussià angular, conservació de volum als eixos perpendiculars i retorn elàstic esmorteït. Allibera recursos en desmuntar; si un frame triga més de 33 ms, abaixa el detall |
+| Gràfics | Apache ECharts (`echarts/core` amb importació per parts) | `chartFactory` tradueix `ChartSpec` → opció. Sense `echarts-stat` (els bins venen del backend) |
+| Mapes | MapLibre GL JS | TopoJSON local (`public/geo/`), convertit amb `topojson-client`; base de l'ICGC només si hi ha xarxa |
+| Taula | TanStack Table | Ordenar i filtrar en local |
+| Text | `react-markdown` + `remark-gfm` | Elements permesos: `p strong em ul ol li a code`; sense HTML cru |
+| SQL | highlight.js (només `sql`) | Pestanya «SQL» |
+| Veu | `@ricky0123/vad-web` + Web Audio API | Tall a 1,2 s de silenci; surt WAV 16 kHz mono |
+| Format | `Intl.NumberFormat('ca-ES')`, `Intl.DateTimeFormat('ca-ES')` | A `theme/format.ts` |
+| Tipografia | `@fontsource/nunito` | Local; funciona sense xarxa |
 | Dev | `openapi-typescript`, ESLint, Prettier | `make types`, `make check` |
 
-**No se añaden librerías fuera de esta lista sin acordarlo en pareja.** ExcelJS, D3, deck.gl y echarts-stat quedan fuera (D31, D27).
+**No s'afegeixen biblioteques fora d'aquesta llista sense acordar-ho en parella.** ExcelJS, D3, deck.gl i echarts-stat queden fora (D31, D27).
 
-## Estructura de carpetas
+## Estructura de carpetes
 
 ```
 apps/web/
@@ -53,95 +53,95 @@ apps/web/
 ├─ vite.config.ts
 ├─ package.json
 ├─ components.json                 # shadcn
-├─ AGENTS.md                      # reglas para cualquier IA (CLAUDE.md solo lo importa)
+├─ AGENTS.md                      # regles per a qualsevol IA (CLAUDE.md només l'importa)
 ├─ public/geo/
-│  ├─ comarques.topo.json          # propiedad: codi (2 dígitos Idescat)
-│  └─ municipis.topo.json          # propiedad: codi (6 dígitos Idescat)
+│  ├─ comarques.topo.json          # propietat: codi (2 dígits Idescat)
+│  └─ municipis.topo.json          # propietat: codi (6 dígits Idescat)
 └─ src/
    ├─ main.tsx                     # QueryClientProvider + <App/>
-   ├─ app/                         # PRESENTACIÓN · Jose
-   │  ├─ App.tsx                   # elige layout según store.layout
+   ├─ app/                         # PRESENTACIÓ · Jose
+   │  ├─ App.tsx                   # tria layout segons store.layout
    │  ├─ LayoutInici.tsx
    │  └─ LayoutConversa.tsx
-   ├─ chat/                        # ConversaThread, MissatgeUsuari, RespostaCard, Aclariment, ComprovacioBadge (veredicto, docs/23)
+   ├─ chat/                        # ConversaThread, MissatgeUsuari, RespostaCard, Aclariment, ComprovacioBadge (veredicte, docs/23)
    ├─ answer/
-   │  ├─ VizRenderer.tsx           # elige ECharts o MapLibre según spec.tipus
-   │  ├─ chartFactory/             # un fichero por tipo: barres.ts, linia.ts, … (16)
+   │  ├─ VizRenderer.tsx           # tria ECharts o MapLibre segons spec.tipus
+   │  ├─ chartFactory/             # un fitxer per tipus: barres.ts, linia.ts, … (16)
    │  ├─ map/MapaCatalunya.tsx     # coropleta · extrusio · calor · comparativa
-   │  ├─ VizSwitcher.tsx           # principal ↔ alternativas (muestra spec.motiu en tooltip)
+   │  ├─ VizSwitcher.tsx           # principal ↔ alternatives (mostra spec.motiu en tooltip)
    │  ├─ DataTable.tsx
-   │  ├─ QueryExplainer.tsx        # pestañas "En paraules" / "SQL"
+   │  ├─ QueryExplainer.tsx        # pestanyes "En paraules" / "SQL"
    │  └─ FontBadge.tsx
-   ├─ composer/                    # TextComposer (con el botón «Comprova-ho»), VizSelector, FontInput
+   ├─ composer/                    # TextComposer (amb el botó «Comprova-ho»), VizSelector, FontInput
    ├─ history/                     # HistoryDrawer (Aimé, extra)
    ├─ export/                      # DownloadMenu, PowerBiMenu (Aimé) · InformeDialog (Gerard)
-   ├─ components/ui/               # generados por shadcn (no se editan a mano salvo estilos)
-   ├─ orb/                         # ESCENA 3D · Enric (deformación táctil: Jose)
-   │  ├─ OrbScene.tsx               # Enric: escena, estados, nivellAudio
-   │  ├─ useOrbTouch.ts             # Jose: raycasting + deformación (D46, después del MVP)
+   ├─ components/ui/               # generats per shadcn (no s'editen a mà excepte estils)
+   ├─ orb/                         # ESCENA 3D · Enric (deformació tàctil: Jose)
+   │  ├─ OrbScene.tsx               # Enric: escena, estats, nivellAudio
+   │  ├─ useOrbTouch.ts             # Jose: raycasting + deformació (D46, després de l'MVP)
    │  └─ shaders/orb.vert.glsl, orb.frag.glsl (Enric), deformacio.glsl (Jose)
-   ├─ state/                       # ESTADO
-   │  ├─ store.ts                  # Zustand: combina los slices (Jose)
-   │  ├─ orbMachine.ts             # 8 estados y transiciones (Jose)
+   ├─ state/                       # ESTAT
+   │  ├─ store.ts                  # Zustand: combina els slices (Jose)
+   │  ├─ orbMachine.ts             # 8 estats i transicions (Jose)
    │  ├─ slices/                   # conversa, artefactes, orbe, preferencies (Jose; `modeComprovar`) · veu (Enric) · informe (Gerard)
    │  └─ queries/                  # converses, fonts, salut (Aimé) · informes (Gerard) · pont (Enric)
-   ├─ api/                         # SERVICIOS
-   │  ├─ schema.d.ts               # generado, no se edita
-   │  ├─ client.ts                 # openapi-fetch + selección real/mock
+   ├─ api/                         # SERVEIS
+   │  ├─ schema.d.ts               # generat, no s'edita
+   │  ├─ client.ts                 # openapi-fetch + selecció real/mock
    │  ├─ sse.ts
-   │  └─ mocks/                    # leen packages/contracts/fixtures
-   ├─ voice/                       # SERVICIOS · Enric (todo el frontend de voz, D48)
+   │  └─ mocks/                    # llegeixen packages/contracts/fixtures
+   ├─ voice/                       # SERVEIS · Enric (tot el frontend de veu, D48)
    │  ├─ useRecorder.ts            # vad-web → Blob WAV
-   │  └─ AudioQueue.ts             # cola de frases + AnalyserNode
+   │  └─ AudioQueue.ts             # cua de frases + AnalyserNode
    └─ theme/
       ├─ tokens.css                # paleta pastel
-      ├─ textos/                   # textos de la UI en catalán, un fichero por parte (comu, suggeriments, veu, mapa, export, historial, informe)
+      ├─ textos/                   # textos de la UI en català, un fitxer per part (comu, suggeriments, veu, mapa, export, historial, informe)
       └─ format.ts                 # Intl ca-ES
 ```
 
-## Recorrido de una pregunta
+## Recorregut d'una pregunta
 
-1. **Presentación → estado:** `OrbScene` emite `tocarOrbe()` (estado `pressionat_deformat`) y, al soltar, `preguntarPerVeu()`.
-2. **Estado → servicios:** orbe = `escoltant`; `useRecorder` arranca vad-web. El nivel del micro llega a `nivellAudio`.
-3. **Servicios:** vad-web corta tras 1,2 s de silencio → `POST /consultes/veu` (WAV) con `client.ts`. Orbe = `processant`; se reproduce una frase puente (`useFrasesPont`) y se abre `sse.ts`.
-4. **Servicios → estado:** cada evento SSE es una acción: `transcripcio` pinta la burbuja del usuario; `estat` cambia el texto de carga; `audio` encola la frase en `AudioQueue` (orbe = `parlant` con la primera).
-5. **Estado → presentación:** con `resultat`, el store añade la respuesta y crea `artefactes[consulta_id]`. Si es la primera, `layout = conversa` y Motion mueve el orbe a la izquierda.
-6. **`fi`:** cierra el `EventSource`; cuando la cola de audio se vacía, orbe = `repos`. TanStack Query invalida `converses`.
-7. **Presentación:** `RespostaCard` pinta el texto, `VizRenderer` + `VizSwitcher`, la tabla, `QueryExplainer`, la fuente y los menús. Las descargas de datos son enlaces `download` a la API; PNG y SVG salen de `echartsInstance.getDataURL()` o de `map.getCanvas().toDataURL()` (con `preserveDrawingBuffer: true`).
+1. **Presentació → estat:** `OrbScene` emet `tocarOrbe()` (estat `pressionat_deformat`) i, en deixar anar, `preguntarPerVeu()`.
+2. **Estat → serveis:** orbe = `escoltant`; `useRecorder` arrenca vad-web. El nivell del micro arriba a `nivellAudio`.
+3. **Serveis:** vad-web talla al cap d'1,2 s de silenci → `POST /consultes/veu` (WAV) amb `client.ts`. Orbe = `processant`; es reprodueix una frase pont (`useFrasesPont`) i s'obre `sse.ts`.
+4. **Serveis → estat:** cada esdeveniment SSE és una acció: `transcripcio` pinta la bombolla de l'usuari; `estat` canvia el text de càrrega; `audio` encua la frase a `AudioQueue` (orbe = `parlant` amb la primera).
+5. **Estat → presentació:** amb `resultat`, el store afegeix la resposta i crea `artefactes[consulta_id]`. Si és la primera, `layout = conversa` i Motion mou l'orbe a l'esquerra.
+6. **`fi`:** tanca l'`EventSource`; quan la cua d'àudio es buida, orbe = `repos`. TanStack Query invalida `converses`.
+7. **Presentació:** `RespostaCard` pinta el text, `VizRenderer` + `VizSwitcher`, la taula, `QueryExplainer`, la font i els menús. Les descàrregues de dades són enllaços `download` a l'API; PNG i SVG surten d'`echartsInstance.getDataURL()` o de `map.getCanvas().toDataURL()` (amb `preserveDrawingBuffer: true`).
 
-## Estados especiales de la respuesta (D49)
+## Estats especials de la resposta (D49)
 
-En `fora_abast`, `aclariment` y `sense_dades` la card muestra el `text_resposta` y debajo **4 preguntas genéricas** como botones. Al pulsar una, se envía como pregunta nueva.
+A `fora_abast`, `aclariment` i `sense_dades` la card mostra el `text_resposta` i a sota **4 preguntes genèriques** com a botons. En prémer-ne una, s'envia com a pregunta nova.
 
-- Salen de una lista fija en `theme/textos/suggeriments.ts`: las preguntas estrella de la demo (`docs/07`). Se muestran 4 al azar, sin repetir la última pregunta.
-- En `aclariment`, si el backend envía `aclariment.opcions`, se muestran esas en lugar de las genéricas.
-- El backend no genera sugerencias: no hay sugerencias del catálogo.
+- Surten d'una llista fixa a `theme/textos/suggeriments.ts`: les preguntes estrella de la demo (`docs/07`). Se'n mostren 4 a l'atzar, sense repetir l'última pregunta.
+- A `aclariment`, si el backend envia `aclariment.opcions`, es mostren aquelles en lloc de les genèriques.
+- El backend no genera suggeriments: no hi ha suggeriments del catàleg.
 
-## Qué se resuelve en el cliente (sin llamar al backend)
+## Què es resol al client (sense cridar el backend)
 
-- Ordenar y filtrar la tabla y el gráfico activo (sobre las filas ya recibidas).
-- Cambiar entre principal y alternativas.
-- Cambiar el modo de mapa (coropleta, extrusión, calor; comparativa solo si `geo.capes` tiene 2).
-- Mover un artefacto entre la burbuja, el panel derecho y la pantalla completa.
-- Exportar el gráfico o el mapa a PNG o SVG (se mantiene: `getDataURL`).
-- Preferencias: voz activada y tamaño de fuente (`localStorage`).
+- Ordenar i filtrar la taula i el gràfic actiu (sobre les files ja rebudes).
+- Canviar entre principal i alternatives.
+- Canviar el mode de mapa (coropleta, extrusió, calor; comparativa només si `geo.capes` en té 2).
+- Moure un artefacte entre la bombolla, el panell dret i la pantalla completa.
+- Exportar el gràfic o el mapa a PNG o SVG (es manté: `getDataURL`).
+- Preferències: veu activada i mida de font (`localStorage`).
 
-**Lo que no hace el cliente:** agrupar, calcular bins, cuartiles o totales nuevos, ni generar Excel o CSV.
+**El que no fa el client:** agrupar, calcular bins, quartils o totals nous, ni generar Excel o CSV.
 
-## Variables de entorno (`apps/web/.env.local`)
+## Variables d'entorn (`apps/web/.env.local`)
 
-| Variable | Ejemplo | Uso |
+| Variable | Exemple | Ús |
 | --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:8000/api/v1` | Base de la API |
-| `VITE_USE_MOCKS` | `false` | `true` = fixtures del contrato, sin backend |
-| `VITE_DEFAULT_VOICE` | `true` | Respuesta por voz activada al arrancar |
-| `VITE_ICGC_BASEMAP` | `false` | Mapa base del ICGC (solo con red) |
+| `VITE_API_URL` | `http://localhost:8000/api/v1` | Base de l'API |
+| `VITE_USE_MOCKS` | `false` | `true` = fixtures del contracte, sense backend |
+| `VITE_DEFAULT_VOICE` | `true` | Resposta per veu activada en arrencar |
+| `VITE_ICGC_BASEMAP` | `false` | Mapa base de l'ICGC (només amb xarxa) |
 
-## Convenciones
+## Convencions
 
-- **Nombres:** componentes en PascalCase; hooks con `use`; los campos del contrato tal cual, en catalán (`resposta.consulta.explicacio`).
-- **Textos:** en `theme/textos/<parte>.ts`, en catalán. Nada de texto suelto en JSX.
-- **Store:** selectores finos (`useVida(s => s.estatOrbe)`).
-- **API:** solo a través de `api/client.ts` y `state/queries/`. Si falta un campo, se pide el cambio de contrato a Aimé.
-- **Accesibilidad:** sin requisitos formales (D50). Se usan los componentes de shadcn tal cual vienen.
-- **Paleta:** blanco y amarillo pastel como principales (D07); los gráficos usan la escala categórica de `tokens.css`, nunca colores en el backend.
+- **Noms:** components en PascalCase; hooks amb `use`; els camps del contracte tal qual, en català (`resposta.consulta.explicacio`).
+- **Textos:** a `theme/textos/<part>.ts`, en català. Cap text solt a JSX.
+- **Store:** selectors fins (`useVida(s => s.estatOrbe)`).
+- **API:** només a través d'`api/client.ts` i `state/queries/`. Si falta un camp, es demana el canvi de contracte a l'Aimé.
+- **Accessibilitat:** sense requisits formals (D50). Es fan servir els components de shadcn tal com venen.
+- **Paleta:** blanc i groc pastel com a principals (D07); els gràfics fan servir l'escala categòrica de `tokens.css`, mai colors al backend.

@@ -3,16 +3,16 @@ info:
   title: VIDA API
   version: 1.1.0
   description: |
-    Contrato entre `apps/web` y `apps/api` (AinaHack 2026 · Equip 6).
+    Contracte entre `apps/web` i `apps/api` (AinaHack 2026 · Equip 6).
 
-    Principios:
-    1. El backend decide y agrega; el frontend pinta (puede filtrar y ordenar en local, nunca reagrega).
+    Principis:
+    1. El backend decideix i agrega; el frontend pinta (pot filtrar i ordenar en local, mai no reagrega).
     2. Una consulta = un POST (202) + un stream SSE.
-    3. Mapas con geometría local: el backend envía solo `{codi: valor}`.
-    4. Todo bajo `/api/v1`, JSON UTF-8, campos en catalán y snake_case, números sin formato.
-    5. A partir de la v1 solo se añaden campos opcionales; quitar o renombrar exige v2.
+    3. Mapes amb geometria local: el backend envia només `{codi: valor}`.
+    4. Tot sota `/api/v1`, JSON UTF-8, camps en català i snake_case, nombres sense format.
+    5. A partir de la v1 només s'afegeixen camps opcionals; treure'n o reanomenar-ne exigeix v2.
 
-    Sin autenticación en la demo. La cabecera `Authorization` queda reservada.
+    Sense autenticació a la demo. La capçalera `Authorization` queda reservada.
   license:
     name: Apache-2.0
 servers:
@@ -31,7 +31,7 @@ paths:
     get:
       tags: [sistema]
       operationId: getSalut
-      summary: Estado de la API y de cada modelo
+      summary: Estat de l'API i de cada model
       responses:
         "200":
           description: OK
@@ -43,7 +43,7 @@ paths:
     post:
       tags: [consultes]
       operationId: crearConsulta
-      summary: Crear una consulta desde texto
+      summary: Crear una consulta des de text
       requestBody:
         required: true
         content:
@@ -51,7 +51,7 @@ paths:
             schema: { $ref: "#/components/schemas/NovaConsulta" }
       responses:
         "202":
-          description: Consulta creada; el resultado llega por SSE
+          description: Consulta creada; el resultat arriba per SSE
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConsultaCreada" }
@@ -62,10 +62,10 @@ paths:
     post:
       tags: [consultes]
       operationId: crearConsultaVeu
-      summary: Crear una consulta desde audio
+      summary: Crear una consulta des d'àudio
       description: |
-        `audio` en `audio/wav` (PCM 16 kHz mono, salida de vad-web). Se acepta `audio/webm` como respaldo
-        (el backend lo convierte con ffmpeg). Máximo 30 s y 5 MB.
+        `audio` en `audio/wav` (PCM 16 kHz mono, sortida de vad-web). S'accepta `audio/webm` com a alternativa
+        (el backend el converteix amb ffmpeg). Màxim 30 s i 5 MB.
       requestBody:
         required: true
         content:
@@ -102,9 +102,9 @@ paths:
       operationId: streamConsulta
       summary: Stream SSE de la consulta
       description: |
-        Eventos: `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error`.
-        Orden: `transcripcio`? → `estat`+ → (`audio` puede adelantarse) → `resultat` → `audio`* → `fi`.
-        El stream se cierra con `fi` o con `error`. Payloads en `components.schemas.Event*`.
+        Esdeveniments: `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error`.
+        Ordre: `transcripcio`? → `estat`+ → (`audio` es pot avançar) → `resultat` → `audio`* → `fi`.
+        El stream es tanca amb `fi` o amb `error`. Payloads a `components.schemas.Event*`.
       parameters:
         - $ref: "#/components/parameters/ConsultaId"
       responses:
@@ -120,7 +120,7 @@ paths:
     get:
       tags: [consultes]
       operationId: getConsulta
-      summary: Estado y resultado (respaldo si se corta el SSE)
+      summary: Estat i resultat (alternativa si es talla l'SSE)
       parameters:
         - $ref: "#/components/parameters/ConsultaId"
       responses:
@@ -135,7 +135,7 @@ paths:
     get:
       tags: [export]
       operationId: exportarConsulta
-      summary: Descargar el resultado completo
+      summary: Descarregar el resultat complet
       parameters:
         - $ref: "#/components/parameters/ConsultaId"
         - name: format
@@ -146,7 +146,7 @@ paths:
             enum: [xlsx, csv, parquet]
       responses:
         "200":
-          description: Fichero
+          description: Fitxer
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema: { type: string, format: binary }
@@ -160,12 +160,12 @@ paths:
     get:
       tags: [export]
       operationId: dadesCsvPowerBi
-      summary: URL estable para el conector Web de Power BI
+      summary: URL estable per al connector Web de Power BI
       parameters:
         - $ref: "#/components/parameters/ConsultaId"
       responses:
         "200":
-          description: CSV UTF-8 con BOM
+          description: CSV UTF-8 amb BOM
           content:
             text/csv:
               schema: { type: string }
@@ -174,7 +174,7 @@ paths:
     get:
       tags: [export]
       operationId: powerBiPbids
-      summary: Fichero .pbids (Could)
+      summary: Fitxer .pbids (Could)
       parameters:
         - $ref: "#/components/parameters/ConsultaId"
       responses:
@@ -188,7 +188,7 @@ paths:
     post:
       tags: [consultes]
       operationId: enviarComanda
-      summary: Comando de voz o texto en la visualización guiada (Could)
+      summary: Ordre de veu o text a la visualització guiada (Could)
       parameters:
         - $ref: "#/components/parameters/ConsultaId"
       requestBody:
@@ -198,7 +198,7 @@ paths:
             schema: { $ref: "#/components/schemas/ComandaPeticio" }
       responses:
         "200":
-          description: Comando interpretado
+          description: Ordre interpretada
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Comanda" }
@@ -207,7 +207,7 @@ paths:
     get:
       tags: [audio]
       operationId: getAudio
-      summary: MP3 de una frase o de la respuesta completa
+      summary: MP3 d'una frase o de la resposta completa
       parameters:
         - name: audio_id
           in: path
@@ -215,7 +215,7 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: MP3 (con CORS, para AnalyserNode)
+          description: MP3 (amb CORS, per a AnalyserNode)
           content:
             audio/mpeg:
               schema: { type: string, format: binary }
@@ -225,7 +225,7 @@ paths:
     get:
       tags: [audio]
       operationId: llistarFrasesPont
-      summary: Frases puente ya sintetizadas
+      summary: Frases pont ja sintetitzades
       responses:
         "200":
           description: OK
@@ -239,7 +239,7 @@ paths:
     get:
       tags: [audio]
       operationId: getFrasePont
-      summary: MP3 de una frase puente
+      summary: MP3 d'una frase pont
       parameters:
         - name: n
           in: path
@@ -256,7 +256,7 @@ paths:
     post:
       tags: [audio]
       operationId: sintetitzar
-      summary: Volver a sintetizar un texto ("Torna-ho a dir" con otra voz)
+      summary: Tornar a sintetitzar un text ("Torna-ho a dir" amb una altra veu)
       requestBody:
         required: true
         content:
@@ -273,12 +273,12 @@ paths:
     get:
       tags: [converses]
       operationId: llistarConverses
-      summary: Listar y buscar conversaciones (más recientes primero)
+      summary: Llistar i cercar converses (més recents primer)
       parameters:
         - name: cerca
           in: query
           required: false
-          description: Búsqueda sin mayúsculas ni acentos sobre título y preguntas
+          description: Cerca sense majúscules ni accents sobre títol i preguntes
           schema: { type: string }
         - name: limit
           in: query
@@ -297,16 +297,16 @@ paths:
     delete:
       tags: [converses]
       operationId: esborrarTotesConverses
-      summary: Borrar todo el historial
+      summary: Esborrar tot l'historial
       responses:
         "204":
-          description: Borrado
+          description: Esborrat
 
   /converses/{conversa_id}:
     get:
       tags: [converses]
       operationId: getConversa
-      summary: Una conversación completa
+      summary: Una conversa completa
       parameters:
         - $ref: "#/components/parameters/ConversaId"
       responses:
@@ -319,19 +319,19 @@ paths:
     delete:
       tags: [converses]
       operationId: esborrarConversa
-      summary: Borrar una conversación
+      summary: Esborrar una conversa
       parameters:
         - $ref: "#/components/parameters/ConversaId"
       responses:
         "204":
-          description: Borrada
+          description: Esborrada
         "404": { $ref: "#/components/responses/Error" }
 
   /converses/{conversa_id}/export:
     get:
       tags: [export]
       operationId: exportarConversa
-      summary: Conversación entera en un Excel (una hoja por consulta)
+      summary: Conversa sencera en un Excel (un full per consulta)
       parameters:
         - $ref: "#/components/parameters/ConversaId"
         - name: format
@@ -349,7 +349,7 @@ paths:
     get:
       tags: [sistema]
       operationId: llistarFonts
-      summary: Catálogo de fuentes y tablas
+      summary: Catàleg de fonts i taules
       responses:
         "200":
           description: OK
@@ -371,7 +371,7 @@ paths:
             schema: { $ref: "#/components/schemas/NouInforme" }
       responses:
         "202":
-          description: Informe en cola
+          description: Informe en cua
           content:
             application/json:
               schema: { $ref: "#/components/schemas/InformeCreat" }
@@ -380,7 +380,7 @@ paths:
     get:
       tags: [informes]
       operationId: getInforme
-      summary: Estado del informe (polling con TanStack Query)
+      summary: Estat de l'informe (polling amb TanStack Query)
       parameters:
         - $ref: "#/components/parameters/InformeId"
       responses:
@@ -394,7 +394,7 @@ paths:
     get:
       tags: [informes]
       operationId: descarregarInforme
-      summary: Descargar el PDF
+      summary: Descarregar el PDF
       parameters:
         - $ref: "#/components/parameters/InformeId"
       responses:
@@ -408,7 +408,7 @@ paths:
     get:
       tags: [sistema]
       operationId: llistarBloquejades
-      summary: Consultas bloqueadas por la guarda SQL (para el pitch)
+      summary: Consultes bloquejades per la guarda SQL (per al pitch)
       responses:
         "200":
           description: OK
@@ -444,7 +444,7 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
-    # ---------- Peticiones ----------
+    # ---------- Peticions ----------
     NovaConsulta:
       type: object
       required: [pregunta]
@@ -452,11 +452,11 @@ components:
         pregunta: { type: string, minLength: 1, maxLength: 500 }
         conversa_id:
           type: [string, "null"]
-          description: null = conversación nueva
+          description: null = conversa nova
         resposta_veu:
           type: boolean
           default: false
-          description: true = generar TTS (eventos `audio` y `audio_url`)
+          description: true = generar TTS (esdeveniments `audio` i `audio_url`)
         tipus_preferit:
           $ref: "#/components/schemas/TipusGrafic"
         font_preferida:
@@ -465,8 +465,8 @@ components:
         nivells:
           type: [object, "null"]
           description: >-
-            Selección de niveles del usuario por dimensión (D62). Responde a un `aclariment`
-            de `tipus: nivells`, viene de los chips «Afegeix nivells» o de una preferencia recordada.
+            Selecció de nivells de l'usuari per dimensió (D62). Respon a un `aclariment`
+            de `tipus: nivells`, ve dels xips «Afegeix nivells» o d'una preferència recordada.
           additionalProperties:
             type: array
             items: { type: string }
@@ -474,12 +474,12 @@ components:
         consulta_origen_id:
           type: [string, "null"]
           description: >-
-            Consulta cuyo `aclariment` de niveles se responde. El backend reutiliza su SQL base
-            y su resultado; no repite 2A, 2B ni el agente.
+            Consulta de la qual es respon l'`aclariment` de nivells. El backend reutilitza el seu SQL base
+            i el seu resultat; no repeteix 2A, 2B ni l'agent.
         preguntar_nivells:
           type: boolean
           description: >-
-            Ausente = true. false = no preguntar por niveles; responder al nivel demanat o a
+            Absent = true. false = no preguntar per nivells; respondre al nivell demanat o a
             `nivells`
         mode:
           $ref: "#/components/schemas/ModeConsulta"
@@ -507,7 +507,7 @@ components:
 
     NouInforme:
       type: object
-      description: Indica `conversa_id` o `consulta_ids` (uno de los dos)
+      description: Indica `conversa_id` o `consulta_ids` (un dels dos)
       properties:
         conversa_id: { type: [string, "null"] }
         consulta_ids:
@@ -515,12 +515,12 @@ components:
           items: { type: string }
         titol: { type: [string, "null"] }
 
-    # ---------- Respuesta principal ----------
+    # ---------- Resposta principal ----------
     EstatResposta:
       type: string
       enum: [ok, aclariment, fora_abast, sense_dades, bloquejada]
       description: >-
-        `bloquejada`: la guarda de la pregunta (P8) la ha rebutjat abans de catdecide (idioma,
+        `bloquejada`: la guarda de la pregunta (P8) l'ha rebutjada abans de catdecide (idioma,
         codi, injecció, intenció destructiva o contingut inadequat). El motiu, en català, va a
         `text_resposta`.
 
@@ -533,13 +533,13 @@ components:
         estat: { $ref: "#/components/schemas/EstatResposta" }
         pregunta:
           type: string
-          description: Texto de la pregunta (transcrito si vino por voz)
+          description: Text de la pregunta (transcrit si ha vingut per veu)
         text_resposta:
           type: string
-          description: Markdown limitado (negritas, cursivas, listas, enlaces). Sin tablas ni HTML.
+          description: Markdown limitat (negretes, cursives, llistes, enllaços). Sense taules ni HTML.
         audio_url:
           type: [string, "null"]
-          description: MP3 de la respuesta completa ("Torna-ho a dir")
+          description: MP3 de la resposta completa ("Torna-ho a dir")
         consulta:
           oneOf:
             - $ref: "#/components/schemas/ConsultaExplicada"
@@ -560,7 +560,7 @@ components:
             - $ref: "#/components/schemas/Aclariment"
             - type: "null"
         guio:
-          description: Guion de la visualización guiada (fase 2, Could)
+          description: Guió de la visualització guiada (fase 2, Could)
           oneOf:
             - $ref: "#/components/schemas/Guio"
             - type: "null"
@@ -570,14 +570,14 @@ components:
         nivells_disponibles:
           type: array
           description: >-
-            Niveles con datos para esta pregunta (D62), incluidos los ya mostrados. El cliente
-            ofrece los no elegidos como chips «Afegeix nivells».
+            Nivells amb dades per a aquesta pregunta (D62), inclosos els ja mostrats. El client
+            ofereix els no triats com a xips «Afegeix nivells».
           items: { $ref: "#/components/schemas/DimensioNivells" }
         comprovacio:
           description: >-
-            Veredicto del modo comprobador (docs/23, D65). Solo cuando la pregunta era una
-            afirmación con un dato o `mode: comprovar`. El `estat` sigue siendo `ok`,
-            `aclariment` o `sense_dades`; un cliente que no lo conozca ve una respuesta normal.
+            Veredicte del mode comprovador (docs/23, D65). Només quan la pregunta era una
+            afirmació amb una dada o `mode: comprovar`. L'`estat` continua sent `ok`,
+            `aclariment` o `sense_dades`; un client que no el conegui veu una resposta normal.
           oneOf:
             - $ref: "#/components/schemas/Comprovacio"
             - type: "null"
@@ -587,8 +587,8 @@ components:
       enum: [preguntar, comprovar]
       default: preguntar
       description: >-
-        `comprovar` = tratar la frase como una afirmación y comprobarla con datos (botón
-        «Comprova-ho», docs/23). Ausente = `preguntar`; el backend también detecta afirmaciones.
+        `comprovar` = tractar la frase com una afirmació i comprovar-la amb dades (botó
+        «Comprova-ho», docs/23). Absent = `preguntar`; el backend també detecta afirmacions.
 
     Comprovacio:
       type: object
@@ -596,32 +596,32 @@ components:
       properties:
         afirmacio:
           type: string
-          description: La afirmación tal como se ha entendido, en catalán
+          description: L'afirmació tal com s'ha entès, en català
           examples: ["Barcelona té 2 milions d'habitants"]
         tipus: { type: string, enum: [valor, comparacio, ranquing, tendencia] }
         veredicte:
           type: string
           enum: [cert, aproximat, fals, no_comprovable]
-          description: Lo decide el backend con reglas fijas (docs/23 §4), nunca el LLM
-        valor_afirmat: { type: [number, "null"], description: "El número que dice el usuario, normalizado" }
+          description: Ho decideix el backend amb regles fixes (docs/23 §4), mai l'LLM
+        valor_afirmat: { type: [number, "null"], description: "El nombre que diu l'usuari, normalitzat" }
         valor_real: { type: [number, "null"] }
         unitat: { type: [string, "null"], examples: [habitants, "€", "%"] }
         diferencia_pct:
           type: [number, "null"]
-          description: (valor_afirmat − valor_real) / valor_real × 100. En porcentajes, la diferencia va en `diferencia_punts`
-        diferencia_punts: { type: [number, "null"], description: "Solo si la medida es un porcentaje" }
-        any: { type: [integer, "null"], description: "Año de los datos usados" }
-        font: { type: [string, "null"], description: "id de `Font` de los datos usados" }
+          description: (valor_afirmat − valor_real) / valor_real × 100. En percentatges, la diferència va a `diferencia_punts`
+        diferencia_punts: { type: [number, "null"], description: "Només si la mesura és un percentatge" }
+        any: { type: [integer, "null"], description: "Any de les dades emprades" }
+        font: { type: [string, "null"], description: "id de `Font` de les dades emprades" }
         valors:
           type: array
           description: >-
-            Valor real de cada territorio en `comparacio` (o del territorio comprobado y del
-            nivel alternativo: ciudad y provincia)
+            Valor real de cada territori a `comparacio` (o del territori comprovat i del
+            nivell alternatiu: ciutat i província)
           items: { $ref: "#/components/schemas/ValorComprovat" }
         motiu:
           type: [string, "null"]
           description: >-
-            Aviso o motivo en catalán: año sustituido, territorio ambiguo o por qué es
+            Avís o motiu en català: any substituït, territori ambigu o per què és
             `no_comprovable`
           examples: ["No tinc el 2026; he fet servir el 2025."]
 
@@ -638,7 +638,7 @@ components:
       required: [sql, explicacio, origen_explicacio]
       properties:
         sql: { type: string }
-        explicacio: { type: string, description: "La consulta en palabras, en catalán" }
+        explicacio: { type: string, description: "La consulta en paraules, en català" }
         origen_explicacio: { type: string, enum: [llm, plantilla] }
 
     Visualitzacio:
@@ -649,16 +649,16 @@ components:
         alternatives:
           type: array
           maxItems: 3
-          description: 0–3 specs ordenadas por `puntuacio` desc
+          description: 0–3 specs ordenades per `puntuacio` desc
           items: { $ref: "#/components/schemas/ChartSpec" }
         per_nivell:
           type: array
           description: >-
-            Una vista por nivel elegido (D62). Vacío o ausente = un solo nivel; si viene, trae
-            2 o más vistas. El primero es el nivel
-            principal: `principal` y `alternatives` de arriba son las suyas, así que un cliente que
-            no conozca `per_nivell` funciona igual. Con `per_nivell`, el mapa toma los niveles de
-            aquí y no de `geo.alternatiu`.
+            Una vista per nivell triat (D62). Buit o absent = un sol nivell; si arriba, porta
+            2 o més vistes. El primer és el nivell
+            principal: `principal` i `alternatives` de dalt són les seves, de manera que un client que
+            no conegui `per_nivell` funciona igual. Amb `per_nivell`, el mapa agafa els nivells
+            d'aquí i no de `geo.alternatiu`.
           items: { $ref: "#/components/schemas/VistaNivell" }
 
     VistaNivell:
@@ -703,8 +703,8 @@ components:
       type: object
       required: [camp, etiqueta, tipus]
       properties:
-        camp: { type: string, description: "Clave en cada fila" }
-        etiqueta: { type: string, description: "Etiqueta en catalán" }
+        camp: { type: string, description: "Clau a cada fila" }
+        etiqueta: { type: string, description: "Etiqueta en català" }
         tipus: { $ref: "#/components/schemas/TipusCamp" }
         unitat: { type: [string, "null"], examples: ["habitants", "€", "%"] }
 
@@ -729,7 +729,7 @@ components:
 
     Codificacio:
       type: object
-      description: Qué campo de `dades` va a cada canal. Ver docs/06-visualizacion.md para cada tipo.
+      description: Quin camp de `dades` va a cada canal. Vegeu docs/06-visualitzacio.md per a cada tipus.
       properties:
         x: { oneOf: [{ $ref: "#/components/schemas/Camp" }, { type: "null" }] }
         y:
@@ -739,7 +739,7 @@ components:
         mida: { oneOf: [{ $ref: "#/components/schemas/Camp" }, { type: "null" }] }
         jerarquia:
           type: array
-          description: Niveles de mayor a menor (treemap, dendrograma)
+          description: Nivells de major a menor (treemap, dendrograma)
           items: { $ref: "#/components/schemas/Camp" }
 
     OpcionsGrafic:
@@ -751,7 +751,7 @@ components:
         mode_mapa:
           type: [string, "null"]
           enum: [coropleta, extrusio, calor, comparativa, null]
-          description: Modo sugerido; el usuario puede cambiarlo en el cliente
+          description: Mode suggerit; l'usuari el pot canviar al client
 
     ChartSpec:
       type: object
@@ -764,7 +764,7 @@ components:
         titol: { type: string }
         subtitol: { type: [string, "null"] }
         puntuacio: { type: number, minimum: 0, maximum: 1 }
-        motiu: { type: string, description: "Por qué el motor eligió este gráfico (tooltip)" }
+        motiu: { type: string, description: "Per què el motor ha triat aquest gràfic (tooltip)" }
         codificacio: { $ref: "#/components/schemas/Codificacio" }
         opcions: { $ref: "#/components/schemas/OpcionsGrafic" }
         dades: { $ref: "#/components/schemas/Dades" }
@@ -781,32 +781,32 @@ components:
       type: object
       required: [nivell, camp_codi, capes]
       description: |
-        Solo cuando `tipus` es `mapa`. Las claves son las mismas que lleva el TopoJSON y dependen de `ambit`:
-        - `catalunya` (o sin `ambit`): código Idescat de comarca (2 dígitos, "13") o de municipio
-          (6 dígitos con dígito de control, "080193").
-        - `espanya`: código INE de municipio (5 dígitos, "08019"), provincia (2 dígitos, "08") o
-          comunidad autónoma (2 dígitos, "09").
+        Només quan `tipus` és `mapa`. Les claus són les mateixes que porta el TopoJSON i depenen d'`ambit`:
+        - `catalunya` (o sense `ambit`): codi Idescat de comarca (2 dígits, "13") o de municipi
+          (6 dígits amb dígit de control, "080193").
+        - `espanya`: codi INE de municipi (5 dígits, "08019"), província (2 dígits, "08") o
+          comunitat autònoma (2 dígits, "09").
       properties:
         nivell: { type: string, enum: [comarca, municipi, provincia, ccaa] }
         ambit:
           type: string
           enum: [catalunya, espanya]
-          description: Territorio de los códigos. Si no viene, `catalunya` (compatibilidad con la v1.1).
+          description: Territori dels codis. Si no ve, `catalunya` (compatibilitat amb la v1.1).
         camp_codi: { type: string }
         capes:
           type: array
           minItems: 1
           maxItems: 2
-          description: 1 capa = coropleta/extrusión/calor; 2 capas = comparativa (split screen)
+          description: 1 capa = coropleta/extrusió/calor; 2 capes = comparativa (split screen)
           items: { $ref: "#/components/schemas/CapaGeo" }
         etiquetes:
           type: object
           additionalProperties: { type: string }
         alternatiu:
           description: |
-            El mismo indicador a otro nivel territorial (comarca ↔ municipio, provincia ↔ ccaa…), calculado por el
-            backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
-            y no ofrece el selector de nivel.
+            El mateix indicador a un altre nivell territorial (comarca ↔ municipi, província ↔ ccaa…), calculat pel
+            backend. Només arriba si hi ha dades d'aquest nivell; si falta, el mapa mostra només `nivell`
+            i no ofereix el selector de nivell.
           oneOf:
             - $ref: "#/components/schemas/GeoNivell"
             - type: "null"
@@ -814,13 +814,13 @@ components:
     GeoNivell:
       type: object
       required: [nivell, camp_codi, capes]
-      description: Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`.
+      description: Un nivell territorial més del mapa, amb la mateixa forma que `Geo` sense `alternatiu`.
       properties:
         nivell: { type: string, enum: [comarca, municipi, provincia, ccaa] }
         ambit:
           type: string
           enum: [catalunya, espanya]
-          description: Como `Geo.ambit`. Si no viene, el de `Geo`.
+          description: Com `Geo.ambit`. Si no ve, el de `Geo`.
         camp_codi: { type: string }
         capes:
           type: array
@@ -862,7 +862,7 @@ components:
           maxItems: 2000
           items: { $ref: "#/components/schemas/Fila" }
         files_totals: { type: integer }
-        truncada: { type: boolean, description: "true si hay más de 2.000 filas; el resto está en el export" }
+        truncada: { type: boolean, description: "true si hi ha més de 2.000 files; la resta és a l'exportació" }
 
     Font:
       type: object
@@ -888,11 +888,11 @@ components:
           type: string
           enum: [text, nivells]
           description: >-
-            Ausente = `text`. `text`: sugerencias de texto libre (D49). `nivells`: elegir niveles por dimensión
-            (D62); las opciones van en `dimensions` y `opcions` puede ir vacío.
+            Absent = `text`. `text`: suggeriments de text lliure (D49). `nivells`: triar nivells per dimensió
+            (D62); les opcions van a `dimensions` i `opcions` pot anar buit.
         dimensions:
           type: array
-          description: "Solo con `tipus: nivells`"
+          description: "Només amb `tipus: nivells`"
           items: { $ref: "#/components/schemas/DimensioNivells" }
 
     DimensioNivells:
@@ -901,7 +901,7 @@ components:
       properties:
         id: { type: string, examples: [territori, sexe, edat, temps] }
         etiqueta: { type: string, examples: ["Nivell territorial"] }
-        multiple: { type: boolean, description: "true = se pueden elegir varios; false = radio" }
+        multiple: { type: boolean, description: "true = se'n poden triar diversos; false = ràdio" }
         nivells:
           type: array
           minItems: 1
@@ -913,7 +913,7 @@ components:
       properties:
         id: { type: string, examples: [municipi, comarca, provincia, catalunya, total, per_sexe] }
         etiqueta: { type: string, examples: ["Municipis"] }
-        demanat: { type: boolean, description: "Lo nombra la pregunta: va preseleccionado" }
+        demanat: { type: boolean, description: "L'anomena la pregunta: va preseleccionat" }
         nota: { type: [string, "null"], examples: ["947 municipis"] }
 
     Guio:
@@ -930,7 +930,7 @@ components:
               text: { type: string }
               ressaltar:
                 type: array
-                description: Valores de `codificacio.x` a resaltar
+                description: Valors de `codificacio.x` a ressaltar
                 items: { $ref: "#/components/schemas/Valor" }
 
     TempsMs:
@@ -962,7 +962,7 @@ components:
       type: string
       enum: [transcrivint, pensant, consultant, dibuixant, parlant]
 
-    # ---------- Eventos SSE ----------
+    # ---------- Esdeveniments SSE ----------
     EventTranscripcio:
       type: object
       required: [text]
@@ -973,7 +973,7 @@ components:
       required: [estat]
       properties:
         estat: { $ref: "#/components/schemas/FaseConsulta" }
-        missatge: { type: [string, "null"], description: "Texto de carga opcional en catalán" }
+        missatge: { type: [string, "null"], description: "Text de càrrega opcional en català" }
     EventAudio:
       type: object
       required: [ordre, text, audio_url]
@@ -991,7 +991,7 @@ components:
     EventError:
       $ref: "#/components/schemas/Error"
 
-    # ---------- Otros ----------
+    # ---------- Altres ----------
     FrasePont:
       type: object
       required: [n, text, audio_url]
@@ -1009,7 +1009,7 @@ components:
         fakes:
           type: array
           items: { type: string }
-          description: Puertos que están usando fake
+          description: Ports que estan usant fake
         models:
           type: object
           additionalProperties: { type: string, enum: [ok, degradat, caigut] }
@@ -1092,5 +1092,5 @@ components:
           required: [codi, missatge]
           properties:
             codi: { $ref: "#/components/schemas/CodiError" }
-            missatge: { type: string, description: "Legible, en catalán" }
+            missatge: { type: string, description: "Llegible, en català" }
             consulta_id: { type: [string, "null"] }

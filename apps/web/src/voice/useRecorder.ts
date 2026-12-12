@@ -1,4 +1,4 @@
-// Hook de gravació (dueño: Enric — P9-3). Embolcall React de la gravadora única
+// Hook de gravació (propietari: Enric — P9-3). Embolcall React de la gravadora única
 // (`voice/gravadora.ts`). L'orbe no el fa servir: crida `alternarGravacio` del slice de veu.
 // Es manté per si un component (p. ex. un botó de micro) vol gravar pel seu compte.
 

@@ -1,4 +1,4 @@
-// Textos de veu (dueño: Enric — P9 Veu).
+// Textos de veu (propietari: Enric — P9 Veu).
 
 export const TEXTOS_VEU = {
   activaVeu: 'Resposta per veu',

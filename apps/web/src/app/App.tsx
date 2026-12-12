@@ -60,8 +60,8 @@ export function App() {
                   >
                     <PanelLeftOpen className="h-4 w-4 text-[var(--text-secondary)]" />
                   </Button>
-                  <MiniOrb size={22} />
-                  <span className="text-base font-extrabold tracking-tight">
+                  <MiniOrb size={29} />
+                  <span className="text-[1.3rem] font-extrabold leading-none tracking-tight">
                     {TEXTOS_COMU.marca}
                   </span>
                 </>

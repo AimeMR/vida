@@ -14,9 +14,9 @@ dependencies = [
     "python-multipart>=0.0.12",
     "slowapi>=0.1.9",
     "typer>=0.12",
-    # composición
+    # composició
     "pydantic-settings>=2.6",
-    # salida
+    # sortida
     "openai>=1.54",
     "httpx>=0.27",
     "duckdb>=1.1",
@@ -26,7 +26,7 @@ dependencies = [
     "weasyprint>=62",
     "matplotlib>=3.9",
     "pyyaml>=6.0",
-    # solo ingesta
+    # només ingesta
     "polars>=1.12",
 ]
 
@@ -57,8 +57,8 @@ extend-exclude = ["scratch"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "ASYNC", "RUF"]
 ignore = [
-    "RUF001", "RUF002", "RUF003",  # textos en catalán con caracteres no ASCII
-    "N818",  # excepciones en catalán sin sufijo Error (SqlBloquejada, ForaAbast…)
+    "RUF001", "RUF002", "RUF003",  # textos en català amb caràcters no ASCII
+    "N818",  # excepcions en català sense sufix Error (SqlBloquejada, ForaAbast…)
 ]
 
 [tool.ruff.lint.flake8-bugbear]

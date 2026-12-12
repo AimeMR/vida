@@ -1,8 +1,8 @@
-"""Modelos del dominio.
+"""Models del domini.
 
-La primera parte refleja `packages/contracts/openapi.yaml` campo a campo (mismos nombres
-en catalán). Si no coinciden, manda el YAML. La segunda parte son tipos internos que
-usan los puertos y no salen por la API.
+La primera part reflecteix `packages/contracts/openapi.yaml` camp a camp (mateixos noms
+en català). Si no coincideixen, mana el YAML. La segona part són tipus interns que
+fan servir els ports i no surten per l'API.
 """
 
 from datetime import date, datetime
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
-# ---------------------------------------------------------------- enums del contrato
+# ---------------------------------------------------------------- enums del contracte
 
 TipusGrafic = Literal[
     "barres",
@@ -58,7 +58,7 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-# ---------------------------------------------------------------- peticiones
+# ---------------------------------------------------------------- peticions
 
 
 class NovaConsulta(Model):
@@ -94,7 +94,7 @@ class NouInforme(Model):
     titol: str | None = None
 
 
-# ---------------------------------------------------------------- respuesta
+# ---------------------------------------------------------------- resposta
 
 
 class Camp(Model):
@@ -169,7 +169,7 @@ class ChartSpec(Model):
 
 
 class VistaNivell(Model):
-    """Una vista de `Visualitzacio.per_nivell` (D62): el gráfico de un nivel."""
+    """Una vista de `Visualitzacio.per_nivell` (D62): el gràfic d'un nivell."""
 
     dimensio: str
     nivell: str
@@ -181,7 +181,7 @@ class VistaNivell(Model):
 class Visualitzacio(Model):
     principal: ChartSpec
     alternatives: list[ChartSpec] = Field(default=[], max_length=3)
-    # vacío = un solo nivel; si no, ≥ 2 vistas y la primera es la del nivel principal
+    # buit = un sol nivell; si no, ≥ 2 vistes i la primera és la del nivell principal
     per_nivell: list[VistaNivell] = []
 
 
@@ -224,7 +224,7 @@ class Aclariment(Model):
     pregunta: str
     opcions: list[str]
     tipus: Literal["text", "nivells"] = "text"
-    dimensions: list[DimensioNivells] = []  # solo con tipus = nivells
+    dimensions: list[DimensioNivells] = []  # només amb tipus = nivells
 
 
 class PasGuio(Model):
@@ -246,7 +246,7 @@ class TempsMs(Model):
 
     @model_serializer(mode="wrap")
     def _sense_buits(self, handler: SerializerFunctionWrapHandler) -> dict[str, int]:
-        """El contrato no admite null: los tiempos que no se han medido no se envían."""
+        """El contracte no admet null: els temps que no s'han mesurat no s'envien."""
         return {k: v for k, v in handler(self).items() if v is not None}
 
 
@@ -257,7 +257,7 @@ class ValorComprovat(Model):
 
 
 class Comprovacio(Model):
-    """Veredicto del modo comprobador (docs/23, D65). Lo decide `domain/comprovacio.py`."""
+    """Veredicte del mode comprovador (docs/23, D65). El decideix `domain/comprovacio.py`."""
 
     afirmacio: str
     tipus: TipusAfirmacio
@@ -311,7 +311,7 @@ class EstatConsulta(Model):
     error: Error | None = None
 
 
-# ---------------------------------------------------------------- eventos SSE
+# ---------------------------------------------------------------- events SSE
 
 
 class EventTranscripcio(Model):
@@ -337,13 +337,13 @@ TipusEvent = Literal["transcripcio", "estat", "audio", "resultat", "fi", "error"
 
 
 class Event(Model):
-    """Un evento del stream SSE: `tipus` es el `event:` y `dades` el `data:`."""
+    """Un event del stream SSE: `tipus` és l'`event:` i `dades` el `data:`."""
 
     tipus: TipusEvent
     dades: EventTranscripcio | EventEstat | EventAudio | Resposta | EventFi | Error
 
 
-# ---------------------------------------------------------------- otros
+# ---------------------------------------------------------------- altres
 
 
 class FrasePont(Model):
@@ -394,17 +394,17 @@ class EstatInforme(Model):
     error: Error | None = None
 
 
-# ================================================================ tipos internos
+# ================================================================ tipus interns
 
 
 class SqlValidada(Model):
-    """SQL que ha pasado `GuardaSQLPort`. Solo la guarda (o su fake) la construye."""
+    """SQL que ha passat `GuardaSQLPort`. Només la guarda (o el seu fake) la construeix."""
 
     sql: str
 
 
 class Resultat(Model):
-    """Lo que devuelve `ConsultaDadesPort`: todas las filas (hasta el LIMIT de la guarda)."""
+    """El que retorna `ConsultaDadesPort`: totes les files (fins al LIMIT de la guarda)."""
 
     sql: str
     columnes: list[Camp]
@@ -414,13 +414,13 @@ class Resultat(Model):
 
 
 class Fet(Model):
-    """Un hecho calculado por `domain/fets.py`. Son los únicos números que cita el LLM."""
+    """Un fet calculat per `domain/fets.py`. Són els únics números que cita l'LLM."""
 
-    clau: str  # p. ej. "maxim", "total", "variacio"
-    descripcio: str  # en catalán: "Municipi amb més habitants"
+    clau: str  # p. ex. "maxim", "total", "variacio"
+    descripcio: str  # en català: "Municipi amb més habitants"
     valor: Valor
     unitat: str | None = None
-    etiqueta: str | None = None  # a qué categoría se refiere ("Terrassa")
+    etiqueta: str | None = None  # a quina categoria es refereix ("Terrassa")
 
 
 Intencio = Literal["dades", "cobertura", "fora_abast", "ambigua", "no_ho_diu", "afirmacio"]
@@ -430,7 +430,7 @@ NomEina = Literal["descriu_taula", "executa_sql", "declarar_fora_cobertura"]
 
 
 class TornPrevi(Model):
-    """Resumen breve del último turno `ok` enviado a `catdecide-1` en Fase 2A."""
+    """Resum breu de l'últim torn `ok` enviat a `catdecide-1` en Fase 2A."""
 
     pregunta_previa: str
     text_resposta_previa: str
@@ -438,7 +438,7 @@ class TornPrevi(Model):
 
 
 class TriatgeConsulta(Model):
-    """Resultado de `catdecide-1` Fase 2A (cobertura BD, intención y atajo follow-up)."""
+    """Resultat de `catdecide-1` Fase 2A (cobertura BD, intenció i drecera follow-up)."""
 
     intencio: Intencio
     confianca: float = Field(ge=0, le=1)
@@ -448,7 +448,7 @@ class TriatgeConsulta(Model):
 
 
 class RespostaSqlDirecta(Model):
-    """Salida 1-shot de `alia-40b` rápido en Fase 3 Nivel 0 (`sql_trivial.md`)."""
+    """Sortida 1-shot d'`alia-40b` ràpid en Fase 3 Nivell 0 (`sql_trivial.md`)."""
 
     estat: Literal["sql", "fora_cobertura"]
     sql: str | None = None
@@ -456,9 +456,9 @@ class RespostaSqlDirecta(Model):
 
 
 class Afirmacio(Model):
-    """Lo que afirma el usuario, extraído por `A(nr)` (`extreure_afirmacio.md`, docs/23 §3).
+    """El que afirma l'usuari, extret per `A(nr)` (`extreure_afirmacio.md`, docs/23 §3).
 
-    `valor` lo normaliza el modelo, pero `domain/comprovacio.py` lo vuelve a leer del texto.
+    `valor` el normalitza el model, però `domain/comprovacio.py` el torna a llegir del text.
     """
 
     text: str
@@ -478,16 +478,16 @@ class CridaEina(Model):
 
 
 class MissatgeAgent(Model):
-    """Un mensaje del historial del agente (formato chat con tool calling)."""
+    """Un missatge de l'historial de l'agent (format xat amb tool calling)."""
 
     rol: Literal["system", "user", "assistant", "tool"]
     contingut: str = ""
     crides: list[CridaEina] = []
-    crida_id: str | None = None  # para rol "tool"
+    crida_id: str | None = None  # per al rol "tool"
 
 
 class PasAgent(Model):
-    """Una vuelta del LLM: o pide herramientas (`crides`) o da la respuesta final (`text`)."""
+    """Una volta de l'LLM: o demana eines (`crides`) o dona la resposta final (`text`)."""
 
     crides: list[CridaEina] = []
     text: str | None = None
@@ -496,7 +496,7 @@ class PasAgent(Model):
 
 
 class ResultatAgent(Model):
-    """Salida del agente SQL escalonado (Fase 3)."""
+    """Sortida de l'agent SQL esglaonat (Fase 3)."""
 
     estat: Literal["ok", "fora_cobertura", "sense_dades"]
     resultat: Resultat | None = None
@@ -507,7 +507,7 @@ class ResultatAgent(Model):
 
 
 class CodificacioProposta(Model):
-    """Nombres de columnas propuestos por el agente post-SQL (validados por `visualitzacio.py`)."""
+    """Noms de columnes proposats per l'agent post-SQL (validats per `visualitzacio.py`)."""
 
     x: str | None = None
     y: list[str] = []
@@ -517,7 +517,7 @@ class CodificacioProposta(Model):
 
 
 class PropostaVisualitzacio(Model):
-    """Una propuesta de gráfico devuelta por `alia-40b` rápido en Fase 4."""
+    """Una proposta de gràfic retornada per `alia-40b` ràpid en Fase 4."""
 
     tipus: TipusGrafic
     titol: str
@@ -529,7 +529,7 @@ class PropostaVisualitzacio(Model):
 
 
 class SintesiResposta(Model):
-    """Salida JSON estructurada de Fase 4 (`sintesi_visualitzacio.md`)."""
+    """Sortida JSON estructurada de Fase 4 (`sintesi_visualitzacio.md`)."""
 
     text_resposta: str
     explicacio: str | None = None
@@ -538,11 +538,11 @@ class SintesiResposta(Model):
 
 
 class Redaccio(Model):
-    """Tipo transicional hasta G6 (`respondre_pregunta.py` migra a `SintesiResposta`)."""
+    """Tipus transicional fins a G6 (`respondre_pregunta.py` migra a `SintesiResposta`)."""
 
     text_resposta: str
-    explicacio: str | None = None  # None → se usa la plantilla
-    frases: list[str] = []  # para TTS, en orden
+    explicacio: str | None = None  # None → s'usa la plantilla
+    frases: list[str] = []  # per a TTS, en ordre
 
 
 class ColumnaCataleg(Model):
@@ -554,7 +554,7 @@ class ColumnaCataleg(Model):
 
 
 class CoberturaCataleg(Model):
-    """Qué cubre una tabla: ámbito, años y límites (doble barrera de BD acotada, D56)."""
+    """Què cobreix una taula: àmbit, anys i límits (doble barrera de BD acotada, D56)."""
 
     ambit: str
     periode: str
@@ -562,22 +562,22 @@ class CoberturaCataleg(Model):
 
 
 class DimensioCataleg(Model):
-    """Niveles de una dimensión de una tabla (D62, `docs/16` §5.1)."""
+    """Nivells d'una dimensió d'una taula (D62, `docs/16` §5.1)."""
 
-    base: str  # el nivel más fino de la tabla
-    disponibles: list[str]  # niveles con datos, del más fino al más grueso; incluye `base`
-    unio: str | None = None  # tabla para subir de nivel (dim_territori)
-    notes: dict[str, str] = {}  # nota de cobertura por nivel, en catalán
+    base: str  # el nivell més fi de la taula
+    disponibles: list[str]  # nivells amb dades, del més fi al més gruixut; inclou `base`
+    unio: str | None = None  # taula per apujar de nivell (dim_territori)
+    notes: dict[str, str] = {}  # nota de cobertura per nivell, en català
 
 
 class NivellsCataleg(Model):
-    """Bloque `nivells` de un YAML del catálogo: qué niveles hay por dimensión."""
+    """Bloc `nivells` d'un YAML del catàleg: quins nivells hi ha per dimensió."""
 
     territori: DimensioCataleg | None = None
     sexe: DimensioCataleg | None = None
     edat: DimensioCataleg | None = None
     temps: DimensioCataleg | None = None
-    equivalents: list[str] = []  # misma medida a otro nivel base, en otra tabla
+    equivalents: list[str] = []  # mateixa mesura a un altre nivell base, en una altra taula
 
     def dimensions(self) -> dict[str, DimensioCataleg]:
         return {
@@ -596,17 +596,17 @@ AgregacioMesura = Literal["suma", "ponderada", "quocient", "no_agregable"]
 
 
 class MesuraCataleg(Model):
-    """Cómo se agrega una medida al subir de nivel (bloque `mesures`)."""
+    """Com s'agrega una mesura en apujar de nivell (bloc `mesures`)."""
 
     agregacio: AgregacioMesura
-    pes: str | None = None  # ponderada: columna del peso
-    numerador: str | None = None  # quocient: expresión SQL sobre la tabla
+    pes: str | None = None  # ponderada: columna del pes
+    numerador: str | None = None  # quocient: expressió SQL sobre la taula
     denominador: str | None = None  # quocient: columna del denominador
-    taula_pes: str | None = None  # tabla del peso o del denominador; None = la misma
+    taula_pes: str | None = None  # taula del pes o del denominador; None = la mateixa
 
 
 class TaulaCataleg(Model):
-    """Una tabla o vista del catálogo YAML (`data/catalog/*.yaml`)."""
+    """Una taula o vista del catàleg YAML (`data/catalog/*.yaml`)."""
 
     nom: str
     descripcio: str
@@ -615,13 +615,13 @@ class TaulaCataleg(Model):
     columnes: list[ColumnaCataleg]
     exemples: list[str] = []
     pistes: list[str] = []
-    """Cómo consultarla bien (agregar por comarca, columnas de año…): las lee el agente SQL."""
+    """Com consultar-la bé (agregar per comarca, columnes d'any…): les llegeix l'agent SQL."""
     nivells: NivellsCataleg = NivellsCataleg()
     mesures: dict[str, MesuraCataleg] = {}
 
     @classmethod
     def des_de_yaml(cls, cru: dict[str, Any]) -> "TaulaCataleg":
-        """Una entrada de `data/catalog/*.yaml` ya parseada (formato de docs/07)."""
+        """Una entrada de `data/catalog/*.yaml` ja parsejada (format de docs/07)."""
         return cls(
             nom=cru["taula"],
             descripcio=cru["descripcio"],

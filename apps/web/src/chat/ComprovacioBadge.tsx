@@ -30,7 +30,7 @@ function diferencia(c: Comprovacio): string | null {
   return null;
 }
 
-/** Etiqueta del veredicto y la línea «Dit · Real · diferència · any · font» (A29). */
+/** Etiqueta del veredicte i la línia «Dit · Real · diferència · any · font» (A29). */
 export function ComprovacioBadge({ comprovacio }: { comprovacio: Comprovacio }) {
   const { icona: Icona, color } = ESTIL[comprovacio.veredicte];
   const parts: string[] = [];

@@ -1,4 +1,4 @@
-"""GET /salut: estado de la API, de cada modelo y de los puertos en fake."""
+"""GET /salut: estat de l'API, de cada model i dels ports en fake."""
 
 from typing import Literal
 
@@ -16,7 +16,7 @@ class Salut(BaseModel):
 
 
 class EstatSistema(BaseModel):
-    """Lo que sabe la composición del arranque; `main.py` lo deja en `app.state.salut`."""
+    """Allò que sap la composició de l'arrencada; `main.py` ho deixa a `app.state.salut`."""
 
     versio: str
     fakes: list[str]

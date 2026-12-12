@@ -1,4 +1,4 @@
-// Cua de frases TTS (dueño: Enric — P9-4).
+// Cua de frases TTS (propietari: Enric — P9-4).
 //
 // - Cada frase es descarrega i es descodifica tan bon punt arriba, i es reprodueix
 //   estrictament en ordre (`ordre` 1, 2, 3…), sense forats entre frases.

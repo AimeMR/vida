@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Estado de la API y de cada modelo */
+        /** Estat de l'API i de cada model */
         get: operations["getSalut"];
         put?: never;
         post?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Crear una consulta desde texto */
+        /** Crear una consulta des de text */
         post: operations["crearConsulta"];
         delete?: never;
         options?: never;
@@ -48,9 +48,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Crear una consulta desde audio
-         * @description `audio` en `audio/wav` (PCM 16 kHz mono, salida de vad-web). Se acepta `audio/webm` como respaldo
-         *     (el backend lo convierte con ffmpeg). Máximo 30 s y 5 MB.
+         * Crear una consulta des d'àudio
+         * @description `audio` en `audio/wav` (PCM 16 kHz mono, sortida de vad-web). S'accepta `audio/webm` com a alternativa
+         *     (el backend el converteix amb ffmpeg). Màxim 30 s i 5 MB.
          */
         post: operations["crearConsultaVeu"];
         delete?: never;
@@ -68,9 +68,9 @@ export interface paths {
         };
         /**
          * Stream SSE de la consulta
-         * @description Eventos: `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error`.
-         *     Orden: `transcripcio`? → `estat`+ → (`audio` puede adelantarse) → `resultat` → `audio`* → `fi`.
-         *     El stream se cierra con `fi` o con `error`. Payloads en `components.schemas.Event*`.
+         * @description Esdeveniments: `transcripcio`, `estat`, `audio`, `resultat`, `fi`, `error`.
+         *     Ordre: `transcripcio`? → `estat`+ → (`audio` es pot avançar) → `resultat` → `audio`* → `fi`.
+         *     El stream es tanca amb `fi` o amb `error`. Payloads a `components.schemas.Event*`.
          */
         get: operations["streamConsulta"];
         put?: never;
@@ -88,7 +88,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Estado y resultado (respaldo si se corta el SSE) */
+        /** Estat i resultat (alternativa si es talla l'SSE) */
         get: operations["getConsulta"];
         put?: never;
         post?: never;
@@ -105,7 +105,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Descargar el resultado completo */
+        /** Descarregar el resultat complet */
         get: operations["exportarConsulta"];
         put?: never;
         post?: never;
@@ -122,7 +122,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** URL estable para el conector Web de Power BI */
+        /** URL estable per al connector Web de Power BI */
         get: operations["dadesCsvPowerBi"];
         put?: never;
         post?: never;
@@ -139,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fichero .pbids (Could) */
+        /** Fitxer .pbids (Could) */
         get: operations["powerBiPbids"];
         put?: never;
         post?: never;
@@ -158,7 +158,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Comando de voz o texto en la visualización guiada (Could) */
+        /** Ordre de veu o text a la visualització guiada (Could) */
         post: operations["enviarComanda"];
         delete?: never;
         options?: never;
@@ -173,7 +173,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** MP3 de una frase o de la respuesta completa */
+        /** MP3 d'una frase o de la resposta completa */
         get: operations["getAudio"];
         put?: never;
         post?: never;
@@ -190,7 +190,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Frases puente ya sintetizadas */
+        /** Frases pont ja sintetitzades */
         get: operations["llistarFrasesPont"];
         put?: never;
         post?: never;
@@ -207,7 +207,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** MP3 de una frase puente */
+        /** MP3 d'una frase pont */
         get: operations["getFrasePont"];
         put?: never;
         post?: never;
@@ -226,7 +226,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Volver a sintetizar un texto ("Torna-ho a dir" con otra voz) */
+        /** Tornar a sintetitzar un text ("Torna-ho a dir" amb una altra veu) */
         post: operations["sintetitzar"];
         delete?: never;
         options?: never;
@@ -241,11 +241,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar y buscar conversaciones (más recientes primero) */
+        /** Llistar i cercar converses (més recents primer) */
         get: operations["llistarConverses"];
         put?: never;
         post?: never;
-        /** Borrar todo el historial */
+        /** Esborrar tot l'historial */
         delete: operations["esborrarTotesConverses"];
         options?: never;
         head?: never;
@@ -259,11 +259,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Una conversación completa */
+        /** Una conversa completa */
         get: operations["getConversa"];
         put?: never;
         post?: never;
-        /** Borrar una conversación */
+        /** Esborrar una conversa */
         delete: operations["esborrarConversa"];
         options?: never;
         head?: never;
@@ -277,7 +277,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Conversación entera en un Excel (una hoja por consulta) */
+        /** Conversa sencera en un Excel (un full per consulta) */
         get: operations["exportarConversa"];
         put?: never;
         post?: never;
@@ -294,7 +294,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catálogo de fuentes y tablas */
+        /** Catàleg de fonts i taules */
         get: operations["llistarFonts"];
         put?: never;
         post?: never;
@@ -328,7 +328,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Estado del informe (polling con TanStack Query) */
+        /** Estat de l'informe (polling amb TanStack Query) */
         get: operations["getInforme"];
         put?: never;
         post?: never;
@@ -345,7 +345,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Descargar el PDF */
+        /** Descarregar el PDF */
         get: operations["descarregarInforme"];
         put?: never;
         post?: never;
@@ -362,7 +362,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Consultas bloqueadas por la guarda SQL (para el pitch) */
+        /** Consultes bloquejades per la guarda SQL (per al pitch) */
         get: operations["llistarBloquejades"];
         put?: never;
         post?: never;
@@ -378,10 +378,10 @@ export interface components {
     schemas: {
         NovaConsulta: {
             pregunta: string;
-            /** @description null = conversación nueva */
+            /** @description null = conversa nova */
             conversa_id?: string | null;
             /**
-             * @description true = generar TTS (eventos `audio` y `audio_url`)
+             * @description true = generar TTS (esdeveniments `audio` i `audio_url`)
              * @default false
              */
             resposta_veu: boolean;
@@ -389,7 +389,7 @@ export interface components {
             /** @description id de `Font` */
             font_preferida?: string | null;
             /**
-             * @description Selección de niveles del usuario por dimensión (D62). Responde a un `aclariment` de `tipus: nivells`, viene de los chips «Afegeix nivells» o de una preferencia recordada.
+             * @description Selecció de nivells de l'usuari per dimensió (D62). Respon a un `aclariment` de `tipus: nivells`, ve dels xips «Afegeix nivells» o d'una preferència recordada.
              * @example {
              *       "territori": [
              *         "comarca",
@@ -400,9 +400,9 @@ export interface components {
             nivells?: {
                 [key: string]: string[];
             } | null;
-            /** @description Consulta cuyo `aclariment` de niveles se responde. El backend reutiliza su SQL base y su resultado; no repite 2A, 2B ni el agente. */
+            /** @description Consulta de la qual es respon l'`aclariment` de nivells. El backend reutilitza el seu SQL base i el seu resultat; no repeteix 2A, 2B ni l'agent. */
             consulta_origen_id?: string | null;
-            /** @description Ausente = true. false = no preguntar por niveles; responder al nivel demanat o a `nivells` */
+            /** @description Absent = true. false = no preguntar per nivells; respondre al nivell demanat o a `nivells` */
             preguntar_nivells?: boolean;
             mode?: components["schemas"]["ModeConsulta"];
         };
@@ -419,14 +419,14 @@ export interface components {
         ComandaPeticio: {
             text: string;
         };
-        /** @description Indica `conversa_id` o `consulta_ids` (uno de los dos) */
+        /** @description Indica `conversa_id` o `consulta_ids` (un dels dos) */
         NouInforme: {
             conversa_id?: string | null;
             consulta_ids?: string[];
             titol?: string | null;
         };
         /**
-         * @description `bloquejada`: la guarda de la pregunta (P8) la ha rebutjat abans de catdecide (idioma, codi, injecció, intenció destructiva o contingut inadequat). El motiu, en català, va a `text_resposta`.
+         * @description `bloquejada`: la guarda de la pregunta (P8) l'ha rebutjada abans de catdecide (idioma, codi, injecció, intenció destructiva o contingut inadequat). El motiu, en català, va a `text_resposta`.
          * @enum {string}
          */
         EstatResposta: "ok" | "aclariment" | "fora_abast" | "sense_dades" | "bloquejada";
@@ -434,48 +434,48 @@ export interface components {
             consulta_id: string;
             conversa_id: string;
             estat: components["schemas"]["EstatResposta"];
-            /** @description Texto de la pregunta (transcrito si vino por voz) */
+            /** @description Text de la pregunta (transcrit si ha vingut per veu) */
             pregunta: string;
-            /** @description Markdown limitado (negritas, cursivas, listas, enlaces). Sin tablas ni HTML. */
+            /** @description Markdown limitat (negretes, cursives, llistes, enllaços). Sense taules ni HTML. */
             text_resposta: string;
-            /** @description MP3 de la respuesta completa ("Torna-ho a dir") */
+            /** @description MP3 de la resposta completa ("Torna-ho a dir") */
             audio_url?: string | null;
             consulta?: components["schemas"]["ConsultaExplicada"] | null;
             visualitzacio?: components["schemas"]["Visualitzacio"] | null;
             taula?: components["schemas"]["Taula"] | null;
             fonts: components["schemas"]["Font"][];
             aclariment?: components["schemas"]["Aclariment"] | null;
-            /** @description Guion de la visualización guiada (fase 2, Could) */
+            /** @description Guió de la visualització guiada (fase 2, Could) */
             guio?: components["schemas"]["Guio"] | null;
             informe_id?: string | null;
             temps_ms: components["schemas"]["TempsMs"];
             /** Format: date-time */
             creada?: string;
-            /** @description Niveles con datos para esta pregunta (D62), incluidos los ya mostrados. El cliente ofrece los no elegidos como chips «Afegeix nivells». */
+            /** @description Nivells amb dades per a aquesta pregunta (D62), inclosos els ja mostrats. El client ofereix els no triats com a xips «Afegeix nivells». */
             nivells_disponibles?: components["schemas"]["DimensioNivells"][];
-            /** @description Veredicto del modo comprobador (docs/23, D65). Solo cuando la pregunta era una afirmación con un dato o `mode: comprovar`. El `estat` sigue siendo `ok`, `aclariment` o `sense_dades`; un cliente que no lo conozca ve una respuesta normal. */
+            /** @description Veredicte del mode comprovador (docs/23, D65). Només quan la pregunta era una afirmació amb una dada o `mode: comprovar`. L'`estat` continua sent `ok`, `aclariment` o `sense_dades`; un client que no el conegui veu una resposta normal. */
             comprovacio?: components["schemas"]["Comprovacio"] | null;
         };
         /**
-         * @description `comprovar` = tratar la frase como una afirmación y comprobarla con datos (botón «Comprova-ho», docs/23). Ausente = `preguntar`; el backend también detecta afirmaciones.
+         * @description `comprovar` = tractar la frase com una afirmació i comprovar-la amb dades (botó «Comprova-ho», docs/23). Absent = `preguntar`; el backend també detecta afirmacions.
          * @default preguntar
          * @enum {string}
          */
         ModeConsulta: "preguntar" | "comprovar";
         Comprovacio: {
             /**
-             * @description La afirmación tal como se ha entendido, en catalán
+             * @description L'afirmació tal com s'ha entès, en català
              * @example Barcelona té 2 milions d'habitants
              */
             afirmacio: string;
             /** @enum {string} */
             tipus: "valor" | "comparacio" | "ranquing" | "tendencia";
             /**
-             * @description Lo decide el backend con reglas fijas (docs/23 §4), nunca el LLM
+             * @description Ho decideix el backend amb regles fixes (docs/23 §4), mai l'LLM
              * @enum {string}
              */
             veredicte: "cert" | "aproximat" | "fals" | "no_comprovable";
-            /** @description El número que dice el usuario, normalizado */
+            /** @description El nombre que diu l'usuari, normalitzat */
             valor_afirmat?: number | null;
             valor_real?: number | null;
             /**
@@ -484,18 +484,18 @@ export interface components {
              * @example %
              */
             unitat?: string | null;
-            /** @description (valor_afirmat − valor_real) / valor_real × 100. En porcentajes, la diferencia va en `diferencia_punts` */
+            /** @description (valor_afirmat − valor_real) / valor_real × 100. En percentatges, la diferència va a `diferencia_punts` */
             diferencia_pct?: number | null;
-            /** @description Solo si la medida es un porcentaje */
+            /** @description Només si la mesura és un percentatge */
             diferencia_punts?: number | null;
-            /** @description Año de los datos usados */
+            /** @description Any de les dades emprades */
             any?: number | null;
-            /** @description id de `Font` de los datos usados */
+            /** @description id de `Font` de les dades emprades */
             font?: string | null;
-            /** @description Valor real de cada territorio en `comparacio` (o del territorio comprobado y del nivel alternativo: ciudad y provincia) */
+            /** @description Valor real de cada territori a `comparacio` (o del territori comprovat i del nivell alternatiu: ciutat i província) */
             valors?: components["schemas"]["ValorComprovat"][];
             /**
-             * @description Aviso o motivo en catalán: año sustituido, territorio ambiguo o por qué es `no_comprovable`
+             * @description Avís o motiu en català: any substituït, territori ambigu o per què és `no_comprovable`
              * @example No tinc el 2026; he fet servir el 2025.
              */
             motiu?: string | null;
@@ -511,16 +511,16 @@ export interface components {
         };
         ConsultaExplicada: {
             sql: string;
-            /** @description La consulta en palabras, en catalán */
+            /** @description La consulta en paraules, en català */
             explicacio: string;
             /** @enum {string} */
             origen_explicacio: "llm" | "plantilla";
         };
         Visualitzacio: {
             principal: components["schemas"]["ChartSpec"];
-            /** @description 0–3 specs ordenadas por `puntuacio` desc */
+            /** @description 0–3 specs ordenades per `puntuacio` desc */
             alternatives: components["schemas"]["ChartSpec"][];
-            /** @description Una vista por nivel elegido (D62). Vacío o ausente = un solo nivel; si viene, trae 2 o más vistas. El primero es el nivel principal: `principal` y `alternatives` de arriba son las suyas, así que un cliente que no conozca `per_nivell` funciona igual. Con `per_nivell`, el mapa toma los niveles de aquí y no de `geo.alternatiu`. */
+            /** @description Una vista per nivell triat (D62). Buit o absent = un sol nivell; si arriba, porta 2 o més vistes. El primer és el nivell principal: `principal` i `alternatives` de dalt són les seves, de manera que un client que no conegui `per_nivell` funciona igual. Amb `per_nivell`, el mapa agafa els nivells d'aquí i no de `geo.alternatiu`. */
             per_nivell?: components["schemas"]["VistaNivell"][];
         };
         VistaNivell: {
@@ -538,9 +538,9 @@ export interface components {
         /** @enum {string} */
         TipusCamp: "text" | "enter" | "decimal" | "percentatge" | "data" | "any" | "codi_geo";
         Camp: {
-            /** @description Clave en cada fila */
+            /** @description Clau a cada fila */
             camp: string;
-            /** @description Etiqueta en catalán */
+            /** @description Etiqueta en català */
             etiqueta: string;
             tipus: components["schemas"]["TipusCamp"];
             /**
@@ -558,13 +558,13 @@ export interface components {
             columnes: components["schemas"]["Camp"][];
             files: components["schemas"]["Fila"][];
         };
-        /** @description Qué campo de `dades` va a cada canal. Ver docs/06-visualizacion.md para cada tipo. */
+        /** @description Quin camp de `dades` va a cada canal. Vegeu docs/06-visualitzacio.md per a cada tipus. */
         Codificacio: {
             x?: components["schemas"]["Camp"] | null;
             y?: components["schemas"]["Camp"][];
             serie?: components["schemas"]["Camp"] | null;
             mida?: components["schemas"]["Camp"] | null;
-            /** @description Niveles de mayor a menor (treemap, dendrograma) */
+            /** @description Nivells de major a menor (treemap, dendrograma) */
             jerarquia?: components["schemas"]["Camp"][];
         };
         OpcionsGrafic: {
@@ -578,7 +578,7 @@ export interface components {
             /** @enum {string|null} */
             ordre?: "asc" | "desc" | null;
             /**
-             * @description Modo sugerido; el usuario puede cambiarlo en el cliente
+             * @description Mode suggerit; l'usuari el pot canviar al client
              * @enum {string|null}
              */
             mode_mapa?: "coropleta" | "extrusio" | "calor" | "comparativa" | null;
@@ -591,7 +591,7 @@ export interface components {
             titol: string;
             subtitol?: string | null;
             puntuacio: number;
-            /** @description Por qué el motor eligió este gráfico (tooltip) */
+            /** @description Per què el motor ha triat aquest gràfic (tooltip) */
             motiu: string;
             codificacio: components["schemas"]["Codificacio"];
             opcions?: components["schemas"]["OpcionsGrafic"];
@@ -600,39 +600,39 @@ export interface components {
             mostreig?: components["schemas"]["Mostreig"] | null;
         };
         /**
-         * @description Solo cuando `tipus` es `mapa`. Las claves son las mismas que lleva el TopoJSON y dependen de `ambit`:
-         *     - `catalunya` (o sin `ambit`): código Idescat de comarca (2 dígitos, "13") o de municipio
-         *       (6 dígitos con dígito de control, "080193").
-         *     - `espanya`: código INE de municipio (5 dígitos, "08019"), provincia (2 dígitos, "08") o
-         *       comunidad autónoma (2 dígitos, "09").
+         * @description Només quan `tipus` és `mapa`. Les claus són les mateixes que porta el TopoJSON i depenen d'`ambit`:
+         *     - `catalunya` (o sense `ambit`): codi Idescat de comarca (2 dígits, "13") o de municipi
+         *       (6 dígits amb dígit de control, "080193").
+         *     - `espanya`: codi INE de municipi (5 dígits, "08019"), província (2 dígits, "08") o
+         *       comunitat autònoma (2 dígits, "09").
          */
         Geo: {
             /** @enum {string} */
             nivell: "comarca" | "municipi" | "provincia" | "ccaa";
             /**
-             * @description Territorio de los códigos. Si no viene, `catalunya` (compatibilidad con la v1.1).
+             * @description Territori dels codis. Si no ve, `catalunya` (compatibilitat amb la v1.1).
              * @enum {string}
              */
             ambit?: "catalunya" | "espanya";
             camp_codi: string;
-            /** @description 1 capa = coropleta/extrusión/calor; 2 capas = comparativa (split screen) */
+            /** @description 1 capa = coropleta/extrusió/calor; 2 capes = comparativa (split screen) */
             capes: components["schemas"]["CapaGeo"][];
             etiquetes?: {
                 [key: string]: string;
             };
             /**
-             * @description El mismo indicador a otro nivel territorial (comarca ↔ municipio, provincia ↔ ccaa…), calculado por el
-             *     backend. Solo viene si hay datos de ese nivel; si falta, el mapa muestra solo `nivell`
-             *     y no ofrece el selector de nivel.
+             * @description El mateix indicador a un altre nivell territorial (comarca ↔ municipi, província ↔ ccaa…), calculat pel
+             *     backend. Només arriba si hi ha dades d'aquest nivell; si falta, el mapa mostra només `nivell`
+             *     i no ofereix el selector de nivell.
              */
             alternatiu?: components["schemas"]["GeoNivell"] | null;
         };
-        /** @description Un nivel territorial más del mapa, con la misma forma que `Geo` sin `alternatiu`. */
+        /** @description Un nivell territorial més del mapa, amb la mateixa forma que `Geo` sense `alternatiu`. */
         GeoNivell: {
             /** @enum {string} */
             nivell: "comarca" | "municipi" | "provincia" | "ccaa";
             /**
-             * @description Como `Geo.ambit`. Si no viene, el de `Geo`.
+             * @description Com `Geo.ambit`. Si no ve, el de `Geo`.
              * @enum {string}
              */
             ambit?: "catalunya" | "espanya";
@@ -661,7 +661,7 @@ export interface components {
             columnes: components["schemas"]["Camp"][];
             files: components["schemas"]["Fila"][];
             files_totals: number;
-            /** @description true si hay más de 2.000 filas; el resto está en el export */
+            /** @description true si hi ha més de 2.000 files; la resta és a l'exportació */
             truncada: boolean;
         };
         Font: {
@@ -677,11 +677,11 @@ export interface components {
             pregunta: string;
             opcions: string[];
             /**
-             * @description Ausente = `text`. `text`: sugerencias de texto libre (D49). `nivells`: elegir niveles por dimensión (D62); las opciones van en `dimensions` y `opcions` puede ir vacío.
+             * @description Absent = `text`. `text`: suggeriments de text lliure (D49). `nivells`: triar nivells per dimensió (D62); les opcions van a `dimensions` i `opcions` pot anar buit.
              * @enum {string}
              */
             tipus?: "text" | "nivells";
-            /** @description Solo con `tipus: nivells` */
+            /** @description Només amb `tipus: nivells` */
             dimensions?: components["schemas"]["DimensioNivells"][];
         };
         DimensioNivells: {
@@ -694,7 +694,7 @@ export interface components {
             id: string;
             /** @example Nivell territorial */
             etiqueta: string;
-            /** @description true = se pueden elegir varios; false = radio */
+            /** @description true = se'n poden triar diversos; false = ràdio */
             multiple: boolean;
             nivells: components["schemas"]["OpcioNivell"][];
         };
@@ -710,7 +710,7 @@ export interface components {
             id: string;
             /** @example Municipis */
             etiqueta: string;
-            /** @description Lo nombra la pregunta: va preseleccionado */
+            /** @description L'anomena la pregunta: va preseleccionat */
             demanat: boolean;
             /** @example 947 municipis */
             nota?: string | null;
@@ -719,7 +719,7 @@ export interface components {
             passos: {
                 ordre: number;
                 text: string;
-                /** @description Valores de `codificacio.x` a resaltar */
+                /** @description Valors de `codificacio.x` a ressaltar */
                 ressaltar?: components["schemas"]["Valor"][];
             }[];
         };
@@ -745,7 +745,7 @@ export interface components {
         };
         EventEstat: {
             estat: components["schemas"]["FaseConsulta"];
-            /** @description Texto de carga opcional en catalán */
+            /** @description Text de càrrega opcional en català */
             missatge?: string | null;
         };
         EventAudio: {
@@ -767,7 +767,7 @@ export interface components {
             /** @enum {string} */
             estat: "ok" | "degradat";
             versio: string;
-            /** @description Puertos que están usando fake */
+            /** @description Ports que estan usant fake */
             fakes?: string[];
             models: {
                 [key: string]: "ok" | "degradat" | "caigut";
@@ -814,7 +814,7 @@ export interface components {
         Error: {
             error: {
                 codi: components["schemas"]["CodiError"];
-                /** @description Legible, en catalán */
+                /** @description Llegible, en català */
                 missatge: string;
                 consulta_id?: string | null;
             };
@@ -875,7 +875,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Consulta creada; el resultado llega por SSE */
+            /** @description Consulta creada; el resultat arriba per SSE */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -982,7 +982,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichero */
+            /** @description Fitxer */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1007,7 +1007,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description CSV UTF-8 con BOM */
+            /** @description CSV UTF-8 amb BOM */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1055,7 +1055,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Comando interpretado */
+            /** @description Ordre interpretada */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1077,7 +1077,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description MP3 (con CORS, para AnalyserNode) */
+            /** @description MP3 (amb CORS, per a AnalyserNode) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1158,7 +1158,7 @@ export interface operations {
     llistarConverses: {
         parameters: {
             query?: {
-                /** @description Búsqueda sin mayúsculas ni acentos sobre título y preguntas */
+                /** @description Cerca sense majúscules ni accents sobre títol i preguntes */
                 cerca?: string;
                 limit?: number;
                 offset?: number;
@@ -1189,7 +1189,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Borrado */
+            /** @description Esborrat */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1232,7 +1232,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Borrada */
+            /** @description Esborrada */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1299,7 +1299,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Informe en cola */
+            /** @description Informe en cua */
             202: {
                 headers: {
                     [name: string]: unknown;

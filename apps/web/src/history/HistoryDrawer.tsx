@@ -37,7 +37,7 @@ import { formatDataHora } from '@/theme/format';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_HISTORIAL } from '@/theme/textos/historial';
 
-// Esquelet P2 (dueño: Aimé — P13 Historial i Configuració).
+// Esquelet P2 (propietari: Aimé — P13 Historial i Configuració).
 
 export function HistoryDrawer() {
   const sidebarOberta = useVida((s) => s.sidebarOberta);
@@ -140,8 +140,8 @@ export function HistoryDrawer() {
           >
             <div className="flex h-[72px] shrink-0 items-center justify-between px-4">
               <div className="flex items-center gap-2.5">
-                <MiniOrb size={22} />
-                <span className="text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                <MiniOrb size={29} />
+                <span className="text-[1.3rem] font-extrabold leading-none tracking-tight text-[var(--text-primary)]">
                   {TEXTOS_COMU.marca}
                 </span>
               </div>
