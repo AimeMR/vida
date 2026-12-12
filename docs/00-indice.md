@@ -20,6 +20,7 @@ Documentación única del proyecto. Las reglas para personas e IA están en `/AG
 | [12 · Tareas por persona](12-tareas-por-persona.md) | **Propiedad de ficheros** y tareas de cada uno, en orden | Todos |
 | [13 · Referencia de la API de Aina](13-referencia-api-aina.md) | Endpoints, parámetros y ejemplos de los 6 modelos | Gerard, Enric |
 | [16 · Niveles y granularidad](16-niveles-y-granularidad.md) | Preguntar qué niveles (territorio, sexo, edad) quiere ver el usuario y responder con una vista por nivel (D62) | Todos |
+| [17 · Validación del pipeline](17-validacion-pipeline.md) | Sistema de validación no determinista (6 técnicas, 3 niveles, banco `E01`–`E30`, metamórficos `M01`–`M05`, oráculos `INV-01`–`INV-10` y trazas JSONL) | Gerard, Aimé |
 | [Decisiones](decisiones.md) | D01–D62 y pendientes | Todos |
 
 ## Esquema en una imagen
