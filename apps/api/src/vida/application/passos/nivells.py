@@ -367,8 +367,10 @@ async def _reescriure(
             llm.generar_sql_directa(instruccio, cataleg.esquema_complet(), []),
             timeout=TEMPS_REESCRIPTURA_S,
         )
-    except (TimeoutError, ErrorVida) as e:
-        log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, e)
+    except (TimeoutError, ErrorVida, ValueError) as e:
+        # ValueError: el modelo devolvió SQL suelta en vez de JSON (pydantic ValidationError).
+        # Se pierde solo este nivel; los demás se sirven igual.
+        log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, str(e)[:200])
         return None
     if directa.estat != "sql" or not directa.sql:
         log.info("[%s] reescriptura a %s sense SQL: %s", consulta_id, desti, directa.motiu)
