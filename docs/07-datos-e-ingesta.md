@@ -11,6 +11,10 @@ Datos abiertos estáticos, descargados al inicio del proyecto y cargados en Duck
 | `piramide` | Dades Obertes `7yq2-acdk` (Registre central de població del CatSalut) | `piramide_edats` | último año, edad simple |
 | `indicadors` | Dades Obertes `8aaj-ypcb` (Indicadors territorials, Observatori del Territori) | `atur_municipis` | 2023 y 2024 |
 | `renda` | Idescat `taules/v2/rfdbc/21181/25017/mun` (RFDB municipal, JSON-stat) | `renda_municipis` | 2010–2023, municipios > 5.000 hab. (~470) |
+| `ine_padro` (CSV) | INE tabla 29005 (padrón por municipio y sexo) | `dim_territori_espanya`, `poblacio_municipis_espanya` | España, 8.132 municipios, 1996–2026 (sin 1997) |
+| `ine_renda` (CSV) | INE tabla 53689 (ADRH, renta media por CCAA y provincia) | `renda_provincies_espanya`, `renda_ccaa_espanya` | 2015–2024 (País Vasco y Navarra desde 2021) |
+
+Las fuentes del INE (A19) se explican en [`21-datos-ine.md`](21-datos-ine.md): códigos INE de 5 dígitos, sin comarcas, y Catalunya aparece también en las tablas `_espanya` con las mismas cifras oficiales. La descarga usa el almacén de certificados del sistema, porque el certificado del INE (FNMT) no está en `certifi`.
 
 La fuente de paro no es Idescat (no publica el paro registrado por municipio en su API): es la tasa de paro registral del Observatori del Territori. La pirámide sale del registro del CatSalut, no del padrón, porque es la única fuente abierta por edad simple y municipio.
 

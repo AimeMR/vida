@@ -1,0 +1,23 @@
+# Catàleg (docs/07, docs/21). Textos en català: els llegeix l'agent.
+taula: dim_territori_espanya
+descripcio: Municipis d'Espanya amb província i comunitat autònoma (codis INE), per unir taules.
+cobertura:
+  ambit: "Espanya: 8.132 municipis, 52 províncies (amb Ceuta i Melilla) i 19 comunitats i ciutats autònomes"
+  periode: "Divisió territorial vigent (municipis del padró de l'últim any)"
+  restriccions: "Només noms i codis. Sense comarques (per a Catalunya, dim_territori)."
+font:
+  id: ine_padro
+  nom: "INE · Xifres oficials del padró per municipi"
+  url: https://www.ine.es/jaxiT3/Tabla.htm?t=29005
+  data_actualitzacio: 2026-12-12
+columnes:
+  - { camp: codi_municipi, etiqueta: Codi municipi (INE), tipus: codi_geo, nivell: municipi }
+  - { camp: municipi, etiqueta: Municipi, tipus: text }
+  - { camp: codi_provincia, etiqueta: Codi província, tipus: codi_geo, nivell: provincia }
+  - { camp: provincia, etiqueta: Província, tipus: text }
+  - { camp: codi_ccaa, etiqueta: Codi comunitat autònoma, tipus: codi_geo, nivell: ccaa }
+  - { camp: ccaa, etiqueta: Comunitat autònoma, tipus: text }
+exemples:
+  - "Quants municipis té la província de Sòria?"
+pistes:
+  - "Codis INE: municipi de 5 dígits ('08019' Barcelona), província i comunitat de 2. Noms oficials, sovint en castellà o bilingües ('València/Valencia', 'Comunidad de Madrid'); si el nom exacte no dona files, ILIKE."

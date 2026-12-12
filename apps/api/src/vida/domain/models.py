@@ -506,7 +506,7 @@ class ColumnaCataleg(Model):
     etiqueta: str
     tipus: TipusCamp
     unitat: str | None = None
-    nivell: Literal["comarca", "municipi"] | None = None
+    nivell: Literal["comarca", "municipi", "provincia", "ccaa"] | None = None
 
 
 class CoberturaCataleg(Model):
