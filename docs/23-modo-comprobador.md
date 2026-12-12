@@ -79,7 +79,7 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 
 | Afirmación típica | Dato real | Veredicto esperado |
 | --- | --- | --- |
-| «Barcelona té 2 milions d'habitants» | 1.713.247 (2025, Idescat); la provincia, 5.983.325 | `fals` (−14 %), con la provincia mencionada |
+| «Barcelona té 2 milions d'habitants» | 1.713.247 (2025, Idescat); la provincia, 5.959.941 | `fals` (dice un 16,7 % más), con la provincia mencionada |
 | «Catalunya té 8 milions d'habitants» | 8.124.126 (2025) | `aproximat` |
 | «Espanya té 47 milions d'habitants» | 49.114.494 (2025) | `aproximat` (cifra antigua, −4 %) |
 | «Madrid té el doble d'habitants que Barcelona» | 3.506.730 frente a 1.731.649 (INE 2025): 2,02 veces | `cert` |
@@ -91,28 +91,31 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 
 ## 6. Contrato (solo campos opcionales; commit propio en `p17-comprovador/implementacio`, D65)
 
-- `POST /consultes`: `mode?: "preguntar" | "comprovar"` (por defecto `preguntar`).
-- `Resposta.comprovacio?`:
+- `POST /consultes`: `mode?: ModeConsulta` (`preguntar` | `comprovar`, por defecto `preguntar`).
+- `Resposta.comprovacio?: Comprovacio | null` (✅ A25):
 
   ```yaml
   Comprovacio:
-    afirmacio: string            # la frase tal como se entendió
+    afirmacio: string             # la frase tal como se entendió
     tipus: [valor, comparacio, ranquing, tendencia]
     veredicte: [cert, aproximat, fals, no_comprovable]
     valor_afirmat: number|null
     valor_real: number|null
-    unitat: string|null
-    diferencia_pct: number|null  # (afirmat − real) / real
-    any: integer|null            # año usado
-    motiu: string|null           # p. ej. «no tinc el 2026; s'ha fet servir el 2025»
+    unitat: string|null           # habitants, €, %, vegades
+    diferencia_pct: number|null   # (afirmat − real) / real × 100
+    diferencia_punts: number|null # solo en porcentajes
+    any: integer|null             # año usado
+    font: string|null             # id de Font
+    valors: ValorComprovat[]      # {territori, nivell?, valor}: los dos de una comparación, o ciudad y provincia
+    motiu: string|null            # p. ej. «no tinc el 2026; s'ha fet servir el 2025»
   ```
 
 - Sin estados nuevos: la respuesta sigue siendo `ok`, `aclariment` o `sense_dades`. El veredicto va solo en `comprovacio`. Un cliente viejo ve una respuesta normal.
-- Fixture nuevo: `resposta_comprovacio.json` (el caso de Barcelona).
+- Fixtures: `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble que Barcelona, `cert`).
 
 ## 7. Interfaz y voz
 
-- **Card.** Encima de la frase, una etiqueta con el veredicto (color e icono: verde ✓, ámbar ≈, rojo ✗, gris ?), y debajo «Dit: 2 milions · Real: 1.713.247 (2025) · −14 %». El texto de las etiquetas va en `theme/textos/`.
+- **Card.** Encima de la frase, una etiqueta con el veredicto (color e icono: verde ✓, ámbar ≈, rojo ✗, gris ?), y debajo «Dit: 2 milions · Real: 1.713.247 (2025) · +16,7 %». El texto de las etiquetas va en `theme/textos/`.
 - **Gráfico.** Barras o KPI con una línea de referencia en el valor afirmado (`markLine` de ECharts). En `comparacio`, dos barras con la diferencia marcada.
 - **Composer.** Interruptor o botón «Comprova-ho» que envía `mode: "comprovar"`.
 - **Voz.** Primero el veredicto y después el dato: «No ben bé: Barcelona té un milió set-cents mil habitants».
