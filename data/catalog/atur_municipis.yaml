@@ -19,7 +19,7 @@ columnes:
   - { camp: codi_comarca, etiqueta: Codi comarca, tipus: codi_geo, nivell: comarca }
   - { camp: comarca, etiqueta: Comarca, tipus: text }
   - { camp: taxa_atur, etiqueta: Taxa d'atur registral, tipus: percentatge, unitat: "%" }
-  - { camp: poblacio, etiqueta: Població total del municipi (NO persones a l'atur), tipus: enter, unitat: habitants }
+  - { camp: poblacio, etiqueta: Població, tipus: enter, unitat: habitants }
 exemples:
   - "Quins municipis del Bages tenen més atur?"
 pistes:

@@ -158,6 +158,41 @@ _MISSATGE_CODI_INVENTAT = (
 
 
 _RE_RANG_ANYS_PREGUNTA = re.compile(r"\b(20\d{2})\s*(?:[-–—]|al|a|i)\s*(20\d{2})\b", re.IGNORECASE)
+_RE_EXCLUSIO_PREGUNTA = re.compile(
+    r"\b(?:sense\s+comptar|sense\s+incloure|excepte|excloent)\b", re.IGNORECASE
+)
+_RE_EXCLUSIO_SQL = re.compile(r"<>|!=|\bNOT\s+(?:ILIKE|LIKE|IN)\b|\bNOT\s*\(", re.IGNORECASE)
+_RE_BAIXADA_PREGUNTA = re.compile(
+    r"\b(?:baixat|baixada|redu[ïi]|disminu[ïi]|caigut)\b", re.IGNORECASE
+)
+_RE_VARIACIO_DESC = re.compile(r"\bORDER\s+BY\s+[\w.]*variacio_punts\s+DESC\b", re.IGNORECASE)
+
+
+def _falta_exclusio(pregunta: str, sql: str) -> str | None:
+    """R6: detecta exclusiones («sense comptar», «excepte») omitidas en la SQL."""
+    if not _RE_EXCLUSIO_PREGUNTA.search(pregunta):
+        return None
+    if _RE_EXCLUSIO_SQL.search(sql):
+        return None
+    return (
+        "La pregunta demana excloure una entitat («sense comptar» / «excepte»), però la SQL "
+        "no té cap filtre negatiu (`NOT ILIKE`, `<>`, `NOT IN`). Afegeix "
+        "`AND comarca NOT ILIKE '...'` (o `municipi NOT ILIKE '...'`) i torna a cridar "
+        "`executa_sql`."
+    )
+
+
+def _ordre_variacio_invertit(pregunta: str, sql: str) -> str | None:
+    """R6: detecta `ORDER BY variacio_punts DESC` cuando se pregunta dónde ha bajado más."""
+    if not _RE_BAIXADA_PREGUNTA.search(pregunta):
+        return None
+    if not _RE_VARIACIO_DESC.search(sql):
+        return None
+    return (
+        "La pregunta demana on ha BAIXAT més (variació negativa), però la SQL ordena "
+        "`ORDER BY variacio_punts DESC` (mostra les pujades). Canvia-ho a "
+        "`ORDER BY variacio_punts ASC` i torna a cridar `executa_sql`."
+    )
 
 
 def _falta_rang_anys(pregunta: str, sql: str) -> str | None:
@@ -500,6 +535,14 @@ async def executar_agent_escalonat(
                         msg_ent = _falta_filtre_entitat(pregunta, sql_validada.sql, resultat) or ""
                         log.info("[%s] A(nr) sense filtre d'entitat, escalant a A(r)", consulta_id)
                         missatges.append(MissatgeAgent(rol="user", contingut=msg_ent))
+                    elif _falta_exclusio(pregunta, sql_validada.sql) is not None:
+                        msg_exc = _falta_exclusio(pregunta, sql_validada.sql) or ""
+                        log.info("[%s] A(nr) sense filtre d'exclusió, escalant a A(r)", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_exc))
+                    elif _ordre_variacio_invertit(pregunta, sql_validada.sql) is not None:
+                        msg_var = _ordre_variacio_invertit(pregunta, sql_validada.sql) or ""
+                        log.info("[%s] A(nr) variacio_punts DESC invertit, escalant", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_var))
                     elif resultat.files_totals > 0 and not _falta_periode_multiany(
                         sql_validada.sql, resultat
                     ):
@@ -852,6 +895,26 @@ async def executar_agent_escalonat(
                     if msg_ent_loop is not None:
                         missatges.append(
                             MissatgeAgent(rol="tool", contingut=msg_ent_loop, crida_id=crida.id)
+                        )
+                        continue
+                    msg_exc_loop = (
+                        _falta_exclusio(pregunta, sql_validada.sql)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_exc_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_exc_loop, crida_id=crida.id)
+                        )
+                        continue
+                    msg_var_loop = (
+                        _ordre_variacio_invertit(pregunta, sql_validada.sql)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_var_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_var_loop, crida_id=crida.id)
                         )
                         continue
                     # R2: nunca aceptar sumas multi-año sin `periode` (ni en el último intento).
