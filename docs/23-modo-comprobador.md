@@ -1,6 +1,6 @@
 # 23 · Modo comprobador: verificar un dato que afirma el usuario
 
-Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **propuesta**, sin tareas asignadas. Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
+Plan para que VIDA compruebe una afirmación con datos («Barcelona té 2 milions d'habitants», «a Madrid es cobra més que a Catalunya»). Sirve sobre todo para los datos que la gente suele decir mal. Estado: **en implementación** (D65). Todo lo hace Aimé en la rama `p17-comprovador/implementacio` (tareas A25–A31 de `docs/12`). Sigue las reglas de siempre: el backend calcula y decide el veredicto, el LLM no inventa números, solo se añaden campos opcionales al contrato.
 
 ## 1. Qué hace
 
@@ -89,7 +89,7 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 | «València és la tercera ciutat d'Espanya» | 840.792, tercera después de Madrid y Barcelona | `cert` (`ranquing`, fase 2) |
 | «L'atur d'Espanya és del 20 %» | No hay paro de España | `no comprovable` |
 
-## 6. Contrato (solo campos opcionales, rama `contract/…`, Aimé)
+## 6. Contrato (solo campos opcionales; commit propio en `p17-comprovador/implementacio`, D65)
 
 - `POST /consultes`: `mode?: "preguntar" | "comprovar"` (por defecto `preguntar`).
 - `Resposta.comprovacio?`:
@@ -117,16 +117,9 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 - **Composer.** Interruptor o botón «Comprova-ho» que envía `mode: "comprovar"`.
 - **Voz.** Primero el veredicto y después el dato: «No ben bé: Barcelona té un milió set-cents mil habitants».
 
-## 8. Reparto propuesto
+## 8. Reparto (D65)
 
-| Parte | Quién | Ficheros |
-| --- | --- | --- |
-| Contrato, fixture, `domain/comprovacio.py`, tabla de errores típicos (§5) en el catálogo o en `docs/22` | Aimé | `openapi.yaml`, `fixtures/`, `domain/comprovacio.py`, `domain/models.py` |
-| Intención `afirmacio`, prompt `extreure_afirmacio.md`, rama de comprobación en el caso de uso, verificación numérica que acepte el valor afirmado | Gerard | `aina/`, `prompts/`, `passos/agent.py`, `respondre_pregunta.py` (lo que toque) |
-| Etiqueta de veredicto en la card y botón «Comprova-ho» | Jose | `answer/`, `composer/`, `theme/textos/` |
-| Línea de referencia en el gráfico y frase de voz con el veredicto primero | Enric | `answer/chartFactory/`, `passos/veu.py` |
-
-**Orden:** contrato y fixture → `comprovacio.py` y la UI con mocks a la vez → intención y extracción → batería de §5 con Aina real.
+Todas las tareas del modo comprobador son de **Aimé**, que para ellas puede modificar **cualquier fichero** del repo (backend, frontend, contrato, prompts y gráficos), aunque su dueño en `docs/12` §1 sea otro. Va todo en una sola rama, `p17-comprovador/implementacio`, que sale de `fase/i4-visual` y vuelve por PR. El cambio de contrato va en su propio commit, como siempre. Si cambia un fichero de otro dueño, se le avisa en el PR.
 
 ## 9. Riesgos
 
@@ -137,33 +130,31 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 
 ## 10. Plan de implementación
 
-Primera versión: tipos `valor` y `comparacio`, por texto y voz. `ranquing` y `tendencia` quedan para después (§10.5). Los IDs son una propuesta; pasan a `docs/12` cuando el equipo los acepte.
+Primera versión: tipos `valor` y `comparacio`, por texto y voz. `ranquing` y `tendencia` quedan para después (§10.5). Todas las tareas son de Aimé (D65), en la rama `p17-comprovador/implementacio`, una tarea por commit (`A26: …`).
 
 ### 10.1 Tareas
 
-| ID | Quién | Rama | Qué | Ficheros | Depende de | Hecho cuando |
-| --- | --- | --- | --- | --- | --- | --- |
-| **A25** | Aimé | `contract/comprovacio` | Contrato (§6): `NovaConsulta.mode`, `Resposta.comprovacio`, `Comprovacio`. Fixture `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble, `cert`). `make contract && make types`. Modelos pydantic `Comprovacio` y `Afirmacio` | `openapi.yaml`, `fixtures/`, `schema.d.ts`, `domain/models.py` | — | `make contract` en verde; los dos fixtures validan |
-| **A26** | Aimé | `p05-orquestacio/comprovacio` | `domain/comprovacio.py` puro: `llegir_quantitat()` («2 milions», «8,1 M», «el 20 %», «uns 17.000 €»), `veredicte()` con la tabla de §4, `pregunta_de(afirmacio)` (afirmación → pregunta para el agente) y `comprovar(afirmacio, resultat, fets)` → `Comprovacio`. Elige la fila por territorio y la columna por medida; con dos fuentes, la del ámbito | `domain/comprovacio.py` | A25 | Los 9 casos de §5 dan el veredicto esperado con resultados de DuckDB, comprobados con un script en `apps/api/scratch/` |
-| **G15** | Gerard | `p04-ia/afirmacio` | Intención `afirmacio` en el triaje de Fase 2A (`_CRITERIS_INTENCIO`); de paso, que `dades` mencione España. Prompt `extreure_afirmacio.md` y método `extreure_afirmacio(frase) → Afirmacio` en `AgentLLMPort`, con su fake que lee el fixture. La verificación de cifras de Fase 4 acepta `valor_afirmat` | `aina/decide.py`, `aina/llm.py`, `prompts/`, `ports.py`, `fakes/llm.py` | A25 | Con Aina real, las 9 frases de §5 se detectan como `afirmacio` y se extraen bien; «Barcelona té 2 milions?» sigue siendo `dades` |
-| **A27** | Aimé | `p05-orquestacio/comprovacio` | Rama de comprobación en `RespondrePregunta`: si `mode == "comprovar"` o la intención es `afirmacio` → extraer, `pregunta_de`, agente de Fase 3, `comprovar`. Si falta territorio o medida, `aclariment` de tipo `text`. Si no hay datos, `no_comprovable` con el motivo. La `Comprovacio` va a la síntesis y a la `Resposta` | `respondre_pregunta.py` | A26, G15 | Con `make fakes` sale la respuesta del fixture; con Aina real, los 9 casos de punta a punta |
-| **J16** | Jose | `p02-web/comprovacio` | Etiqueta del veredicto encima de la frase (`ComprovacioBadge.tsx`: ✓ verde, ≈ ámbar, ✗ rojo, ? gris) con «Dit · Real · diferència · any · font». Botón «Comprova-ho» en el composer que envía `mode: "comprovar"`. Textos en `theme/textos/` («És correcte», «Aproximat», «No és correcte», «No es pot comprovar») | `chat/`, `composer/`, `theme/textos/`, `api/mocks/` | A25 | Con `make mocks`, los dos fixtures se ven bien en claro y en oscuro |
-| **E15** | Enric | `p07-viz/referencia` | Línea de referencia (`markLine`) con el valor afirmado en barras y KPI cuando la respuesta trae `comprovacio`. Por voz, el veredicto delante de la primera frase («No ben bé: …») | `answer/chartFactory/barres.ts`, `KpiView.tsx` (con Jose), `passos/veu.py` | A25 | Con `make mocks`, la línea aparece con su etiqueta «Dit: 2 milions» |
-| **G16** | Gerard | `p15-demo/proves-comprovacio` | Batería de §5 con Aina real, dos pasadas, por texto y voz; resultados en una sección nueva de `docs/19` | `docs/19` | A27, J16, E15 | 9/9 veredictos correctos las dos veces y menos de 30 s |
+| ID | Qué | Ficheros | Depende de | Hecho cuando |
+| --- | --- | --- | --- | --- |
+| **A25** | Contrato (§6): `NovaConsulta.mode`, `Resposta.comprovacio`, `Comprovacio`. Fixtures `resposta_comprovacio.json` (Barcelona, `fals`) y `resposta_comprovacio_cert.json` (Madrid el doble, `cert`). `make contract && make types`. Modelos pydantic `Comprovacio` y `Afirmacio`. Commit propio | `openapi.yaml`, `fixtures/`, `schema.d.ts`, `domain/models.py` | — | `make contract` en verde; los dos fixtures validan |
+| **A26** | `domain/comprovacio.py` puro: `llegir_quantitat()` («2 milions», «8,1 M», «el 20 %», «uns 17.000 €»), `veredicte()` con la tabla de §4, `pregunta_de(afirmacio)` y `comprovar(afirmacio, resultat, fets)` → `Comprovacio` | `domain/comprovacio.py` | A25 | Los 9 casos de §5 dan el veredicto esperado con resultados de DuckDB (script en `apps/api/scratch/`) |
+| **A27** | Intención `afirmacio` en el triaje de Fase 2A (y que `dades` mencione España). Prompt `extreure_afirmacio.md` y `extreure_afirmacio(frase) → Afirmacio` en `AgentLLMPort`, con su fake. La verificación de cifras de Fase 4 acepta `valor_afirmat` | `aina/decide.py`, `aina/llm.py`, `prompts/`, `ports.py`, `fakes/llm.py` | A25 | Las 9 frases de §5 se detectan y se extraen bien con Aina real; «Barcelona té 2 milions?» sigue siendo `dades` |
+| **A28** | Rama de comprobación en `RespondrePregunta`: `mode == "comprovar"` o intención `afirmacio` → extraer, `pregunta_de`, agente de Fase 3, `comprovar`. Si falta territorio o medida, `aclariment` de tipo `text`. Sin datos, `no_comprovable`. La `Comprovacio` va a la síntesis y a la `Resposta` | `respondre_pregunta.py` | A26, A27 | Con `make fakes` sale el fixture; con Aina real, los 9 casos de punta a punta |
+| **A29** | Etiqueta del veredicto encima de la frase (`ComprovacioBadge.tsx`: ✓ verde, ≈ ámbar, ✗ rojo, ? gris, con «Dit · Real · diferència · any · font»). Botón «Comprova-ho» en el composer con `mode: "comprovar"`. Textos en `theme/textos/` | `chat/`, `composer/`, `theme/textos/`, `api/mocks/`, `state/` si hace falta | A25 | Con `make mocks`, los dos fixtures se ven bien en claro y en oscuro |
+| **A30** | Línea de referencia (`markLine`) con el valor afirmado en barras y KPI. Por voz, el veredicto delante de la primera frase («No ben bé: …») | `answer/chartFactory/barres.ts`, `answer/KpiView.tsx`, `passos/veu.py` | A25 | Con `make mocks`, la línea aparece con la etiqueta «Dit: 2 milions» |
+| **A31** | Batería de §5 con Aina real, dos pasadas, por texto y voz; resultados en §11 de este documento | `docs/23` | A28–A30 | 9/9 veredictos correctos las dos veces y menos de 30 s |
 
-### 10.2 Orden y paralelismo
+### 10.2 Orden
 
 ```
-A25 contrato ─┬─► A26 comprovacio.py ─┐
-              ├─► G15 intención + extracción ─┼─► A27 caso de uso ─► G16 batería real
-              ├─► J16 etiqueta + botón (mocks) ┘
-              └─► E15 línea de referencia + voz (mocks)
+A25 contrato ─► A26 comprovacio.py ─► A27 intención + extracción ─► A28 caso de uso
+            └─► A29 etiqueta + botón (mocks) ─► A30 línea + voz ──────────────┴─► A31 batería real
 ```
 
-1. **A25** primero: el contrato desbloquea a todos.
-2. **A26, G15, J16 y E15** en paralelo: el frontend trabaja con los fixtures y el backend con fakes.
-3. **A27** cuando A26 y G15 estén en la fase.
-4. **G16** al final, con todo junto.
+1. **A25** primero: el contrato desbloquea el resto.
+2. **A26 → A27 → A28**: el backend, probando con fakes y después con Aina real.
+3. **A29 y A30**: el frontend con mocks; se pueden intercalar mientras Aina responde.
+4. **A31** al final, con todo junto. Después, PR a `fase/i4-visual`.
 
 ### 10.3 Detalles que conviene fijar antes de empezar
 
@@ -179,13 +170,13 @@ A25 contrato ─┬─► A26 comprovacio.py ─┐
 | --- | --- |
 | A25 | 1 |
 | A26 | 3 |
-| G15 | 3 |
-| A27 | 2 |
-| J16 | 2–3 |
-| E15 | 1–2 |
-| G16 | 2 |
+| A27 | 3 |
+| A28 | 2 |
+| A29 | 2–3 |
+| A30 | 1–2 |
+| A31 | 2 |
 
-Con el paralelismo de §10.2, unas **7–8 horas de calendario**.
+Una sola persona: unas **14–16 horas**. A29 y A30 se pueden hacer mientras se espera a Aina en A27, A28 y A31.
 
 ### 10.5 Después (fuera de la versión 1)
 
