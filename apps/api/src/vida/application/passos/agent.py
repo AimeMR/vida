@@ -144,8 +144,12 @@ _RE_PREGUNTA_CONTEO = re.compile(
     r"\b(?:quants?|quantes|nombre\s+de|n[uú]mero\s+de|total\s+de)\b",
     re.IGNORECASE,
 )
+# Arrels amb `\w*` al final: amb un `\b` just després de l'arrel, «Espanya» o «autònomes» no
+# coincidien i es podaven les taules d'Espanya. Províncies i autonomies també obren l'esquema
+# (el nivell província només existeix a les taules d'Espanya).
 _RE_ESPANYA = re.compile(
-    r"\b(?:espany|estat|comunitats?\s+aut[òo]nom|ccaa|madrid|andalusia|val[èe]ncia|"
+    r"\b(?:espany\w*|espa[ñn]\w*|estat|comunitats?\s+aut[òo]nom\w*|"
+    r"comunidad(?:es)?\s+aut[óo]nom\w*|autonomi\w*|prov[íi]nci\w*|ccaa|madrid|andalusia|val[èe]ncia|"
     r"sevilla|bilbao|gal[ií]cia|euskadi|pa[ií]s\s+basc|arag[óo]|m[úu]rcia|can[àa]ries|"
     r"balears|navarra|ast[úu]ries|cant[àa]bria|extremadura|castella|rioja|ceuta|melilla)\b",
     re.IGNORECASE,
