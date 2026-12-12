@@ -196,14 +196,137 @@ export function getPrimaryX(spec: ChartSpec): Camp | undefined {
 
 export function baseTooltip(ctx: ChartFactoryContext): Record<string, unknown> {
   const fontSize = Math.round(12 * ctx.fontScale);
+  const shadow = ctx.palette.isDark
+    ? '0 10px 26px rgba(0, 0, 0, 0.42)'
+    : '0 8px 22px rgba(31, 29, 26, 0.10)';
   return {
     backgroundColor: ctx.palette.surface,
     borderColor: ctx.palette.borderSubtle,
     borderWidth: 1,
+    padding: [10, 12],
+    extraCssText: `border-radius: 12px; box-shadow: ${shadow};`,
     textStyle: {
       color: ctx.palette.textPrimary,
       fontFamily: 'Nunito, ui-sans-serif, system-ui, sans-serif',
       fontSize,
+    },
+  };
+}
+
+/**
+ * Aplica opacitat a un color hexadecimal (`#rgb` o `#rrggbb`) retornant `rgba(...)`.
+ */
+export function colorWithAlpha(color: string, alpha: number): string {
+  const clamped = Math.max(0, Math.min(1, alpha));
+  const trimmed = color.trim();
+  if (trimmed.startsWith('#')) {
+    const raw = trimmed.slice(1);
+    const hex =
+      raw.length === 3
+        ? raw
+            .split('')
+            .map((ch) => ch + ch)
+            .join('')
+        : raw;
+    if (hex.length === 6) {
+      const r = Number.parseInt(hex.slice(0, 2), 16);
+      const g = Number.parseInt(hex.slice(2, 4), 16);
+      const b = Number.parseInt(hex.slice(4, 6), 16);
+      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+        return `rgba(${r}, ${g}, ${b}, ${clamped})`;
+      }
+    }
+  }
+  return trimmed;
+}
+
+export interface LinearGradientFill {
+  type: 'linear';
+  x: number;
+  y: number;
+  x2: number;
+  y2: number;
+  colorStops: Array<{ offset: number; color: string }>;
+}
+
+/**
+ * Crea un degradat lineal natiu d'ECharts (compatible amb Canvas i exportació SVG).
+ */
+export function makeLinearGradient(
+  direction: 'right' | 'left' | 'up' | 'down',
+  startColor: string,
+  endColor: string,
+): LinearGradientFill {
+  const coords =
+    direction === 'right'
+      ? { x: 0, y: 0, x2: 1, y2: 0 }
+      : direction === 'left'
+        ? { x: 1, y: 0, x2: 0, y2: 0 }
+        : direction === 'up'
+          ? { x: 0, y: 1, x2: 0, y2: 0 }
+          : { x: 0, y: 0, x2: 0, y2: 1 };
+
+  return {
+    type: 'linear',
+    ...coords,
+    colorStops: [
+      { offset: 0, color: startColor },
+      { offset: 1, color: endColor },
+    ],
+  };
+}
+
+export function escapeHtml(input: string): string {
+  return input
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export interface RichTooltipCardOptions {
+  color: string;
+  title: string;
+  valueText: string;
+  subtitle?: string;
+  palette: PaletteTokens;
+}
+
+/**
+ * Renderitza el cos HTML d'un tooltip editorial net i consistent amb `tabular-nums`.
+ */
+export function renderRichTooltipCard({
+  color,
+  title,
+  valueText,
+  subtitle,
+  palette,
+}: RichTooltipCardOptions): string {
+  const safeTitle = escapeHtml(title);
+  const safeValue = escapeHtml(valueText);
+  const safeSubtitle = subtitle ? escapeHtml(subtitle) : '';
+
+  return [
+    `<div style="min-width:150px">`,
+    `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">`,
+    `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${escapeHtml(color)};flex-shrink:0"></span>`,
+    `<strong style="color:${escapeHtml(palette.textPrimary)};font-weight:700">${safeTitle}</strong>`,
+    `</div>`,
+    `<div style="font-size:1.12em;font-weight:700;font-variant-numeric:tabular-nums;color:${escapeHtml(palette.textPrimary)}">${safeValue}</div>`,
+    safeSubtitle
+      ? `<div style="font-size:0.92em;color:${escapeHtml(palette.textSecondary)};margin-top:2px">${safeSubtitle}</div>`
+      : '',
+    `</div>`,
+  ].join('');
+}
+
+export function dashedSplitLine(palette: PaletteTokens): Record<string, unknown> {
+  return {
+    lineStyle: {
+      color: palette.borderGrid,
+      type: 'dashed',
+      opacity: palette.isDark ? 0.65 : 0.78,
     },
   };
 }
