@@ -77,7 +77,7 @@ Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia
 | 5 | Puntos (3)–(5) del brief del rediseño (card, salidas en primer plano, confianza) | Jose | J15 | MVP |
 | 6 | Leyenda de altura y color y etiquetas del mapa 3D | Enric | E14 | MVP |
 | 7 | `apps/web/.vite/` en los `ignores` de eslint (la caché de Vite rompe `eslint .`) | Jose | J15 | MVP |
-| 8 | Fichero `LICENSE` (Apache-2.0, como dice el README) | Aimé | A12 | MVP |
+| 8 | ✅ Fichero `LICENSE` (Apache-2.0, como dice el README) y `NOTICE` con el copyright del equipo | Aimé | A12 | MVP |
 | 9 | Datos de España: renta municipal (fase 2) y paro del SEPE (fase 3) | Aimé | A19 | Extra |
 | 10 | Historial (A13), Power BI (A14), deformación táctil (J11), gráficos restantes (J12) | Según `docs/12` | A13, A14, J11, J12 | Extra |
 
