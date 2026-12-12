@@ -102,7 +102,11 @@ export async function mockCrearConsulta(payload: NovaConsulta): Promise<Consulta
   const conversaId = payload.conversa_id ?? `cv_${Date.now()}`;
   const variant = consumePendingMockVariant();
   const resposta = {
-    ...seleccionarFixtureMock(payload.pregunta, payload.tipus_preferit, variant),
+    ...seleccionarFixtureMock(payload.pregunta, payload.tipus_preferit, variant, {
+      nivells: payload.nivells,
+      consultaOrigenId: payload.consulta_origen_id,
+      preguntarNivells: payload.preguntar_nivells,
+    }),
     conversa_id: conversaId,
   };
 

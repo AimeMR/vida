@@ -23,3 +23,15 @@ exemples:
 pistes:
   - "No té columna periode: l'any és al nom de la columna. Atur de 2024 per comarques: SELECT codi_comarca, comarca, taxa_atur_2024 FROM v_atur_comarques. No filtris l'any amb WHERE."
   - "Una fila per comarca (43), amb codi_comarca: va bé per a mapes i rànquings de comarques."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+# La vista no porta pes: no s'agrega. Municipi, província i Catalunya surten d'atur_municipis.
+nivells:
+  territori:
+    base: comarca
+    disponibles: [comarca]
+  equivalents: [atur_municipis]
+mesures:
+  taxa_atur_2023: { agregacio: no_agregable }
+  taxa_atur_2024: { agregacio: no_agregable }
+  variacio_punts: { agregacio: no_agregable }

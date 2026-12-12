@@ -27,3 +27,18 @@ exemples:
 pistes:
   - "Una piràmide necessita sexe: SELECT edat_inici_grup, grup_edat, sexe, SUM(poblacio) AS poblacio … GROUP BY edat_inici_grup, grup_edat, sexe ORDER BY edat_inici_grup. Sense la columna sexe no es pot dibuixar."
   - "Catalunya sencera: agrupa sense filtre territorial. Una comarca o un municipi: filtra per comarca o municipi abans d'agrupar. Només hi ha un any (el darrer)."
+
+# Nivells i agregació (D62, docs/16 §5.1). Només s'ofereixen nivells amb dades.
+nivells:
+  territori:
+    base: municipi
+    disponibles: [municipi, comarca, provincia, catalunya]
+    unio: dim_territori
+  sexe:
+    base: per_sexe
+    disponibles: [per_sexe, total]
+  edat:
+    base: grup_quinquennal
+    disponibles: [grup_quinquennal]
+mesures:
+  poblacio: { agregacio: suma }

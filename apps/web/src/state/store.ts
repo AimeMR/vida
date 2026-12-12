@@ -30,6 +30,7 @@ export const useVida = create<VidaStore>()(
       partialize: (state) => ({
         midaFont: state.midaFont,
         respostaVeu: state.respostaVeu,
+        preguntarNivells: state.preguntarNivells,
       }),
     },
   ),

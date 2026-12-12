@@ -1,0 +1,71 @@
+{
+  "consulta_id": "cq_0050",
+  "conversa_id": "cv_03",
+  "estat": "aclariment",
+  "pregunta": "Població per comarques el 2024",
+  "text_resposta": "He trobat dades per comarques. També n'hi ha per municipis, per províncies i el total de Catalunya. Quins nivells vols veure?",
+  "audio_url": null,
+  "consulta": {
+    "sql": "SELECT p.codi_comarca, p.comarca, SUM(p.poblacio) AS poblacio\nFROM poblacio_municipis p\nWHERE p.periode = 2024\nGROUP BY ALL\nORDER BY poblacio DESC",
+    "explicacio": "He sumat la població de cada municipi per comarca, l'any 2024.",
+    "origen_explicacio": "plantilla"
+  },
+  "visualitzacio": null,
+  "taula": null,
+  "fonts": [
+    {
+      "id": "idescat_padro",
+      "nom": "Idescat · Padró municipal d'habitants",
+      "url": "https://www.idescat.cat/pub/?id=pmh",
+      "data_actualitzacio": "2025-06-30",
+      "taules": [
+        "poblacio_municipis"
+      ]
+    }
+  ],
+  "aclariment": {
+    "pregunta": "He trobat dades per comarques. També n'hi ha per municipis, per províncies i el total de Catalunya. Quins nivells vols veure?",
+    "opcions": [],
+    "tipus": "nivells",
+    "dimensions": [
+      {
+        "id": "territori",
+        "etiqueta": "Nivell territorial",
+        "multiple": true,
+        "nivells": [
+          {
+            "id": "comarca",
+            "etiqueta": "Comarques",
+            "demanat": true,
+            "nota": "43 comarques"
+          },
+          {
+            "id": "municipi",
+            "etiqueta": "Municipis",
+            "demanat": false,
+            "nota": "947 municipis"
+          },
+          {
+            "id": "provincia",
+            "etiqueta": "Províncies",
+            "demanat": false,
+            "nota": "4 províncies"
+          },
+          {
+            "id": "catalunya",
+            "etiqueta": "Catalunya",
+            "demanat": false,
+            "nota": null
+          }
+        ]
+      }
+    ]
+  },
+  "guio": null,
+  "informe_id": null,
+  "temps_ms": {
+    "llm": 2100,
+    "sql": 40
+  },
+  "creada": "2026-12-12T09:30:00Z"
+}

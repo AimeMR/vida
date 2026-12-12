@@ -14,6 +14,7 @@ export interface OrdreTaula {
 export interface ArtefacteEstat {
   consultaId: string;
   specActivaId: string;
+  nivellActiu: string | null;
   cercaTaula: string;
   ordreTaula: OrdreTaula | null;
   modeMapa: ModeMapa;
@@ -26,6 +27,7 @@ export interface ArtefactesSlice {
   pantallaCompletaConsultaId: string | null;
   registrarArtefacte: (resposta: Resposta) => void;
   canviarSpecActiva: (consultaId: string, specId: string) => void;
+  canviarNivellActiu: (consultaId: string, nivell: string, principalSpecId?: string) => void;
   setCercaTaula: (consultaId: string, cerca: string) => void;
   setOrdreTaula: (consultaId: string, ordre: OrdreTaula | null) => void;
   setModeMapa: (consultaId: string, mode: ModeMapa) => void;
@@ -38,11 +40,13 @@ export interface ArtefactesSlice {
 
 function defaultArtefacte(resposta: Resposta): ArtefacteEstat {
   const principal = resposta.visualitzacio?.principal;
+  const perNivell = resposta.visualitzacio?.per_nivell;
   const modeMapa: ModeMapa = principal?.opcions?.mode_mapa ?? 'coropleta';
 
   return {
     consultaId: resposta.consulta_id,
     specActivaId: principal?.id ?? 'taula',
+    nivellActiu: perNivell && perNivell.length > 0 ? (perNivell[0]?.nivell ?? null) : null,
     cercaTaula: '',
     ordreTaula: null,
     modeMapa,
@@ -77,6 +81,25 @@ export const createArtefactesSlice: StateCreator<VidaStore, [], [], ArtefactesSl
         artefactes: {
           ...state.artefactes,
           [consultaId]: { ...current, specActivaId: specId },
+        },
+      };
+    });
+  },
+
+  canviarNivellActiu: (consultaId, nivell, principalSpecId) => {
+    set((state) => {
+      const current = state.artefactes[consultaId];
+      if (!current) return state;
+      return {
+        artefactes: {
+          ...state.artefactes,
+          [consultaId]: {
+            ...current,
+            nivellActiu: nivell,
+            specActivaId: principalSpecId ?? current.specActivaId,
+            cercaTaula: '',
+            ordreTaula: null,
+          },
         },
       };
     });

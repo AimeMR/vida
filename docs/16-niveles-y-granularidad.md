@@ -79,6 +79,8 @@ Si no se pregunta, se responde al nivel demanat (o al base, si la pregunta no no
   ORDER BY poblacio DESC
   ```
 
+  **Excepción: de comarca a provincia no se agrega.** Cerdanya, Berguedà, Osona y Selva tienen municipios en dos provincias y se contarían dos veces. Ese salto se trata como «más fino»: se reescribe a municipio y se agrega desde ahí (`nivells.com_calcular()` devuelve `reescriptura`).
+
   Si una tasa necesita un peso (`taxa_atur` ponderada por `poblacio`), se une con la tabla del peso por `codi_municipi` y `periode`. Si la medida es `no_agregable` (un índice), ese nivel no se ofrece.
 - **Más fino que el base** (la SQL salió por comarca y se pide municipi): **una sola reescritura** `A(nr)` («la mateixa consulta, per municipi», con la pista del catálogo y la tabla equivalente si hace falta, como `v_atur_comarques` → `atur_municipis`). Se reescribe al nivel más fino elegido y el resto se agrega desde ahí. Es el mismo mecanismo que G11 (4).
 - Todas las SQL pasan por `GuardaSQLPort` y se ejecutan en paralelo (`asyncio.gather` + `to_thread`), con ≤ 10 s de presupuesto para la fase. Un nivel que falle o dé < 3 filas (salvo `catalunya`) se descarta sin romper la respuesta.
@@ -206,7 +208,7 @@ Con A19 (España): las tablas INE llevan `territori.base: municipi_ine` y `dispo
 | Pieza | Capa | Dueño | Qué hace |
 | --- | --- | --- | --- |
 | Bloque `nivells`/`mesures` en los YAML y `CatalegPort.nivells(taula) -> NivellsCataleg` | datos + adaptador | Aimé | Lee el bloque; `esquema_complet()` no cambia |
-| `domain/nivells.py` | dominio (puro) | Aimé | `ORDRE_TERRITORI`, `nivells_disponibles(taules, cataleg, columnes)`, `cal_preguntar(...)`, `sql_agregada(sql_base, origen, desti, regles) -> str` (genera el `WITH base AS …`; sin ejecutar nada) |
+| `domain/nivells.py` | dominio (puro) | Aimé | `ORDRE_TERRITORI`, `nivell_columnes(columnes)`, `nivells_disponibles(taules, columnes, demanat, equivalents) -> list[DimensioNivells]`, `com_calcular(origen, desti)` (`mateix` · `agregacio` · `reescriptura`), `cal_preguntar(dimensions, files, …)`, `text_pregunta(dimensions)`, `sql_agregada(sql_base, origen, desti, columnes, mesures, taula) -> str` (genera el `WITH base AS …`; sin ejecutar nada; lanza `NoAgregable` de `domain/errors.py`). Solo `territori` (fase 1) |
 | `domain/granularitat.py` | dominio (puro) | Gerard (G11) | `nivell_demanat(pregunta)` y `nivell_resultat(columnes)`: se reutilizan aquí |
 | Fase 3b en `respondre_pregunta.py` + `passos/nivells.py` | aplicación | Gerard | Decide preguntar o no; con `consulta_origen_id`, recupera SQL y `Resultat` con `converses`, genera y ejecuta las SQL por nivel, ensambla `per_nivell` |
 | Reescritura a un nivel más fino | `aina/llm.py` + prompt `reescriure_nivell.md` | Gerard | Una llamada `A(nr)` |
