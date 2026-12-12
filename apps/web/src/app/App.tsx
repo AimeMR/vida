@@ -9,6 +9,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { InformeDialog } from '@/export/InformeDialog';
 import { HistoryDrawer } from '@/history/HistoryDrawer';
 import { MiniOrb } from '@/orb/OrbScene';
+import { useDreceraVeu } from '@/orb/useDreceraVeu';
 import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_HISTORIAL } from '@/theme/textos/historial';
@@ -29,6 +30,7 @@ export function App() {
   const midaFont = useVida((s) => s.midaFont);
   const respostaVeu = useVida((s) => s.respostaVeu);
   const setRespostaVeu = useVida((s) => s.setRespostaVeu);
+  useDreceraVeu(); // Espai per parlar, Esc per acabar (Enric)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-font-size', midaFont);

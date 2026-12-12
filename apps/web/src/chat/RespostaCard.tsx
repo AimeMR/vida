@@ -14,8 +14,6 @@ import { VizSwitcher } from '@/answer/VizSwitcher';
 import type { Camp, Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DownloadMenu } from '@/export/DownloadMenu';
-import { MiniOrb, OrbScene } from '@/orb/OrbScene';
-import { ORB_LAYOUT_TRANSITION } from '@/state/orbMachine';
 import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_INFORME } from '@/theme/textos/informe';
@@ -76,10 +74,9 @@ function esRespostaNomesText(resposta: Resposta): boolean {
 
 export interface RespostaCardProps {
   resposta: Resposta;
-  showActiveOrb: boolean;
 }
 
-export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
+export function RespostaCard({ resposta }: RespostaCardProps) {
   const vizRef = useRef<VizExportHandle>(null);
   const [vistaTaula, setVistaTaula] = useState(false);
 
@@ -102,22 +99,6 @@ export function RespostaCard({ resposta, showActiveOrb }: RespostaCardProps) {
 
   return (
     <article className="flex items-start gap-3">
-      {/* Columna esquerra fixa de 56px per a l'orbe actiu o mini-esfera estàtica */}
-      <div className="flex w-[56px] shrink-0 justify-center pt-1">
-        {showActiveOrb ? (
-          <motion.div
-            layoutId="vida-orb-container"
-            transition={ORB_LAYOUT_TRANSITION}
-            className="shrink-0"
-            style={{ width: 48, height: 48 }}
-          >
-            <OrbScene size={48} interactive />
-          </motion.div>
-        ) : (
-          <MiniOrb size={26} className="mt-1.5" />
-        )}
-      </div>
-
       {/* Columna dreta fluida amb la resposta completa */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
