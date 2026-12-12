@@ -47,10 +47,8 @@ def afegir_frase_nivells(frases: list[str], dimensions: Sequence[DimensioNivells
     altres = [o for d in dimensions for o in d.nivells if not o.demanat]
     if not altres:
         return frases
-    parts = [
-        "del conjunt de Catalunya" if o.id == "catalunya" else f"per {o.etiqueta.lower()}"
-        for o in altres
-    ]
+    totals = {"catalunya": "del conjunt de Catalunya", "espanya": "del conjunt d'Espanya"}
+    parts = [totals.get(o.id, f"per {o.etiqueta.lower()}") for o in altres]
     llista = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " i " + parts[-1]
     return [*frases, f"També tinc dades {llista}."]
 

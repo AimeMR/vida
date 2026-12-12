@@ -6,7 +6,7 @@ descripcio: >-
 cobertura:
   ambit: "Catalunya sencera, sense desglossament territorial"
   periode: "2009–2025 (sense 2018, que la font no publica)"
-  restriccions: "Total i per sexe; per a municipis o comarques, poblacio_municipis."
+  restriccions: "Total i per sexe a les columnes homes i dones (no hi ha columna sexe); per a municipis o comarques, poblacio_municipis."
 font:
   id: padro_municipal
   nom: "Dades Obertes de Catalunya · Padró municipal d'habitants per municipi, any i sexe"

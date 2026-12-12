@@ -168,6 +168,10 @@ async def nivells_oferibles(
     ambit = _ambit(taules, cataleg)
     origen = nivell_columnes(resultat.columnes, ambit)
     filtrat = filtra_territori(resultat.sql)
+    if filtrat and origen in TOTALS:
+        # Un solo territorio filtrado y sin columna territorial («Evolució del Pallars
+        # Sobirà», «Població de Madrid des del 2000»): las filas son años, no territorios.
+        return []
 
     # Las SQL de agregación de cada opción, para ejecutarlas todas a la vez.
     sqls: dict[str, str] = {}
