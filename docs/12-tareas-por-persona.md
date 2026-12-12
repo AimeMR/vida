@@ -54,7 +54,7 @@ La integración `i3` trae también lo previsto para `i4` (orbe, gráficos ensamb
 | Línea | Qué | Quién | Rama | Prioridad |
 | --- | --- | --- | --- | --- |
 | **1 · Pruebas de punta a punta** | Batería real con Aina por texto y voz: puntos fuertes y flojos, velocidad y calidad. Sale un informe con las preguntas que funcionan para la demo (G13). Si Gerard acepta, también diseña el ensayo (A12 → G14) | Gerard | `p15-demo/proves-e2e` | **MVP**: va antes que todo lo demás |
-| **2 · Rediseño de la UI** | Cliente objetivo definido (A21 ✅, `docs/18` §6, D63). Jose aplica el brief (J15) y Aimé hace el mapa 3D legible (A22) | Jose · Aimé | `p02-web/redisseny` · `p11-mapes/llegibilitat-3d` | Extra: J15 no empieza hasta que J11/J12 y el botón Power BI estén cerrados o descartados |
+| **2 · Rediseño de la UI** | Cliente objetivo definido (A21 ✅, `docs/18` §6, D63). El rediseño se reparte (D64): Enric hace el marco (tokens, tema oscuro, layout, orbe y composer, E14) y Aimé la card y los gráficos (A23). Jose hace el mapa 3D legible (J16) y pasa a ser el dueño de los mapas | Enric · Aimé · Jose | `p02-web/redisseny` (E14) · `p06-resposta/redisseny-card` (A23) · `p11-mapes/llegibilitat-3d` (J16) | Extra: no empieza hasta cerrar o descartar lo MVP de cada persona |
 
 Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia rama desde `fase/i4-visual`. G13 solo mide y documenta.
 
@@ -100,9 +100,11 @@ Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia
 | Ruta | Dueño | Notas |
 | --- | --- | --- |
 | `package.json`, `pnpm-lock.yaml`, `vite.config.ts`, `components.json` | Jose | Todas las librerías se instalan en P2 |
-| `src/main.tsx`, `src/app/`, `src/chat/`, `src/composer/`, `src/components/ui/` | Jose | |
-| `src/answer/` (salvo `answer/map/`) | Jose | `chartFactory/index.ts` ya registra los 16 tipos desde P2 (los que faltan pintan `taula`) |
-| `src/answer/map/`, `public/geo/` | Aimé | Jose aportó los mapas de España y sus modos (PR #24, `p11-mapes/espanya-modes`) |
+| `src/main.tsx` | Jose | |
+| `src/app/`, `src/composer/`, `src/components/ui/` | **Enric (D64)** | Cedidos por Jose para el rediseño (E14) |
+| `src/chat/` | **Aimé (D64)** | Cedido por Jose para el rediseño (A23) |
+| `src/answer/` (salvo `answer/map/`) | **Aimé (D64)** | Cedido por Jose para el rediseño (A23). `chartFactory/index.ts` ya registra los 16 tipos desde P2 (los que faltan pintan `taula`). J12 (tipos restantes) queda en pausa o se pide a Aimé |
+| `src/answer/map/`, `public/geo/` | **Jose (D64)** | Antes de Aimé (A11, A15, A18, A20). Jose ya aportó los mapas de España y sus modos (PR #24) |
 | `src/export/DownloadMenu.tsx`, `src/export/PowerBiMenu.tsx`, `src/history/` | Aimé | Esqueletos creados por Jose en P2 |
 | `src/export/InformeDialog.tsx` | **Aimé (D61)** | Esqueleto creado por Jose en P2 |
 | `src/orb/OrbScene.tsx`, `src/orb/shaders/orb.vert.glsl`, `orb.frag.glsl` | Enric | `orb.vert.glsl` incluye `deformacio.glsl` |
@@ -111,15 +113,19 @@ Los fallos que salgan de G13 los arregla el dueño de cada fichero, en su propia
 | `src/api/client.ts`, `src/api/sse.ts`, `src/api/mocks/` | Jose | `sse.ts` solo llama a acciones de los slices |
 | `src/api/schema.d.ts` | Nadie | Generado con `make types` |
 | `src/state/store.ts`, `src/state/orbMachine.ts` | Jose | 8 estados (D47) |
-| `src/state/slices/{conversa,artefactes,orbe,preferencies}.ts` | Jose | |
+| `src/state/slices/{conversa,artefactes,orbe}.ts` | Jose | |
+| `src/state/slices/preferencies.ts` | **Enric (D64)** | Interruptor claro/oscuro (E14) |
 | `src/state/slices/veu.ts` | Enric | `preguntarPerVeu`, `onAudio`, `nivellAudio`, voz on/off |
 | `src/state/slices/informe.ts` | **Aimé (D61)** | |
 | `src/state/queries/{converses,fonts,salut}.ts` | Aimé | TanStack Query |
 | `src/state/queries/informes.ts` | **Aimé (D61)** | |
 | `src/state/queries/pont.ts` | Enric | |
-| `src/theme/tokens.css`, `format.ts`, `textos/comu.ts`, `textos/suggeriments.ts` | Jose | |
+| `src/theme/format.ts`, `textos/suggeriments.ts` | Jose | |
+| `src/theme/tokens.css`, `textos/tema.ts` (nuevo) | **Enric (D64)** | Tokens nuevos y tema oscuro (E14) |
+| `src/theme/textos/comu.ts` | **Aimé (D64)** | Textos de la card (A23) |
 | `src/theme/textos/veu.ts` | Enric | |
-| `src/theme/textos/{export,historial,mapa}.ts` | Aimé | |
+| `src/theme/textos/{export,historial}.ts` | Aimé | |
+| `src/theme/textos/mapa.ts` | **Jose (D64)** | |
 | `src/theme/textos/informe.ts` | **Aimé (D61)** | |
 
 ### Resto
@@ -178,7 +184,8 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A19 ⬜ | Extra | Datos de España para el ámbito Espanya: padrón del INE (API JSON `servicios.ine.es/wstempus/js/ES/DATOS_TABLA/{id}`, tablas 33781, 33956, 68065), renta municipal del INE (ADRH, operación 353), paro registrado por municipio del SEPE (datos.gob.es) y `dim_territori_espanya` (municipio → provincia → CCAA con el código INE de 5 dígitos). Fuera de Catalunya, provincia y CCAA en vez de comarca (las comarcas agrarias del MAPA son otra división) | `p03-datos/espanya` | `data/scripts/`, `data/catalog/`, `ingerir_dataset.py` | — | Una pregunta por provincias pinta el mapa de España |
 | A20 ✅ | 15–17 | Niveles y granularidad, parte de Aimé (D62, `docs/16` §4–§5): **✅ (1)** contrato (PR #48): `Aclariment.tipus`/`dimensions`, `DimensioNivells`, `OpcioNivell`, `NovaConsulta.nivells`/`consulta_origen_id`/`preguntar_nivells`, `Visualitzacio.per_nivell`, `VistaNivell`, `Resposta.nivells_disponibles` y los fixtures `resposta_aclariment_nivells.json` y `resposta_per_nivell.json`; **✅ (2)** (PR #51) bloques `nivells`/`mesures` en los 7 YAML de datos y `CatalegPort.nivells()`/`mesures()`; **✅ (3)** `domain/nivells.py` (`nivells_disponibles`, `com_calcular`, `cal_preguntar`, `text_pregunta`, `sql_agregada`), `NoAgregable` en `errors.py` y `fets_resum()` en `fets.py`; **✅ (4)** con `per_nivell`, `MapaCatalunya` deja el nivel a las pestañas de J14 (sin su selector ni `geo.alternatiu`) | `contract/nivells` → `p05-orquestacio/nivells-cataleg` → `p05-orquestacio/nivells-domini` → `p11-mapes/per-nivell` | `packages/contracts/`, `domain/{models,nivells,fets,errors}.py`, `data/catalog/`, `ports.py`, `outbound/duckdb/cataleg.py`, `fakes/cataleg.py`, `answer/map/` | — | Fixtures válidos; `sql_agregada` da provincias y comarcas que suman el total de Catalunya (8.034.743 en 2024) ✅ |
 | A21 ✅ | i4 | Cliente objetivo para el rediseño: repartir el cuestionario de `docs/18` (equipo y, si se puede, un mentor), juntar las respuestas en la §6 y pasar a Jose el brief con una o dos fichas de cliente | `p15-demo/client-objectiu` | `docs/18-cuestionario-cliente-objetivo.md` | — | Brief cerrado y aceptado por Jose (`docs/18` §6, D63) |
-| A22 ⬜ | Extra (i4) | Mapa 3D más fácil de entender (brief de `docs/18`, P20): leyenda de altura y color, cámara inicial legible, etiquetas de las comarcas más altas, tooltip con nombre y cifra, y colores con los tokens nuevos de J15 en claro y oscuro | `p11-mapes/llegibilitat-3d` | `answer/map/`, `textos/mapa.ts` | J15 (tokens) o los actuales | En la extrusión se entiende qué comarca es la más alta y cuánto vale sin pasar el ratón |
+| A22 → J16 | Extra (i4) | Mapa 3D más fácil de entender. **Pasa a Jose (D64)**, ver J16 | — | — | — | — |
+| A23 ⬜ | Extra (i4) | Rediseño, parte de Aimé (D63, D64; antes J15 (2)–(4)): **(1)** card en el orden frase → tabla compacta → gráfico → mapa → fuente, con `QueryExplainer` y alternativas plegados («Altres gràfics») y el `motiu` visible bajo el gráfico; **(2)** imagen, Excel y PDF en primer plano en la card, CSV y Parquet en el menú; **(3)** gráficos más impresionantes: animación de entrada, etiquetas de valor, títulos llanos que repiten la pregunta. Usa los tokens de E14 (o los actuales mientras tanto). Sin cambios de contrato | `p06-resposta/redisseny-card` | `chat/`, `answer/` (salvo `answer/map/`), `export/DownloadMenu.tsx`, `textos/comu.ts` | E14 (tokens) ayuda, no bloquea | Con `make mocks`, la card sigue el brief en claro y en oscuro |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 
@@ -199,7 +206,8 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | J12 🟡 | Extra | Los 9 tipos de gráfico restantes en frontend (`chartFactory/<tipus>.ts`, uno por rama) | `p07-viz/<tipus>` | `answer/chartFactory/<tipus>.ts` | — | Un fixture por tipo |
 | J13 ✅ | Extra | PNG/SVG del gráfico | `p07-viz/export-imatge` | `answer/VizSwitcher.tsx` | — | Descarga la imagen |
 | J14 ✅ | 15–18 | Niveles y granularidad, parte de Jose (D62, `docs/16` §6): **(1)** `Aclariment.tsx` con `tipus: nivells`: chips con casilla por dimensión, `demanat` preseleccionado, «Consultar» y «Només el que he demanat»; acción `respondreNivells()` en `conversa.ts`; **(2)** pestañas de nivel con `per_nivell` encima de `VizSwitcher` (`artefactes[id].nivellActiu`) y `DataTable` del nivel activo; **(3)** mocks con los dos fixtures nuevos. Extra: chips «Afegeix nivells», «Recorda-ho en aquesta conversa» y selector «Nivells» del composer | `p06-resposta/nivells` | `chat/Aclariment.tsx`, `answer/`, `state/slices/{conversa,artefactes,preferencies}.ts`, `api/mocks/`, `textos/comu.ts`, `composer/` | A20 (1) (contrato y fixtures) | Recorrido de `docs/16` §9 con mocks |
-| J15 ⬜ | Extra (i4) | Rediseño de la UI según el brief de `docs/18` §6 (D63): **(1)** tokens nuevos en `theme/tokens.css` (institucional, cercano, transparente) y tema oscuro con interruptor en `preferencies`; **(2)** card en el orden frase → tabla compacta → gráfico → mapa → fuente, con `QueryExplainer` y alternativas plegados y el `motiu` visible bajo el gráfico; **(3)** imagen, Excel y PDF en primer plano (pedir a Aimé si hace falta tocar `DownloadMenu`); **(4)** gráficos más impresionantes: animación de entrada, etiquetas de valor, títulos llanos; **(5)** orbe siempre visible y composer al mismo nivel que el micrófono. Sin cambios de contrato | `p02-web/redisseny` | `theme/`, `app/`, `chat/`, `answer/` (salvo `answer/map/`), `composer/`, `state/slices/preferencies.ts` | A21 ✅ | El recorrido de la demo (voz → card → descarga) con `make mocks` sigue el brief, en claro y en oscuro |
+| J15 → E14 + A23 | Extra (i4) | Rediseño de la UI. **Repartido entre Enric (E14) y Aimé (A23), D64** | — | — | — | — |
+| J16 ⬜ | Extra (i4) | Mapa 3D más fácil de entender (antes A22; brief de `docs/18`, P20): leyenda de altura y color, cámara inicial legible, etiquetas de las comarcas más altas, tooltip con nombre y cifra, y colores con los tokens de E14 en claro y oscuro. Jose pasa a ser el dueño de los mapas (D64) | `p11-mapes/llegibilitat-3d` | `answer/map/`, `public/geo/`, `textos/mapa.ts` | E14 (tokens) o los actuales | En la extrusión se entiende qué comarca es la más alta y cuánto vale sin pasar el ratón |
 
 ## 6. Gerard · Pipeline agéntico completo (D56–D60) e informe PDF manual
 
@@ -248,6 +256,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | E13 ✅ | 17–18 | Niveles y granularidad, parte de Enric (D62, `docs/16` §5.2 y §6.4): **(1)** comprobar que la SQL de agregación (`WITH base AS (…) SELECT … JOIN dim_territori … GROUP BY ALL`) pasa la guarda y no se apunta en `RegistreBloquejades`; ajustar solo si no; **(2)** extra: por voz, última frase «També tinc dades per …» y «i per províncies?» como follow-up con `consulta_origen_id` | `p08-seguretat/nivells` | `outbound/sqlguard/`, `passos/veu.py` | A20 (`sql_agregada`) | La SQL de agregación pasa y las 10 SQL de `docs/09` siguen bloqueadas |
 | E11 ✅ | Extra | `GET /seguretat/bloquejades` + demo de seguridad | `p08-seguretat/bloquejades` | `http/seguretat.py` | — | 2 ataques bloqueados en vivo |
 | — | 20–22 | Descanso | — | — | — | — |
+| E14 ⬜ | Extra (i4) | Rediseño, parte de Enric (D63, D64; antes J15 (1) y (5)): **(1)** tokens nuevos en `theme/tokens.css` (sobrio e institucional, cercano, transparente) y tema oscuro diseñado con interruptor guardado en `preferencies`; **(2)** layout de escritorio con el orbe siempre visible (en el chat, a la izquierda con un tamaño digno, D04) y el composer al mismo nivel que el micrófono; **(3)** pulir el recorrido «wow» del inicio: orbe → pregunta por voz → transición → card. Sin cambios de contrato | `p02-web/redisseny` | `theme/tokens.css`, `textos/tema.ts`, `app/`, `composer/`, `components/ui/`, `state/slices/preferencies.ts`, `orb/` | — | Con `make mocks`, el inicio y el chat siguen el brief en claro y en oscuro, sin frames de más de 33 ms |
 
 ## 8. Reglas de convivencia
 
