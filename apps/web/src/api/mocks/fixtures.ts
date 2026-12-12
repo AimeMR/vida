@@ -5,6 +5,8 @@ import respostaAclarimentRaw from '../../../../../packages/contracts/fixtures/re
 import respostaAclarimentNivellsRaw from '../../../../../packages/contracts/fixtures/resposta_aclariment_nivells.json';
 import respostaBarresRaw from '../../../../../packages/contracts/fixtures/resposta_barres.json';
 import respostaBloquejadaRaw from '../../../../../packages/contracts/fixtures/resposta_bloquejada.json';
+import respostaComprovacioRaw from '../../../../../packages/contracts/fixtures/resposta_comprovacio.json';
+import respostaComprovacioCertRaw from '../../../../../packages/contracts/fixtures/resposta_comprovacio_cert.json';
 import respostaPerNivellRaw from '../../../../../packages/contracts/fixtures/resposta_per_nivell.json';
 
 import type {
@@ -12,6 +14,7 @@ import type {
   ConversaResum,
   Font,
   FrasePont,
+  ModeConsulta,
   Resposta,
   Salut,
   SeleccioNivells,
@@ -56,6 +59,10 @@ export const FIXTURE_RESPOSTA_ACLARIMENT_NIVELLS: Resposta =
   respostaAclarimentNivellsRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_PER_NIVELL: Resposta = respostaPerNivellRaw as unknown as Resposta;
 export const FIXTURE_RESPOSTA_BLOQUEJADA: Resposta = respostaBloquejadaRaw as unknown as Resposta;
+/** Modo comprobador (A29): `fals` con KPI y `cert` con barras. */
+export const FIXTURE_RESPOSTA_COMPROVACIO: Resposta = respostaComprovacioRaw as unknown as Resposta;
+export const FIXTURE_RESPOSTA_COMPROVACIO_CERT: Resposta =
+  respostaComprovacioCertRaw as unknown as Resposta;
 
 export const FIXTURE_RESPOSTA_XIFRA_UNICA: Resposta = {
   consulta_id: 'cq_mock_xifra',
@@ -729,6 +736,7 @@ export interface OpcionsMockFixture {
   nivells?: SeleccioNivells | null;
   consultaOrigenId?: string | null;
   preguntarNivells?: boolean;
+  mode?: ModeConsulta;
 }
 
 export function seleccionarFixtureMock(
@@ -742,6 +750,16 @@ export function seleccionarFixtureMock(
 
   if (opcions?.consultaOrigenId || opcions?.nivells) {
     return construirFixturePerNivell(pregunta, opcions.nivells);
+  }
+
+  if (opcions?.mode === 'comprovar') {
+    const q = normalitzarConsulta(pregunta);
+    const cert = q.includes('madrid') || q.includes('doble');
+    return clonarFixture(
+      cert ? FIXTURE_RESPOSTA_COMPROVACIO_CERT : FIXTURE_RESPOSTA_COMPROVACIO,
+      cert ? 'comprovacio_cert' : 'comprovacio',
+      pregunta,
+    );
   }
 
   if (tipusPreferit === 'mapa') {

@@ -8,6 +8,7 @@ import type {
   EventFi,
   EventResultat,
   EventTranscripcio,
+  ModeConsulta,
   Resposta,
   SeleccioNivells,
   TipusGrafic,
@@ -32,6 +33,8 @@ export interface OpcionsPregunta {
   preguntarNivells?: boolean;
   textBombolla?: string;
   mockVariant?: MockFixtureVariant;
+  /** Modo comprobador (A29, `docs/23`): la frase es una afirmación para comprobar. */
+  mode?: ModeConsulta;
   onConversesInvalidated?: () => void;
 }
 
@@ -165,6 +168,7 @@ export const createConversaSlice: StateCreator<VidaStore, [], [], ConversaSlice>
         nivells: nivellsEfectius ?? null,
         consulta_origen_id: opcions?.consultaOrigenId ?? null,
         preguntar_nivells: preguntarNivells,
+        mode: opcions?.mode ?? 'preguntar',
       });
 
       set({

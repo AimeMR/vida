@@ -196,6 +196,7 @@ export async function mockCrearConsulta(payload: NovaConsulta): Promise<Consulta
       nivells: payload.nivells,
       consultaOrigenId: payload.consulta_origen_id,
       preguntarNivells: payload.preguntar_nivells,
+      mode: payload.mode,
     }),
     conversa_id: conversaId,
   };
