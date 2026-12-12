@@ -210,8 +210,8 @@ Con A19 (España): las tablas INE llevan `territori.base: municipi_ine` y `dispo
 | Bloque `nivells`/`mesures` en los YAML y `CatalegPort.nivells(taula) -> NivellsCataleg` | datos + adaptador | Aimé | Lee el bloque; `esquema_complet()` no cambia |
 | `domain/nivells.py` | dominio (puro) | Aimé | `ORDRE_TERRITORI`, `nivell_columnes(columnes)`, `nivells_disponibles(taules, columnes, demanat, equivalents) -> list[DimensioNivells]`, `com_calcular(origen, desti)` (`mateix` · `agregacio` · `reescriptura`), `cal_preguntar(dimensions, files, …)`, `text_pregunta(dimensions)`, `sql_agregada(sql_base, origen, desti, columnes, mesures, taula) -> str` (genera el `WITH base AS …`; sin ejecutar nada; lanza `NoAgregable` de `domain/errors.py`). Solo `territori` (fase 1) |
 | `domain/granularitat.py` | dominio (puro) | Gerard (G11) | `nivell_demanat(pregunta)` y `nivell_resultat(columnes)`: se reutilizan aquí |
-| Fase 3b en `respondre_pregunta.py` + `passos/nivells.py` | aplicación | Gerard | Decide preguntar o no; con `consulta_origen_id`, recupera SQL y `Resultat` con `converses`, genera y ejecuta las SQL por nivel, ensambla `per_nivell` |
-| Reescritura a un nivel más fino | `aina/llm.py` + prompt `reescriure_nivell.md` | Gerard | Una llamada `A(nr)` |
+| Fase 3b en `respondre_pregunta.py` + `passos/nivells.py` | aplicación | Aimé (G12, cedida por Gerard) | Decide preguntar o no; con `consulta_origen_id`, recupera SQL y `Resultat` con `converses`, genera y ejecuta las SQL por nivel, ensambla `per_nivell` |
+| Reescritura a un nivel más fino | `passos/nivells.py` con `llm.generar_sql_directa()` | Aimé (G12) | Una llamada `A(nr)` con la SQL base y «la mateixa consulta, per municipis». Sin prompt nuevo: `reescriure_nivell.md` solo si el resultado no basta |
 | `ensamblar_visualitzacio` por nivel | `domain/visualitzacio.py` | Gerard | Sin cambios de lógica: se llama N veces |
 | `fets` por nivel | `domain/fets.py` | Aimé | `calcular_fets` ya sirve; añadir `fets_resum(fets)` (máximo y mínimo) para los niveles secundarios |
 | Guarda | `outbound/sqlguard/` | Enric | Comprobar que `WITH base AS (…) … JOIN dim_territori` pasa (subconsulta + tabla de la lista blanca). Ajustar solo si no |
@@ -223,6 +223,15 @@ Con A19 (España): las tablas INE llevan `territori.base: municipi_ine` y `dispo
 - Pregunta: «He trobat dades per {demanat}. També n'hi ha per {altres}. Quins nivells vols veure?»
 - Etiquetas: `municipi` «Municipis», `comarca` «Comarques», `provincia` «Províncies», `catalunya` «Catalunya», `ccaa` «Comunitats autònomes», `espanya` «Espanya», `total` «Total», `per_sexe` «Per sexe», `grup_quinquennal` «Grups de 5 anys».
 - Nota de cobertura: «Només municipis de més de 5.000 habitants» (renta).
+
+### 5.4 Cómo quedó la Fase 3b (G12)
+
+- **Qué se ofrece** (`passos/nivells.nivells_oferibles`): nada si el resultado tiene menos de 3 filas. Los niveles que se agregan se **ejecutan ya** (SQL de milisegundos, en paralelo) y solo se ofrecen si dan ≥ 3 filas, o 1 en `catalunya`. Así no se ofrece «Comarques» para los municipios de una sola comarca.
+- **Filtro territorial:** si la SQL base filtra por territorio (`municipi = 'Lleida'`, `codi_comarca IN (…)`), `catalunya` no se agrega (daría solo la parte filtrada) y la nota de cada opción dice cuántas filas salen de verdad.
+- **Cuándo no se pregunta**, además de §3.1: un follow-up en una conversación cuyo último turno ya traía `per_nivell` o `nivells_disponibles` («I a Lleida?»). En esta fase no se heredan los niveles: se responde al nivel normal con los chips.
+- **Respuesta con `consulta_origen_id`:** se recuperan la `Resposta` y el `Resultat` guardados y se saltan 2A, 2B y el agente. Una sola reescritura al nivel más fino que haga falta (a municipio si se pide provincia desde comarca) y el resto se agrega desde el base o desde el reescrito.
+- **Gráficos de los niveles secundarios:** las propuestas de la síntesis del principal con las columnas territoriales cambiadas (`codi_comarca` → `codi_provincia`…) y el título adaptado; `ensamblar_visualitzacio` repara o rescata. Ids con prefijo de nivel (`provincia_c2`) para que no se repitan entre pestañas.
+- **`fets`:** los del principal completos y, de los demás, solo máximo, mínimo o valor, con la clave prefijada (`provincia:maxim:poblacio`).
 
 ## 6. Frontend
 

@@ -20,9 +20,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Guarda SQL (con las reglas de calidad de E12), guarda de la pregunta, `/seguretat/bloquejades` | ✅ (PR #47) |
 | Voz: STT, TTS por frases, `AudioQueue`, frases puente y «Torna-ho a dir» | ✅ probado con Aina real. Falta probarlo con respuestas reales del pipeline |
 | Pipeline agéntico (2A/2B, agente SQL escalonado, síntesis visual, 90 s) con G10 y la coherencia territorial de G11 | ✅ integrado (PR #46). **Falta repetir la batería real** con todo junto |
-| Niveles y granularidad (D62, `docs/16`) | 🟡 contrato, catálogo, dominio y mapa (A20) y la card con pestañas (J14, con mocks) hechos. Falta **G12**: hasta entonces el backend real no pregunta ni devuelve `per_nivell` |
+| Niveles y granularidad (D62, `docs/16`) | ✅ contrato, catálogo, dominio y mapa (A20), card y pestañas (J14) y Fase 3b (G12). Probado con DuckDB real y LLM falso; **falta probarlo con Aina real y en la web** |
 
-**Camino crítico:** repetir la batería real → integración `i3` → A12 (ensayo, h 18–22). D62 va en paralelo: si G12 no llega a `i4` (h 18), pasa a `i6-extres` sin tocar el MVP.
+**Camino crítico:** repetir la batería real → integración `i3` → A12 (ensayo, h 18–22). D62 entra en la batería: «Població per comarques el 2024» tiene que preguntar los niveles y, con Comarques + Províncies, devolver dos pestañas.
 
 ### Niveles y granularidad (D62): dónde está cada pieza
 
@@ -33,7 +33,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | A20 (3) `domain/nivells.py` y `fets_resum()` | Aimé | ✅ PR #53 | — |
 | A20 (4) `MapaCatalunya` con los niveles de `per_nivell` | Aimé | ✅ | (1) |
 | J14 card de niveles, pestañas, mocks y los 3 extras | Jose | ✅ PR #52 | (1) |
-| G12 Fase 3b (preguntar, SQL por nivel, `per_nivell`) | Gerard | ⬜ **ya se puede empezar** | (3) |
+| G12 Fase 3b (preguntar, SQL por nivel, `per_nivell`) | **Aimé (cedida por Gerard)** | ✅ probada con DuckDB real y LLM falso; falta la batería con Aina real | (3) |
 | E13 la guarda acepta la SQL de agregación | Enric | ⬜ (1) probablemente hecho: la guarda ya deja pasar las 5 SQL de prueba de A20 | (3) |
 
 **Aviso para G12:** de comarca a provincia **no** se agrega (Cerdanya, Berguedà, Osona y Selva están en dos provincias): `com_calcular()` devuelve `reescriptura` y hay que bajar a municipio. Ver `docs/16` §3.2.
@@ -57,7 +57,7 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 4. Extras: A19, A14, A13.
 
 **Gerard**
-1. **G12** (D62, ya desbloqueado).
+1. **`make fakes` no da datos**: con todos los puertos en fake, el agente SQL acaba en `sense_dades` («No s'ha pogut obtenir una consulta amb dades…»). Ya pasaba en la fase antes de G12; es de `passos/agent.py` / `fakes/llm.py`.
 2. G11 (3.2) si da tiempo.
 
 **Jose**
@@ -85,9 +85,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | `domain/estadistica.py`, `domain/mostreig.py` | Jose | Cálculos numéricos puros (bins Freedman–Diaconis, cuartiles, pirámide, LTTB, `top_n`). `domain/perfil.py` queda deprecado (D58) |
 | `domain/geo.py` | Aimé | Valida códigos Idescat y expone `construir_geo(resultat, camp_codi, camps_valor) -> Geo \| None` para el ensamblador de Gerard |
 | `application/ports.py`, `canal_events.py`, `casos_us.py` | Aimé | **Cesión D60:** Gerard adapta las firmas internas de `AgentLLMPort` y `DecisioPort` (y sus fakes) para el pipeline 2A/2B + escalado + síntesis visual; Aimé añade `cobertura()` y `esquema_complet()` en `CatalegPort` |
-| `application/respondre_pregunta.py` | Aimé / **Gerard (D60)** | Base implementada por Aimé; Gerard la adapta al pipeline definitivo (Fases 2A/2B, atajo follow-up vía `converses.resultat()`, paso de esquema + `fets` + muestra ≤ 20 filas a Fase 4, timeout 90 s, sin intención `informe`) |
+| `application/respondre_pregunta.py` | Aimé / **Gerard (D60)** | Base implementada por Aimé; Gerard la adapta al pipeline definitivo (Fases 2A/2B, atajo follow-up vía `converses.resultat()`, paso de esquema + `fets` + muestra ≤ 20 filas a Fase 4, timeout 90 s, sin intención `informe`). **G12 (Aimé, cedida):** la Fase 3b (niveles, D62) |
 | `application/passos/agent.py` | Gerard | Agente SQL escalonado (`A(nr)` 1-shot → `P(r)` → `A(r)`), máx. 4 intentos, `GuardaSQL`, barrera 2 `fora_cobertura`, gestión de 0 filas (D56) |
-| `application/passos/nivells.py` | Gerard | Nuevo en G12 (D62): Fase 3b, SQL por nivel y `per_nivell` |
+| `application/passos/nivells.py` | **Aimé (G12, cedida por Gerard)** | Fase 3b (D62): niveles que se ofrecen, SQL por nivel y `per_nivell` |
 | `application/passos/veu.py` | Enric | `transcriure()` y `parlar()` (eventos `audio` con `asyncio.Semaphore(2)` para respetar 60 RPM / 20 concurrentes, D57) |
 | `application/generar_informe.py` | **Aimé (D61, cedido por Gerard)** | Activado manualmente desde el frontend (D59). Genera en segundo plano; el frontend sondea el estado |
 | `application/exportar_dades.py`, `gestionar_converses.py`, `ingerir_dataset.py` | Aimé | |
@@ -228,7 +228,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | G9 ✅ | 14–19 | P4-7 Afinado integral y batería general: probar preguntas libres variadas, follow-ups con/sin nueva SQL, casos `fora_abast` (Barrera 1) y `fora_cobertura`/0 filas (Barrera 2), umbrales de `catdecide-1`, tiempos reales y calidad de selección visual | `p04-ia/afinar` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | `estadistica.py`/`mostreig.py` (Jose) y `geo.py` (Aimé) integrados | Batería general + controles de cobertura + follow-ups consistentes 3 veces seguidas sin hardcodeos |
 | G10 ✅ | 12,5–16 | P4-8 Fallos de la prueba real (§0), por orden: **(1)** si todos los intentos SQL se bloquean, devolver `sense_dades`/`fora_cobertura` en vez de lanzar `SqlBloquejada` (hoy «Quines dades tens?» acaba en error visible); **(2)** preguntas sobre qué datos hay → explicación con `cobertura()` en Fase 2A, sin agente SQL; **(3)** agregación por comarca en `agent_sql.md`/`sql_trivial.md` con ejemplo (`GROUP BY codi_comarca, comarca` sobre `poblacio_municipis`, `renda_municipis`, `atur_municipis`) y `v_atur_comarques` con el año en la columna; **(4)** follow-up: pasar al agente la pregunta y la SQL anteriores para que «I a Lleida?» cambie solo el municipio; **(5)** pirámide: mantener `sexe` en el `GROUP BY`; **(6)** empezar con `alia-40b` cuando haya agregación, «per comarques», ranking o mapa, para no gastar 50–73 s; **(7)** comprobar que cada cifra de `text_resposta` está en `fets` o en la muestra | `p04-ia/proves-reals` | `aina/prompts/`, `aina/{decide,llm}.py`, `passos/agent.py`, `domain/visualitzacio.py` | A16 (Aimé) ayuda pero no bloquea | Las 14 preguntas de la prueba real de §0 bien 2 veces seguidas, cada una en < 30 s, sin hardcodeos (D56) |
 | G11 🟡 | 14–17 | P4-9 Nivel territorial y mapa (versión reducida en curso): **✅ (1)** `domain/granularitat.py` puro (`nivell_demanat` sin exigir desglose en preguntas de conteo, `nivell_resultat` sobre `codi_geo`/`codi_*` y `coherent()` en catalán); **✅ (2)** `passos/agent.py` (1 reintento con el motivo de `coherent()` como feedback en `A(nr)` y `P(r)`/`A(r)`, conservando el resultado previo si falla el reintento) + refuerzo en `sql_trivial.md`/`agent_sql.md`; **✅ (3 parcial)** `domain/visualitzacio.py`: detecta y respeta el tipo nombrado en la pregunta o `tipus_preferit`, y si ya hay `mapa` válido lo prioriza como principal en preguntas territoriales (sin ranking top-N) o primera alternativa. **Pendiente:** **⬜ (3.2)** forzar `mapa` cuando sobreviven otros gráficos y **(4)** pasa a G12 (D62) | `p04-ia/nivell-territorial` | `domain/granularitat.py`, `passos/agent.py`, `domain/visualitzacio.py`, `aina/prompts/{sql_trivial,agent_sql}.md` *(pendiente para (4): `respondre_pregunta.py`, `ports.py`, `aina/llm.py`, `fakes/llm.py`)* | El contrato de A18 (`Geo.alternatiu`) ya está en i3 | Versión completa: «Població / atur / renda per comarques» con «Gràfic automàtic» dan `mapa` de 43 comarcas y el botón Municipis pinta datos |
-| G12 ⬜ | 17–19 | Niveles y granularidad, parte de Gerard (D62, `docs/16` §3 y §5.2): Fase 3b en `respondre_pregunta.py` + `passos/nivells.py`: tras la SQL base, decidir con `cal_preguntar()` si se devuelve `aclariment` `tipus: nivells` (sin síntesis); con `consulta_origen_id`, recuperar SQL y `Resultat`, generar las SQL por nivel (`sql_agregada()` hacia arriba; una reescritura `A(nr)` con `prompts/reescriure_nivell.md` hacia abajo), guarda + DuckDB en paralelo (≤ 10 s), `ensamblar_visualitzacio` por nivel → `per_nivell`, y una sola síntesis con los `fets` del nivel principal + `fets_resum` del resto. **Sustituye G11 (4)** | `p04-ia/nivells` | `respondre_pregunta.py`, `passos/nivells.py`, `aina/llm.py`, `aina/prompts/`, `fakes/llm.py` | A20 (contrato y `nivells.py`); G11 (1)–(3) | Las comprobaciones de `docs/16` §9 con la API real |
+| G12 ✅ | 17–19 | **Cedida a Aimé.** Niveles y granularidad, parte de Gerard (D62, `docs/16` §3 y §5.2): Fase 3b en `respondre_pregunta.py` + `passos/nivells.py`: tras la SQL base, decidir con `cal_preguntar()` si se devuelve `aclariment` `tipus: nivells` (sin síntesis); con `consulta_origen_id`, recuperar SQL y `Resultat`, generar las SQL por nivel (`sql_agregada()` hacia arriba; una reescritura `A(nr)` con `prompts/reescriure_nivell.md` hacia abajo), guarda + DuckDB en paralelo (≤ 10 s), `ensamblar_visualitzacio` por nivel → `per_nivell`, y una sola síntesis con los `fets` del nivel principal + `fets_resum` del resto. **Sustituye G11 (4)** | `p04-ia/nivells` | `respondre_pregunta.py`, `passos/nivells.py`, `aina/llm.py`, `aina/prompts/`, `fakes/llm.py` | A20 (contrato y `nivells.py`); G11 (1)–(3) | Las comprobaciones de `docs/16` §9 con la API real |
 | — | 19–21 | Descanso | — | — | — | — |
 
 ## 7. Enric · seguridad, voz completa y escena del orbe
