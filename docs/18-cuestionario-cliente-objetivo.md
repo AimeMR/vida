@@ -1,6 +1,6 @@
 # 18 · Cuestionario: cliente objetivo para el rediseño de la UI
 
-Lo rellenan las cuatro personas del equipo por separado, en 10 minutos y sin hablarlo antes. Si se puede, también una persona de fuera (mentor del reto o jurado). Después se juntan las respuestas en la §4. El resultado es el brief del rediseño, que implementa Enric (E14 en `p02-web/redisseny` y E15 en `p06-resposta/redisseny-card`); el mapa 3D lo hace Jose (J16). Reparto en D64.
+Lo rellenan las cuatro personas del equipo por separado, en 10 minutos y sin hablarlo antes. Si se puede, también una persona de fuera (mentor del reto o jurado). Después se juntan las respuestas en la §6. El resultado es el brief del rediseño: Jose rediseña la UI (J15, `p02-web/redisseny`) y Enric los gráficos y los mapas (E14). Reparto en D64.
 
 Marca **una** opción salvo que se diga otra cosa. «Otra» siempre vale.
 
@@ -136,11 +136,11 @@ mejor calidad de graficos (mas impresionantes) y mapas 3D más faciles de entend
 | Jerarquía (P9, P11) | Orden: **1 frase · 2 tabla · 3 gráfico · 4 mapa · 5 fuente**. Nada técnico a la vista: SQL y alternativas, escondidos | La card empieza por la frase. La tabla es compacta (primeras filas, «veure-ho tot» para el resto) y va antes que el gráfico. Mapa después. `QueryExplainer` y `VizSwitcher` plegados por defecto (las alternativas, tras un «Altres gràfics») |
 | Salidas (P10) | Puede no llevarse nada, o PNG/SVG, Excel/CSV o PDF. Power BI no | En primer plano en la card: imagen, Excel y PDF. CSV y Parquet en el menú. Power BI, fuera del primer plano |
 | Confianza (P12) | Lo que más desconfía: un gráfico que no encaja con la pregunta | El título del gráfico repite la pregunta en palabras llanas. El `motiu` del agente, visible en una línea bajo el gráfico (no solo en tooltip) |
-| Tono y orbe (P13–P15) | Institucional, cercana y transparente. Orbe protagonista, siempre visible. Claro y oscuro con interruptor | (E14) Tokens nuevos en `theme/tokens.css` con una paleta sobria e institucional (no pastel juguetón), con esquinas y textos amables. El orbe nunca desaparece; en el chat sigue a la izquierda (D04) con un tamaño digno. Tema oscuro activo con interruptor (**D63**, sustituye la parte de D39 que lo dejaba fuera) |
+| Tono y orbe (P13–P15) | Institucional, cercana y transparente. Orbe protagonista, siempre visible. Claro y oscuro con interruptor | (J15) Tokens nuevos en `theme/tokens.css` con una paleta sobria e institucional (no pastel juguetón), con esquinas y textos amables. El orbe nunca desaparece; en el chat sigue a la izquierda (D04) con un tamaño digno. Tema oscuro activo con interruptor (**D63**, sustituye la parte de D39 que lo dejaba fuera) |
 | Demo (P17–P18) | Para el jurado: impacto visual. Momentos «wow»: preguntar por voz y que el orbe responda, y descargar el informe o el Excel | Se pule primero: (1) inicio con orbe → pregunta por voz → transición → card; (2) la descarga del PDF/Excel al final de la demo |
-| Quitar / falta (P19–P20) | No se quita nada. Faltan gráficos más impresionantes y mapas 3D más fáciles de entender | Gráficos: animación de entrada, paleta nueva, etiquetas de valor, títulos claros (E15). Mapa 3D: leyenda de altura y color, cámara inicial que se entienda, etiquetas de las comarcas más altas y tooltip con el nombre y la cifra (J16) |
+| Quitar / falta (P19–P20) | No se quita nada. Faltan gráficos más impresionantes y mapas 3D más fáciles de entender | Gráficos: animación de entrada, paleta nueva, etiquetas de valor, títulos claros (E14). Mapa 3D: leyenda de altura y color, cámara inicial que se entienda, etiquetas de las comarcas más altas y tooltip con el nombre y la cifra (E14) |
 
-P16 (referencia visual) quedó sin contestar. Si alguien tiene una, la apunta en la descripción del PR de E14.
+P16 (referencia visual) quedó sin contestar. Si alguien tiene una, la apunta en la descripción del PR de J15.
 
 ### Fichas del cliente objetivo
 
