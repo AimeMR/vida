@@ -3,7 +3,7 @@
 export const TEXTOS_MAPA = {
   modes: {
     coropleta: 'Normal',
-    extrusio: 'Relleu 3D',
+    extrusio: 'Relleu',
     calor: 'Calor',
     comparativa: 'Comparativa',
   },
@@ -51,7 +51,7 @@ export const TEXTOS_MAPA = {
   senseDadesAmbit:
     'Aquesta consulta té dades de comarques catalanes; vista cartogràfica estatal sense valors assignats.',
   llegendaCalor: 'Intensitat de calor',
-  llegendaRelleu: 'Degradat de relleu',
+  llegendaRelleu: 'Alçada i color: valor',
   notaCanaries: 'Illes Canàries aproximades per facilitar la lectura',
   font: 'Límits: ICGC',
   fonts: {
