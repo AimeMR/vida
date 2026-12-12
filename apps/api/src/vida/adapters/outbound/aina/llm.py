@@ -348,7 +348,7 @@ _RE_RANG_ANYS_O_EDAT = re.compile(
 )
 _RE_NOMBRE_TEXT = re.compile(
     r"(?<![\w,])(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)(?!\w)"
-    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers))?",
+    r"(\s*(?:%|€|eur|punts?|habitants?|persones?|milers|milions?|milió|mil(?!\w)))?",
     re.IGNORECASE,
 )
 _RE_SQL_PLANA = re.compile(r"^(?:SELECT|WITH)\b", re.IGNORECASE)
@@ -492,6 +492,21 @@ def _verificar_xifres_i_etiquetes(text: str, fets: list[Fet], mostra: list[Fila]
             val = _parsejar_nombre_ca(raw)
             if val is None:
                 continue
+            # «2,37 milions» vale si alguna cifra real, redondeada a esas decimales, da 2,37
+            # (2.369.316 → 2,37 milions). Demo, A12.
+            escala = (
+                1_000_000.0
+                if unitat.lower().startswith("mili")
+                else 1_000.0
+                if unitat.lower() == "mil"
+                else 0.0
+            )
+            if escala:
+                decimals = len(raw.split(",")[1]) if "," in raw else 0
+                arrodonida = next(
+                    (v for v in tots if round(abs(v) / escala, decimals) == abs(val)), None
+                )
+                val = arrodonida if arrodonida is not None else val * escala
             # Ignorar años (1900–2099) y conteos pequeños sin unidad (p. ej. "5 municipis").
             if val.is_integer() and 1900 <= val <= 2099 and not unitat:
                 continue
