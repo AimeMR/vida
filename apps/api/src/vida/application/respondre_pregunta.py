@@ -814,6 +814,8 @@ class RespondrePregunta:
         frases = sintesi.frases_veu
         if comprovacio is not None and comprovacio.veredicte == "no_comprovable":
             frases = [text_final.replace("**", "")]
+        elif comprovacio is not None:
+            frases = passos_veu.amb_veredicte(frases, comprovacio.veredicte)
         if p.audio is not None and dims and not vistes:
             # Por voz no se pregunta por los niveles: se responde y se mencionan (D62, F6 de G13).
             frases = passos_veu.afegir_frase_nivells(frases, dims)

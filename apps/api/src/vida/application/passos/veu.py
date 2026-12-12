@@ -20,7 +20,7 @@ from pathlib import Path
 from vida.application.canal_events import CanalEvents
 from vida.application.ports import FitxersPort, TranscripcioPort, VeuPort
 from vida.domain.errors import ErrorVida, NoTrobat
-from vida.domain.models import DimensioNivells, Event, EventAudio, FrasePont
+from vida.domain.models import DimensioNivells, Event, EventAudio, FrasePont, Veredicte
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +51,34 @@ def afegir_frase_nivells(frases: list[str], dimensions: Sequence[DimensioNivells
     parts = [totals.get(o.id, f"per {o.etiqueta.lower()}") for o in altres]
     llista = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " i " + parts[-1]
     return [*frases, f"També tinc dades {llista}."]
+
+
+# Per veu, el veredicte més suau que a la UI (`docs/23` §7 i §9: «Fals» sona brusc).
+VEREDICTE_VEU: dict[Veredicte, str] = {
+    "cert": "Sí, és correcte",
+    "aproximat": "Més o menys",
+    "fals": "No ben bé",
+    "no_comprovable": "No ho puc comprovar",
+}
+
+_ETIQUETES_TEXT = ("És correcte", "És aproximat", "No és correcte", "No ho puc comprovar")
+
+
+def amb_veredicte(frases: list[str], veredicte: Veredicte) -> list[str]:
+    """Les `frases_veu` amb el veredicte davant de la primera (A30): «No ben bé: Barcelona…».
+
+    Si la síntesi ja comença amb l'etiqueta («És correcte.»), es treu per no repetir-la.
+    """
+    if not frases:
+        return [f"{VEREDICTE_VEU[veredicte]}."]
+    primera = frases[0].replace("**", "").strip()
+    for etiqueta in _ETIQUETES_TEXT:
+        if primera.startswith(etiqueta):
+            primera = primera[len(etiqueta) :].lstrip(" .:,")
+            break
+    if not primera:
+        return [f"{VEREDICTE_VEU[veredicte]}.", *frases[1:]]
+    return [f"{VEREDICTE_VEU[veredicte]}: {primera}", *frases[1:]]
 
 
 async def transcriure(audio: bytes, mime: str, stt: TranscripcioPort) -> str:

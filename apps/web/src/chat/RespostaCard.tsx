@@ -1,6 +1,6 @@
 import { FileText, Table2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -22,7 +22,7 @@ import { TEXTOS_INFORME } from '@/theme/textos/informe';
 
 import { Aclariment } from './Aclariment';
 import { ComprovacioBadge } from './ComprovacioBadge';
-import { textSenseEtiqueta } from './comprovacio';
+import { referenciaDe, textSenseEtiqueta } from './comprovacio';
 
 const ALLOWED_MARKDOWN_ELEMENTS = ['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'code'];
 
@@ -34,6 +34,7 @@ export interface RespostaCardProps {
 export function RespostaCard({ resposta, highlighted = false }: RespostaCardProps) {
   const vizRef = useRef<VizExportHandle>(null);
   const [vistaTaula, setVistaTaula] = useState(false);
+  const referencia = useMemo(() => referenciaDe(resposta.comprovacio), [resposta.comprovacio]);
 
   const specActivaId = useVida((s) => s.artefactes[resposta.consulta_id]?.specActivaId);
   const nivellActiu = useVida((s) => s.artefactes[resposta.consulta_id]?.nivellActiu ?? null);
@@ -145,6 +146,7 @@ export function RespostaCard({ resposta, highlighted = false }: RespostaCardProp
                   consultaId={resposta.consulta_id}
                   spec={activeSpec}
                   height={320}
+                  referencia={referencia}
                 />
               ) : null}
 
