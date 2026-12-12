@@ -2,54 +2,41 @@
 // i degradat continu multi-parada per al mode Relleu 3D. És presentació (com es pinta cada valor
 // que ja ve del backend), no un càlcul de dades noves.
 
-/** Fons blau marí per contrastar clarament la costa, les illes i els territoris. */
-export const FONS_MAR_BLAU_MARI = '#0f2544';
+// Estil «nit, cinematogràfic» (E14): fons gairebé negre, terra fosca i els valors en una rampa
+// tipus «magma» (violeta → gerd → taronja → groc pàl·lid) que brilla sobre el fosc: els territoris
+// més alts són els més lluminosos. Lluminositat monòtona (es llegeix com a «quantitat», no com a
+// categories) i validada amb el validador del skill dataviz (mode fosc, ordinal, sobre la terra).
 
-/** Fons blau marí profund en mode fosc. */
-export const FONS_MAR_FOSC = '#0a1628';
+/** Fons de l'escena: gairebé negre, una mica blau. */
+export const FONS_MAPA = '#0b0f17';
 
-/** Color neutre de terra per a territoris sense dada sobre el fons blau marí. */
-export const TERRA_SENSE_DADA = '#d4dde8';
+/** Terra sense dada: una mica més clara que el fons, perquè es vegi la silueta. */
+export const TERRA_SENSE_DADA = '#131a26';
 
-/** Color neutre de terra per a territoris sense dada en mode fosc. */
-export const TERRA_SENSE_DADA_FOSC = '#334155';
+/** Terra en mode calor. */
+export const TERRA_CALOR = '#151d2b';
 
-/** Color de terra fosca en mode calor perquè els punts groc→vermell destaquin amb nitidesa. */
-export const TERRA_CALOR = '#1b3459';
-
-/** Paleta d'alt contrast (5 colors clarament diferenciats) per al mode Normal i Comparativa. */
+/** 5 classes (quantils) per al mode Normal i la Comparativa. */
 export const PALETA_MAPA_NORMAL: readonly string[] = [
-  '#38bdf8', // blau cel viu
-  '#34d399', // verd maragda
-  '#facc15', // groc daurat
-  '#fb923c', // taronja intens
-  '#ef4444', // vermell fort
+  '#6a33a0',
+  '#b13a84',
+  '#e2575f',
+  '#f79a45',
+  '#fde68a',
 ];
 
-/**
- * Rampa degradada contínua per al mode Relleu 3D (9 parades riques en matís i lluminositat)
- * perquè cada comarca o territori tingui un to diferenciat segons el seu valor exacte.
- */
+/** Degradat continu del Relleu 3D i del mapa de calor. */
 export const RAMPA_RELLEU_3D: readonly string[] = [
-  '#1d4ed8', // blau cobalt profund
-  '#0284c7', // blau oceà
-  '#06b6d4', // cian viu
-  '#10b981', // maragda
-  '#84cc16', // verd llima càlid
-  '#eab308', // groc daurat
-  '#f97316', // taronja intens
-  '#ef4444', // vermell coral
-  '#b91c1c', // carmesí profund
+  '#6a33a0',
+  '#a3358a',
+  '#d4496c',
+  '#f27f43',
+  '#fbbd47',
+  '#fde68a',
 ];
 
-/** Rampa tèrmica groc → taronja → vermell fort per al mapa de calor i la seva llegenda. */
-export const RAMPA_MAPA_CALOR: readonly string[] = [
-  '#fef08a',
-  '#facc15',
-  '#fb923c',
-  '#ef4444',
-  '#991b1b',
-];
+/** Llegenda del mapa de calor: la mateixa rampa que el relleu. */
+export const RAMPA_MAPA_CALOR: readonly string[] = RAMPA_RELLEU_3D;
 
 export interface EscalaMapa {
   min: number;
@@ -124,6 +111,23 @@ export function expressioNivellQuantil(escala: EscalaMapa, floor: number): unkno
 }
 
 /**
+ * Normalitza `valor` linealment a `[floor, 1]` (mínim → `floor`, màxim → 1). Per a l'alçada del
+ * relleu 3D: l'alçada és proporcional al valor, de manera que el més alt destaca de debò.
+ * Territoris sense dada retornen 0.
+ */
+export function expressioNivellLineal(escala: EscalaMapa, floor: number): unknown[] {
+  if (escala.max <= escala.min) {
+    return ['case', ['has', 'valor'], Math.max(floor, 0.65), 0];
+  }
+  return [
+    'case',
+    ['has', 'valor'],
+    ['interpolate', ['linear'], ['get', 'valor'], escala.min, floor, escala.max, 1],
+    0,
+  ];
+}
+
+/**
  * Expressió de degradat continu específica per al mode Relleu 3D (`extrusio`).
  * Interpola linealment sobre el nivell normalitzat per quantils amb una modulació subtil i
  * determinista per `codi` (`contrast_codi`, en [-0.036, +0.036]) per distingir territoris contigus
@@ -135,11 +139,7 @@ export function expressioColorDegradat(
   campContrast = 'contrast_codi',
 ): unknown[] {
   const nivellBase = expressioNivellQuantil(escala, 0);
-  const posicio = [
-    'min',
-    1,
-    ['max', 0, ['+', nivellBase, ['coalesce', ['get', campContrast], 0]]],
-  ];
+  const posicio = ['min', 1, ['max', 0, ['+', nivellBase, ['coalesce', ['get', campContrast], 0]]]];
 
   const interp: unknown[] = ['interpolate', ['linear'], posicio];
   const darrer = RAMPA_RELLEU_3D.length - 1;

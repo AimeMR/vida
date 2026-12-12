@@ -1,0 +1,121 @@
+/* Estil «nit» dels controls i del tooltip de MapLibre (E14). Només dins de `.vida-mapa`. */
+
+.vida-mapa .maplibregl-ctrl-group {
+  background: rgba(11, 15, 23, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.vida-mapa .maplibregl-ctrl-group button + button {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.vida-mapa .maplibregl-ctrl-group button:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.vida-mapa .maplibregl-ctrl-group .maplibregl-ctrl-icon,
+.vida-mapa .maplibregl-ctrl-group svg {
+  filter: invert(1) brightness(1.15);
+}
+
+.vida-mapa .maplibregl-popup-content {
+  background: rgba(11, 15, 23, 0.88);
+  color: #f5f1e8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 8px 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.vida-mapa .maplibregl-popup-tip {
+  display: none;
+}
+
+/* Etiquetes dels 3 valors més alts: caixa de vidre, número de posició i una tija fins al lloc. */
+.vida-destacat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+/* L'animació va als fills: MapLibre posiciona el marcador amb un `transform` a l'arrel. */
+.vida-destacat > * {
+  opacity: 0;
+  animation: vida-destacat-entra 0.5s ease-out var(--retard, 0.9s) forwards;
+}
+
+.vida-destacat-caixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 999px;
+  background: rgba(11, 15, 23, 0.78);
+  border: 1px solid rgba(253, 230, 138, 0.35);
+  box-shadow:
+    0 0 18px rgba(251, 189, 71, 0.25),
+    0 8px 20px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  color: #f5f1e8;
+  white-space: nowrap;
+}
+
+.vida-destacat-pos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #1a1306;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.vida-destacat-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  font-size: 11px;
+}
+
+.vida-destacat-text strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vida-destacat-text span {
+  color: #fbbd47;
+  font-variant-numeric: tabular-nums;
+}
+
+.vida-destacat-tija {
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(to bottom, rgba(253, 230, 138, 0.8), rgba(253, 230, 138, 0));
+}
+
+@keyframes vida-destacat-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vida-destacat > * {
+    animation: none;
+    opacity: 1;
+  }
+}
