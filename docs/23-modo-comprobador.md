@@ -213,9 +213,8 @@ Qué se cambió por el camino (A28 y A31):
 - Con `no_comprovable`, el texto es el motivo fijo y el LLM no lo redacta. Antes la síntesis llegó a juzgar la afirmación sin tener datos.
 - La instrucción de síntesis da el sentido de la diferencia («un 16,7 % superior a la real») y, con `cert` o `aproximat`, prohíbe contradecir el veredicto.
 
-Revisión con `make mocks` (Chrome headless, claro y oscuro): la etiqueta, la línea «Dit · Real · diferència · any · font», el motivo y el botón «Comprova-ho» activo se ven bien con los dos fixtures. Las respuestas de una sola cifra se pintaban solo como texto y el KPI con «Dit: 2 milions» no salía. Ahora, en modo comprobador, el KPI se muestra.
+Revisión con `make mocks` (Chrome headless, claro y oscuro): la etiqueta, la línea «Dit · Real · diferència · any · font», el motivo y el botón «Comprova-ho» activo se ven bien con los dos fixtures. Las respuestas de una sola cifra se pintaban solo como texto y el KPI con «Dit: 2 milions» no salía. Ahora, en modo comprobador, el KPI se muestra. El botón «Comprova-ho» se desactivaba al pasar de la pantalla de inicio al chat; ahora su estado vive en el store (`modeComprovar`) y se mantiene.
 
 Pendiente:
 - La línea de barras (`markLine`) solo sale en `valor` con barras, y ningún fixture tiene esa combinación, así que no se ha visto.
-- El botón «Comprova-ho» se desactiva al pasar de la pantalla de inicio al chat, porque el composer se vuelve a montar.
 - Una prueba de voz con micrófono (STT).
