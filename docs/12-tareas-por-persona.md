@@ -20,9 +20,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | Guarda SQL (con las reglas de calidad de E12), guarda de la pregunta, `/seguretat/bloquejades` | ✅ (PR #47) |
 | Voz: STT, TTS por frases, `AudioQueue`, frases puente y «Torna-ho a dir» | ✅ probado con Aina real. Falta probarlo con respuestas reales del pipeline |
 | Pipeline agéntico (2A/2B, agente SQL escalonado, síntesis visual, 90 s) con G10 y la coherencia territorial de G11 | ✅ integrado (PR #46). **Falta repetir la batería real** con todo junto |
-| Niveles y granularidad (D62, `docs/16`) | 🟡 contrato, catálogo y dominio hechos (A20 (1)–(3)). El usuario aún no ve nada: faltan G12 (backend) y J14 (card y pestañas) |
+| Niveles y granularidad (D62, `docs/16`) | 🟡 contrato, catálogo, dominio y mapa (A20) y la card con pestañas (J14, con mocks) hechos. Falta **G12**: hasta entonces el backend real no pregunta ni devuelve `per_nivell` |
 
-**Camino crítico:** repetir la batería real → integración `i3` → A12 (ensayo, h 18–22). D62 va en paralelo: si G12 y J14 no llegan a `i4` (h 18), pasan a `i6-extres` sin tocar el MVP.
+**Camino crítico:** repetir la batería real → integración `i3` → A12 (ensayo, h 18–22). D62 va en paralelo: si G12 no llega a `i4` (h 18), pasa a `i6-extres` sin tocar el MVP.
 
 ### Niveles y granularidad (D62): dónde está cada pieza
 
@@ -30,9 +30,9 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 | --- | --- | --- | --- |
 | A20 (1) contrato y fixtures | Aimé | ✅ PR #48 | — |
 | A20 (2) bloques `nivells`/`mesures` del catálogo y `CatalegPort.nivells()`/`mesures()` | Aimé | ✅ PR #51 | — |
-| A20 (3) `domain/nivells.py` y `fets_resum()` | Aimé | ✅ | — |
-| A20 (4) `MapaCatalunya` con los niveles de `per_nivell` | Aimé | ⬜ | (1) |
-| J14 card de niveles, pestañas y mocks | Jose | ⬜ **ya se puede empezar** | (1) |
+| A20 (3) `domain/nivells.py` y `fets_resum()` | Aimé | ✅ PR #53 | — |
+| A20 (4) `MapaCatalunya` con los niveles de `per_nivell` | Aimé | ✅ | (1) |
+| J14 card de niveles, pestañas, mocks y los 3 extras | Jose | ✅ PR #52 | (1) |
 | G12 Fase 3b (preguntar, SQL por nivel, `per_nivell`) | Gerard | ⬜ **ya se puede empezar** | (3) |
 | E13 la guarda acepta la SQL de agregación | Enric | ⬜ (1) probablemente hecho: la guarda ya deja pasar las 5 SQL de prueba de A20 | (3) |
 
@@ -51,19 +51,18 @@ Cada fichero del repo tiene **un único dueño**. Solo su dueño (o la IA que us
 ### Siguientes pasos (h 15,5 → h 22)
 
 **Aimé**
-1. A20 (4): mapa desde `per_nivell`.
-2. **Repetir la batería real** (municipio, comarca con mapa, evolución, pirámide, follow-up, `fora_abast`) y apuntar aquí el resultado.
-3. Integración `i3` → `main` (necesita permiso) y abrir `fase/i4-visual`.
-4. A12 (h 18–22): ensayo general, plan B con fakes, prueba sin wifi, guion del pitch.
-5. Extras: A19, A14, A13.
+1. **Repetir la batería real** (municipio, comarca con mapa, evolución, pirámide, follow-up, `fora_abast`) y apuntar aquí el resultado.
+2. Integración `i3` → `main` (necesita permiso) y abrir `fase/i4-visual`.
+3. A12 (h 18–22): ensayo general, plan B con fakes, prueba sin wifi, guion del pitch.
+4. Extras: A19, A14, A13.
 
 **Gerard**
 1. **G12** (D62, ya desbloqueado).
 2. G11 (3.2) si da tiempo.
 
 **Jose**
-1. **J14** con los fixtures `resposta_aclariment_nivells.json` y `resposta_per_nivell.json`.
-2. J9 en el navegador con respuestas reales.
+1. Volver a poner el botón Power BI en la card (quitado en el PR #49).
+2. J9 en el navegador con respuestas reales; J14 con la API real cuando llegue G12.
 3. Extras: J12 y J11.
 
 **Enric**
@@ -187,7 +186,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | A17 ✅ | 13–14 | P14-1/2/3 Informe PDF (antes G7–G8, D61): `GenerarInforme` en segundo plano (`generant` → `llest`/`error`), PDF con matplotlib (portada con resumen y cifras clave; una página por consulta con gráfico, tabla, consulta y fuentes; paginación automática). El frontend (`InformeDialog`, slice, queries, textos) ya estaba | `p14-informe/pdf` | `generar_informe.py`, `outbound/informe/`, `http/informes.py`, frontend del informe | — | Descarga el PDF desde la card |
 | A18 ✅ | 14–16 | Mapa según los datos: **(1)** `MapaCatalunya` ofrece Comarques/Municipis solo con los niveles que traen datos (`geo.nivell` y `geo.alternatiu` si tiene algún valor; con uno solo, sin selector) y el ámbito lo decide `detectarTerritori(geo)` sin selector (Espanya no aparece mientras los datos sean de Catalunya; las geometrías de Jose se quedan); **(2)** pistas en `v_poblacio_any.yaml`: «només el total de Catalunya» y la SQL por comarques sobre `poblacio_municipis`; **(3)** contrato (PR #38): `Geo.alternatiu` opcional con el esquema `GeoNivell` (misma forma que `Geo`), fixture `resposta_mapa_comparativa` con `alternatiu` a nivel municipio | `p11-mapes/nivells-dades` (contrato en `contract/geo-alternatiu`) | `answer/map/MapaCatalunya.tsx`, `data/catalog/v_poblacio_any.yaml`, `packages/contracts/`, `domain/models.py`, `docs/06` | — | Sin botones ni ámbitos vacíos; con `alternatiu`, los dos niveles pintan datos |
 | A19 ⬜ | Extra | Datos de España para el ámbito Espanya: padrón del INE (API JSON `servicios.ine.es/wstempus/js/ES/DATOS_TABLA/{id}`, tablas 33781, 33956, 68065), renta municipal del INE (ADRH, operación 353), paro registrado por municipio del SEPE (datos.gob.es) y `dim_territori_espanya` (municipio → provincia → CCAA con el código INE de 5 dígitos). Fuera de Catalunya, provincia y CCAA en vez de comarca (las comarcas agrarias del MAPA son otra división) | `p03-datos/espanya` | `data/scripts/`, `data/catalog/`, `ingerir_dataset.py` | — | Una pregunta por provincias pinta el mapa de España |
-| A20 🟡 | 15–17 | Niveles y granularidad, parte de Aimé (D62, `docs/16` §4–§5): **✅ (1)** contrato (PR #48): `Aclariment.tipus`/`dimensions`, `DimensioNivells`, `OpcioNivell`, `NovaConsulta.nivells`/`consulta_origen_id`/`preguntar_nivells`, `Visualitzacio.per_nivell`, `VistaNivell`, `Resposta.nivells_disponibles` y los fixtures `resposta_aclariment_nivells.json` y `resposta_per_nivell.json`; **✅ (2)** (PR #51) bloques `nivells`/`mesures` en los 7 YAML de datos y `CatalegPort.nivells()`/`mesures()`; **✅ (3)** `domain/nivells.py` (`nivells_disponibles`, `com_calcular`, `cal_preguntar`, `text_pregunta`, `sql_agregada`), `NoAgregable` en `errors.py` y `fets_resum()` en `fets.py`; **⬜ (4)** `MapaCatalunya` toma los niveles de `per_nivell` si llega | `contract/nivells` → `p05-orquestacio/nivells-cataleg` → `p05-orquestacio/nivells-domini` → `p11-mapes/per-nivell` | `packages/contracts/`, `domain/{models,nivells,fets,errors}.py`, `data/catalog/`, `ports.py`, `outbound/duckdb/cataleg.py`, `fakes/cataleg.py`, `answer/map/` | — | Fixtures válidos; `sql_agregada` da provincias y comarcas que suman el total de Catalunya (8.034.743 en 2024) ✅ |
+| A20 ✅ | 15–17 | Niveles y granularidad, parte de Aimé (D62, `docs/16` §4–§5): **✅ (1)** contrato (PR #48): `Aclariment.tipus`/`dimensions`, `DimensioNivells`, `OpcioNivell`, `NovaConsulta.nivells`/`consulta_origen_id`/`preguntar_nivells`, `Visualitzacio.per_nivell`, `VistaNivell`, `Resposta.nivells_disponibles` y los fixtures `resposta_aclariment_nivells.json` y `resposta_per_nivell.json`; **✅ (2)** (PR #51) bloques `nivells`/`mesures` en los 7 YAML de datos y `CatalegPort.nivells()`/`mesures()`; **✅ (3)** `domain/nivells.py` (`nivells_disponibles`, `com_calcular`, `cal_preguntar`, `text_pregunta`, `sql_agregada`), `NoAgregable` en `errors.py` y `fets_resum()` en `fets.py`; **✅ (4)** con `per_nivell`, `MapaCatalunya` deja el nivel a las pestañas de J14 (sin su selector ni `geo.alternatiu`) | `contract/nivells` → `p05-orquestacio/nivells-cataleg` → `p05-orquestacio/nivells-domini` → `p11-mapes/per-nivell` | `packages/contracts/`, `domain/{models,nivells,fets,errors}.py`, `data/catalog/`, `ports.py`, `outbound/duckdb/cataleg.py`, `fakes/cataleg.py`, `answer/map/` | — | Fixtures válidos; `sql_agregada` da provincias y comarcas que suman el total de Catalunya (8.034.743 en 2024) ✅ |
 
 ## 5. Jose · web base, respuesta, gráficos y orbe (estados y deformación)
 
@@ -207,7 +206,7 @@ El dueño lo hace en su próxima rama de paso. Si bloquea a alguien, va primero.
 | — | 19–21 | Descanso | — | — | — | — |
 | J12 🟡 | Extra | Los 9 tipos de gráfico restantes en frontend (`chartFactory/<tipus>.ts`, uno por rama) | `p07-viz/<tipus>` | `answer/chartFactory/<tipus>.ts` | — | Un fixture por tipo |
 | J13 ✅ | Extra | PNG/SVG del gráfico | `p07-viz/export-imatge` | `answer/VizSwitcher.tsx` | — | Descarga la imagen |
-| J14 ⬜ | 15–18 | Niveles y granularidad, parte de Jose (D62, `docs/16` §6): **(1)** `Aclariment.tsx` con `tipus: nivells`: chips con casilla por dimensión, `demanat` preseleccionado, «Consultar» y «Només el que he demanat»; acción `respondreNivells()` en `conversa.ts`; **(2)** pestañas de nivel con `per_nivell` encima de `VizSwitcher` (`artefactes[id].nivellActiu`) y `DataTable` del nivel activo; **(3)** mocks con los dos fixtures nuevos. Extra: chips «Afegeix nivells», «Recorda-ho en aquesta conversa» y selector «Nivells» del composer | `p06-resposta/nivells` | `chat/Aclariment.tsx`, `answer/`, `state/slices/{conversa,artefactes,preferencies}.ts`, `api/mocks/`, `textos/comu.ts`, `composer/` | A20 (1) (contrato y fixtures) | Recorrido de `docs/16` §9 con mocks |
+| J14 ✅ | 15–18 | Niveles y granularidad, parte de Jose (D62, `docs/16` §6): **(1)** `Aclariment.tsx` con `tipus: nivells`: chips con casilla por dimensión, `demanat` preseleccionado, «Consultar» y «Només el que he demanat»; acción `respondreNivells()` en `conversa.ts`; **(2)** pestañas de nivel con `per_nivell` encima de `VizSwitcher` (`artefactes[id].nivellActiu`) y `DataTable` del nivel activo; **(3)** mocks con los dos fixtures nuevos. Extra: chips «Afegeix nivells», «Recorda-ho en aquesta conversa» y selector «Nivells» del composer | `p06-resposta/nivells` | `chat/Aclariment.tsx`, `answer/`, `state/slices/{conversa,artefactes,preferencies}.ts`, `api/mocks/`, `textos/comu.ts`, `composer/` | A20 (1) (contrato y fixtures) | Recorrido de `docs/16` §9 con mocks |
 
 ## 6. Gerard · Pipeline agéntico completo (D56–D60) e informe PDF manual
 
