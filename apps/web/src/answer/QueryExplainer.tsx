@@ -1,10 +1,11 @@
 import hljs from 'highlight.js/lib/core';
 import sql from 'highlight.js/lib/languages/sql';
-import { Check, ChevronDown, ChevronUp, Code2, Copy, MessageSquareText } from 'lucide-react';
+import { Check, Code2, Copy, MessageSquareText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import type { ConsultaExplicada } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { Tabs } from '@/components/ui/tabs';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 
@@ -34,22 +35,25 @@ export function QueryExplainer({ consulta }: { consulta: ConsultaExplicada }) {
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+    <>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        onClick={() => setOpen(true)}
+        className="inline-flex shrink-0 items-center gap-1.5 border-0 bg-transparent p-0 text-xs font-medium text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline cursor-pointer"
       >
-        <span className="inline-flex items-center gap-2">
-          <Code2 className="h-3.5 w-3.5" />
-          {TEXTOS_COMU.explainer.titol}
-        </span>
-        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        <Code2 className="h-3.5 w-3.5 shrink-0" />
+        <span>{TEXTOS_COMU.explainer.titol}</span>
       </button>
 
-      {open ? (
-        <div className="border-t border-[var(--border-subtle)] px-4 py-3">
-          <div className="mb-3 flex items-center justify-between gap-2">
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title={TEXTOS_COMU.explainer.titol}
+        closeLabel={TEXTOS_COMU.tanca}
+        className="max-w-2xl"
+      >
+        <div className="flex flex-col gap-3 overflow-y-auto">
+          <div className="flex items-center justify-between gap-2">
             <Tabs
               value={tab}
               onChange={setTab}
@@ -80,12 +84,12 @@ export function QueryExplainer({ consulta }: { consulta: ConsultaExplicada }) {
               {consulta.explicacio}
             </p>
           ) : (
-            <pre className="vida-sql-code select-text overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+            <pre className="vida-sql-code select-text overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               <code dangerouslySetInnerHTML={{ __html: highlightedSql }} />
             </pre>
           )}
         </div>
-      ) : null}
-    </div>
+      </Dialog>
+    </>
   );
 }
