@@ -7,7 +7,7 @@ L'utilitza `visualitzacio.py` (Gerard, D58/D60) quan l'agent proposa un mapa:
   (`geo`, `dades`, `codificacio` i `opcions.mode_mapa`).
 - `puntuar_mapa(perfil, resultat)`: detecció automàtica sense proposta (motor D14, obsolet).
 
-Regles (docs/06-visualizacion.md, «Mapas»):
+Regles (docs/06-visualitzacio.md, «Mapas»):
 
 - Territorial: columna `codi_geo`, o anomenada `codi_comarca`/`codi_municipi`/`codi_provincia`/
   `codi_ccaa`. El nivell surt del perfil, del nom o de la longitud dels codis

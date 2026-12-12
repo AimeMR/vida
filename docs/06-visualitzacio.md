@@ -22,7 +22,7 @@ flowchart LR
 
 ## Esquema de proposta de l'agent (`PropostaVisualitzacio`)
 
-La crida JSON de Fase 4 (`sintesi_visualitzacio.md`, detall a [08-ia-y-agente.md](08-ia-y-agente.md)) retorna `visualitzacions`: llista ordenada d'1 a 4 elements (el primer és `principal`, la resta `alternatives`), cadascun amb:
+La crida JSON de Fase 4 (`sintesi_visualitzacio.md`, detall a [08-ia-i-agent.md](08-ia-i-agent.md)) retorna `visualitzacions`: llista ordenada d'1 a 4 elements (el primer és `principal`, la resta `alternatives`), cadascun amb:
 
 ```jsonc
 {

@@ -1,7 +1,7 @@
 """Descàrrega de les dades obertes a `data/raw/` (P3-1). Només s'usa offline, amb `make ingest`.
 
 Cada font es guarda tal qual (JSON o, les de l'INE, CSV) i no es torna a descarregar si ja
-existeix, llevat de `--force`. Les fonts de l'INE s'expliquen a `docs/21-datos-ine.md` (A19).
+existeix, llevat de `--force`. Les fonts de l'INE s'expliquen a `docs/21-dades-ine.md` (A19).
 """
 
 import json

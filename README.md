@@ -65,7 +65,7 @@ flowchart LR
 | `alia-40b` | SQL complexa, extracció d'afirmacions, proposta de gràfics i redacció |
 | `matxa-tts-ca` | Text → veu, frase a frase |
 
-Detall del pipeline: [`docs/08-ia-y-agente.md`](docs/08-ia-y-agente.md) · Diagrama: [`Diagrama de modelos.png`](Diagrama%20de%20modelos.png).
+Detall del pipeline: [`docs/08-ia-i-agent.md`](docs/08-ia-i-agent.md) · Diagrama: [`Diagrama de models.png`](Diagrama%20de%20models.png).
 
 ## Dades
 
@@ -81,7 +81,7 @@ Totes les dades són obertes i oficials. Es descarreguen i es carreguen a DuckDB
 | Població per municipi | Espanya | INE · Xifres oficials del padró |
 | Renda de les llars | Espanya, per província i comunitat | INE · Atles de distribució de renda |
 
-Catàleg i cobertura: [`docs/07-datos-e-ingesta.md`](docs/07-datos-e-ingesta.md) i [`docs/22-datos-disponibles.md`](docs/22-datos-disponibles.md).
+Catàleg i cobertura: [`docs/07-dades-i-ingesta.md`](docs/07-dades-i-ingesta.md) i [`docs/22-dades-disponibles.md`](docs/22-dades-disponibles.md).
 
 ## Arquitectura
 
@@ -92,7 +92,7 @@ apps/api/            Backend · Python 3.12 + FastAPI, arquitectura hexagonal
 apps/web/            Frontend · React 19 + TypeScript + Vite
 packages/contracts/  openapi.yaml (font de veritat) + fixtures
 data/                catalog/*.yaml (catàleg de dades) · scripts d'ingesta
-docs/                Documentació tècnica (comença per docs/00-indice.md)
+docs/                Documentació tècnica (comença per docs/00-index.md)
 ```
 
 - **Backend** (`apps/api`): dependències sempre cap a dins (`adapters → application → domain`). El domini és pur i calcula tots els números. Els adaptadors parlen amb Aina, DuckDB (dades, només lectura), SQLite (converses) i el disc (Parquet, MP3, PDF). Les respostes arriben al navegador per SSE.
@@ -171,7 +171,7 @@ Les respostes surten dels fixtures del contracte: serveixen per programar, no pe
 - **Registre:** els intents bloquejats es poden veure a `GET /api/v1/seguretat/bloquejades`.
 - **Secrets:** la clau d'Aina només al `.env` del backend.
 
-Detall: [`docs/09-seguridad.md`](docs/09-seguridad.md).
+Detall: [`docs/09-seguretat.md`](docs/09-seguretat.md).
 
 ## Estat del projecte
 
@@ -196,20 +196,20 @@ Rendiment mesurat amb Aina real ([`docs/20`](docs/20-proves-e2e-experimentals.md
 
 ## Documentació
 
-La documentació tècnica és en català i comença a [`docs/00-indice.md`](docs/00-indice.md). Els documents més útils:
+La documentació tècnica és en català i comença a [`docs/00-index.md`](docs/00-index.md). Els documents més útils:
 
 | Document | Contingut |
 | --- | --- |
-| [`docs/01`](docs/01-vision-y-alcance.md) | Visió i abast |
+| [`docs/01`](docs/01-visio-i-abast.md) | Visió i abast |
 | [`docs/02`](docs/02-arquitectura.md) | Arquitectura |
-| [`docs/05`](docs/05-contrato-api.md) | Contracte de l'API |
-| [`docs/08`](docs/08-ia-y-agente.md) | Pipeline d'IA i agent SQL |
-| [`docs/12`](docs/12-tareas-por-persona.md) | Tasques i propietat dels fitxers |
-| [`docs/23`](docs/23-modo-comprobador.md) | Mode comprovador |
+| [`docs/05`](docs/05-contracte-api.md) | Contracte de l'API |
+| [`docs/08`](docs/08-ia-i-agent.md) | Pipeline d'IA i agent SQL |
+| [`docs/12`](docs/12-tasques-per-persona.md) | Tasques i propietat dels fitxers |
+| [`docs/23`](docs/23-mode-comprovador.md) | Mode comprovador |
 | [`docs/24`](docs/24-guio-demo.md) | Guió de la demo |
-| [`docs/decisiones.md`](docs/decisiones.md) | Registre de decisions |
+| [`docs/decisions.md`](docs/decisions.md) | Registre de decisions |
 
-**Abans de programar:** llegeix [`AGENTS.md`](AGENTS.md) (normes per a persones i per a qualsevol IA) i busca la teva tasca a `docs/12`. El treball va per branques de tasca que s'integren en fases (`main ← fase/… ← pNN-…/…`); detall a [`docs/10-flujo-de-trabajo.md`](docs/10-flujo-de-trabajo.md).
+**Abans de programar:** llegeix [`AGENTS.md`](AGENTS.md) (normes per a persones i per a qualsevol IA) i busca la teva tasca a `docs/12`. El treball va per branques de tasca que s'integren en fases (`main ← fase/… ← pNN-…/…`); detall a [`docs/10-flux-de-treball.md`](docs/10-flux-de-treball.md).
 
 ## Equip
 

@@ -15,7 +15,7 @@ import { buildPiramide } from './piramide';
 import type { ChartBuilder, ChartFactoryContext, EChartsOption } from './shared';
 import { buildTreemap } from './treemap';
 
-// Registre complet dels 16 tipus del catàleg (docs/06-visualizacion.md)
+// Registre complet dels 16 tipus del catàleg (docs/06-visualitzacio.md)
 export type RendererKind = 'echarts' | 'kpi' | 'mapa' | 'taula';
 
 export const RENDERER_BY_TIPUS: Record<TipusGrafic, RendererKind> = {

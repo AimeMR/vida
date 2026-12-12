@@ -8,7 +8,7 @@
   - **Codex / OpenAI:** llegeix `AGENTS.md` tota sola.
   - **Gemini (CLI o Antigravity):** digues-li en començar «Llegeix `AGENTS.md` i l'`AGENTS.md` de la carpeta on treballarem», o configura `AGENTS.md` com a fitxer de context.
   - **Qualsevol altra:** enganxa `AGENTS.md` al principi de la conversa.
-- **Digues a la teva IA qui ets** (Aimé, Jose, Gerard o Enric) i la tasca (`P9-2`). Així sap quins fitxers pot tocar (`docs/12-tareas-por-persona.md`).
+- **Digues a la teva IA qui ets** (Aimé, Jose, Gerard o Enric) i la tasca (`P9-2`). Així sap quins fitxers pot tocar (`docs/12-tasques-per-persona.md`).
 - `.claude/` (ordres i subagents de Claude Code) és opcional; a `.gitignore` hi ha la línia comentada per no pujar-la.
 
 ## Git: branques per fase (D45, D54)
@@ -49,8 +49,8 @@ main  ←  fase/<integració>  ←  pNN-<part>/<tasca>
 
 ## Repartiment i pla
 
-- **Pla per parts, tall de l'MVP i fases:** `docs/11-plan-de-implementacion.md`.
-- **Tasques de cada persona, fitxers que pot tocar i ordre:** `docs/12-tareas-por-persona.md`.
+- **Pla per parts, tall de l'MVP i fases:** `docs/11-pla-implementacio.md`.
+- **Tasques de cada persona, fitxers que pot tocar i ordre:** `docs/12-tasques-per-persona.md`.
 - **Tall de l'MVP: 8:00 del 12 de desembre (D51).**
 
 ## Definició de fet

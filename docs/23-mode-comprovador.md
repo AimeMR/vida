@@ -14,7 +14,7 @@ L'usuari diu o escriu una afirmació amb una dada. VIDA:
 
 Exemple de resposta: «No ben bé. Barcelona tenia 1.713.247 habitants el 2025 (Idescat), un 14 % menys dels 2 milions que dius.»
 
-Només es comprova el que és a [docs/22](22-datos-disponibles.md): població, edat, atur i renda de Catalunya, i població i renda d'Espanya. La resta és **no comprovable** amb el motiu («no tinc dades d'atur d'Espanya»), mai «fals».
+Només es comprova el que és a [docs/22](22-dades-disponibles.md): població, edat, atur i renda de Catalunya, i població i renda d'Espanya. La resta és **no comprovable** amb el motiu («no tinc dades d'atur d'Espanya»), mai «fals».
 
 ## 2. Tipus d'afirmació
 

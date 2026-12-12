@@ -1,7 +1,7 @@
 # 19 · Proves de punta a punta (G13 · `fase/i4-visual`)
 
 > **Autor:** Gerard (`p15-demo/proves-e2e`, commit base `9408a26`) · **Data:** 12 des. 2026 (03:25–04:36)
-> **Metodologia:** [`docs/17-validacion-pipeline.md`](17-validacion-pipeline.md) (Nivell 0 determinista + **2 passades completes** en viu contra Aina real sobre els 37 casos `E01`–`E30b`, 5 grups metamòrfics `M01`–`M05`, bateria de veu E2E `STT → Pipeline → TTS` i encreuament amb les fitxes de client objectiu de [`docs/18-cuestionario-cliente-objetivo.md`](18-cuestionario-cliente-objetivo.md)).
+> **Metodologia:** [`docs/17-validacio-pipeline.md`](17-validacio-pipeline.md) (Nivell 0 determinista + **2 passades completes** en viu contra Aina real sobre els 37 casos `E01`–`E30b`, 5 grups metamòrfics `M01`–`M05`, bateria de veu E2E `STT → Pipeline → TTS` i encreuament amb les fitxes de client objectiu de [`docs/18-questionari-client-objectiu.md`](18-questionari-client-objectiu.md)).
 > **Abast de G13:** només mesura i documenta; no modifica codi d'aplicació. Els errors detectats s'assignen més avall al seu propietari amb el format `[PETICIÓ]` (`docs/12` §3). Les traces JSONL completes queden desades a `apps/api/scratch/evals/` (ignorat per git).
 
 ---

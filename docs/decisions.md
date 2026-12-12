@@ -33,7 +33,7 @@ S'afegeix una fila per cada canvi; no s'esborra mai una fila (si una decisió ca
 
 ## Stack
 
-Resum: ChartSpec principal + alternatives des del backend; Tailwind + shadcn/ui, Motion, TanStack Query, MapLibre, vad-web; Polars a la ingesta; TTS per frases i frases pont; Parquet temporal per resultat; SQLite per a converses. Detall a [04](04-frontend.md) i [05](05-contrato-api.md).
+Resum: ChartSpec principal + alternatives des del backend; Tailwind + shadcn/ui, Motion, TanStack Query, MapLibre, vad-web; Polars a la ingesta; TTS per frases i frases pont; Parquet temporal per resultat; SQLite per a converses. Detall a [04](04-frontend.md) i [05](05-contracte-api.md).
 
 ## Contracte, visualització i eines
 
@@ -79,7 +79,7 @@ Resum: ChartSpec principal + alternatives des del backend; Tailwind + shadcn/ui,
 | D52 | Abast | **L'informe PDF (des de la card) és requisit mínim de l'MVP. Power BI és un extra:** URL CSV estable, `.pbids` i `PowerBiMenu` van després de l'MVP. L'Excel d'una resposta continua a l'MVP | Modifica D22 i D51 | Requisit del repte; Power BI no és imprescindible per a la demo |
 | D53 | Eines | **Regles per a qualsevol IA** (Claude, OpenAI/Codex, Gemini): les regles viuen a `AGENTS.md` (arrel i una per carpeta principal), en Markdown sense sintaxi pròpia de cap eina. `CLAUDE.md` només importa `AGENTS.md`. La configuració de Claude Code (`.claude/`) és opcional i queda comentada a `.gitignore` | Substitueix D41 | Cada membre fa servir una IA diferent |
 | D54 | Equip | **Fases = integracions:** `fase/i1-esqueleto`, `fase/i2-text`, `fase/i3-veu-informe`, `fase/i4-visual`, `fase/i5-mvp`, `fase/i6-extres`. Branques de pas `pNN-<part>/<tasca>` contra la fase oberta en aquell moment | Concreta D45 | Uneix el flux de branques amb el pla per parts |
-| D55 | Equip | **Propietat exclusiva de fitxers:** cada fitxer o carpeta té un únic propietari (`docs/12-tareas-por-persona.md`). Ni una persona ni la seva IA editen fitxers d'un altre: es demana el canvi al propietari | Amplia D45 | Que no hi hagi conflictes entre 4 persones i 4 IA |
+| D55 | Equip | **Propietat exclusiva de fitxers:** cada fitxer o carpeta té un únic propietari (`docs/12-tasques-per-persona.md`). Ni una persona ni la seva IA editen fitxers d'un altre: es demana el canvi al propietari | Amplia D45 | Que no hi hagi conflictes entre 4 persones i 4 IA |
 
 ## Pipeline agèntic definitiu (D56–D60)
 

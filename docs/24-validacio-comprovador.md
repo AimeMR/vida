@@ -1,6 +1,6 @@
 # 24 · Validació no determinista del mode comprovador
 
-> **Ús directe i abast:** aquest document és l'**especificació operativa** per validar de punta a punta el **mode comprovador** implementat a VIDA ([`docs/23-modo-comprobador.md`](23-modo-comprobador.md), D65, versió 1: `valor` i `comparacio` per text, botó «Comprova-ho» i veu), ja sigui manualment o mitjançant un script temporal a `apps/api/scratch/` (ignorat per git). Respecta `AGENTS.md` §2.8 (**sense fitxers de test** al repo), D56 (**sense memòria cau ni codificació fixa** de frases estrella) i D57 (quota compartida de l'equip: **60 req/min i 20 concurrents**).
+> **Ús directe i abast:** aquest document és l'**especificació operativa** per validar de punta a punta el **mode comprovador** implementat a VIDA ([`docs/23-mode-comprovador.md`](23-mode-comprovador.md), D65, versió 1: `valor` i `comparacio` per text, botó «Comprova-ho» i veu), ja sigui manualment o mitjançant un script temporal a `apps/api/scratch/` (ignorat per git). Respecta `AGENTS.md` §2.8 (**sense fitxers de test** al repo), D56 (**sense memòria cau ni codificació fixa** de frases estrella) i D57 (quota compartida de l'equip: **60 req/min i 20 concurrents**).
 >
 > **Regla antibiaix:** cap família d'afirmacions no s'etiqueta a priori com a «fàcil» ni «difícil», ni es limita l'avaluació a les 9 frases de demo de `docs/23` §5. Totes les cel·les de la matriu ortogonal (àmbits Catalunya/Espanya, mesures, comparadors, fronteres de tolerància, ambigüitat ciutat/província, controls de no-activació, seguretat i veu) s'avaluen amb el mateix rigor i el **rànquing de febleses surt empíricament** de la taxa d'error, la matriu de confusió de veredictes i la latència observades.
 
@@ -80,7 +80,7 @@ Cada cas de validació s'etiqueta amb les seves coordenades en aquests 5 eixos e
 
 ## 4. Banc llavor executable (`C01`–`C30`)
 
-Aquest banc serveix per executar complet el **Nivell 2** (els 30 blocs; 37 subcasos incloent-hi els compostos `C24`–`C30`) o mostrejar **Nivell 1** (14–16 casos que cobreixen tots els valors de cada eix, rotant entre passades). Totes les xifres de referència de Catalunya estan comprovades directament a `data/vida.duckdb` i les d'Espanya a [`docs/22`](22-datos-disponibles.md) i [`docs/23`](23-modo-comprobador.md) §5 i §11.
+Aquest banc serveix per executar complet el **Nivell 2** (els 30 blocs; 37 subcasos incloent-hi els compostos `C24`–`C30`) o mostrejar **Nivell 1** (14–16 casos que cobreixen tots els valors de cada eix, rotant entre passades). Totes les xifres de referència de Catalunya estan comprovades directament a `data/vida.duckdb` i les d'Espanya a [`docs/22`](22-dades-disponibles.md) i [`docs/23`](23-mode-comprovador.md) §5 i §11.
 
 > **Com executar cada cas contra l'API:** enviar `POST /api/v1/consultes` amb `{"pregunta": "...", "conversa_id": <id o null>, "resposta_veu": <false o true>, "mode": <"preguntar" o "comprovar">}` (i per a `C30`, `POST /api/v1/consultes/veu` amb WAV generat per `matxa-tts-ca` o gravat a 16 kHz mono, sense camp `mode`) i consumir `GET /api/v1/consultes/{consulta_id}/events` fins a `event: resultat` + `event: fi` (o `event: error`). Alternativament, invocar `RespondrePregunta` des d'`apps/api/scratch/`.
 

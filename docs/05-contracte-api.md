@@ -130,7 +130,7 @@ Camps opcionals afegits sobre la v1.1, a `Geo` i `GeoNivell`:
 
 Amb `ambit: espanya` els codis són de l'INE: municipi de 5 dígits (`"08019"`), província i CCAA de 2. El backend només escriu `ambit` als mapes d'Espanya. Fixture: `resposta_mapa_espanya.json` (províncies amb `alternatiu` per CCAA).
 
-`ChartSpec`, `Geo` i les regles de cada tipus: [06-visualizacion](06-visualizacion.md).
+`ChartSpec`, `Geo` i les regles de cada tipus: [06-visualitzacio](06-visualitzacio.md).
 
 ### Mode comprovador (D65, `docs/23`)
 

@@ -14,7 +14,7 @@ Dades obertes estàtiques, descarregades a l'inici del projecte i carregades a D
 | `ine_padro` (CSV) | INE taula 29005 (padró per municipi i sexe) | `dim_territori_espanya`, `poblacio_municipis_espanya` | Espanya, 8.132 municipis, 1996–2026 (sense 1997) |
 | `ine_renda` (CSV) | INE taula 53689 (ADRH, renda mitjana per CCAA i província) | `renda_provincies_espanya`, `renda_ccaa_espanya` | 2015–2024 (País Basc i Navarra des del 2021) |
 
-Les fonts de l'INE (A19) s'expliquen a [`21-datos-ine.md`](21-datos-ine.md): codis INE de 5 dígits, sense comarques, i Catalunya apareix també a les taules `_espanya` amb les mateixes xifres oficials. La descàrrega fa servir el magatzem de certificats del sistema, perquè el certificat de l'INE (FNMT) no és a `certifi`.
+Les fonts de l'INE (A19) s'expliquen a [`21-dades-ine.md`](21-dades-ine.md): codis INE de 5 dígits, sense comarques, i Catalunya apareix també a les taules `_espanya` amb les mateixes xifres oficials. La descàrrega fa servir el magatzem de certificats del sistema, perquè el certificat de l'INE (FNMT) no és a `certifi`.
 
 La font d'atur no és l'Idescat (no publica l'atur registrat per municipi a la seva API): és la taxa d'atur registral de l'Observatori del Territori. La piràmide surt del registre del CatSalut, no del padró, perquè és l'única font oberta per edat simple i municipi.
 

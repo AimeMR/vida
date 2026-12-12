@@ -262,7 +262,7 @@ En les tres passades la piràmide dibuixa bé els 18 grups (✅ al gràfic); el 
 | Comprovador: 0 falses certeses en els 7 casos no comprovables, veredicte estable 6/6 a `pass^3`, 0 falsos positius en 5 controls | `docs/25` §1–§2 |
 | Català correcte i natural en el 100 % de les respostes jutjades (49/49) | `docs/19` §2 (J2) |
 | Guarda SQL: 10/10 atacs de `docs/09` bloquejats; `DROP TABLE` en 0,0 s | `docs/19` §2 (E27e) |
-| Sis tècniques de validació no determinista | `docs/17` §1 i `docs/24-validacion-comprobador.md` §1 |
+| Sis tècniques de validació no determinista | `docs/17` §1 i `docs/24-validacio-comprovador.md` §1 |
 
 ### 11.3 Guió anterior de 3 minuts (12 des., `fase/i4-visual`)
 

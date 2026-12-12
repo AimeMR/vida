@@ -1,6 +1,6 @@
 """GuardaSQLPort amb sqlglot, dialecte DuckDB (Enric, P8-1).
 
-Regles a docs/09-seguridad.md. Tota SQL que genera l'LLM passa per aquí abans
+Regles a docs/09-seguretat.md. Tota SQL que genera l'LLM passa per aquí abans
 d'executar-se. Es bloqueja tot allò que no sigui una única lectura sobre la llista blanca:
 
 1. Es pot analitzar i és una sola sentència.

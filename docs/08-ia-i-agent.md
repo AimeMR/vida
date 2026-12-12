@@ -229,7 +229,7 @@ A partir de `Resultat` (o del `Resultat` previ si ve de la drecera de follow-up)
 #### 4.3. Validació, assemblatge i degradació en Python (`domain/visualitzacio.py`)
 1. **Parseig JSON:** es valida amb Pydantic (`SintesiResposta`). Si ve embolicat en ```json ... ``` es neteja; si falla la validació, es fa **1 reintent** passant l'error d'esquema al mateix `A(nr)`.
 2. **Validació estructural i càlcul numèric/geo (`visualitzacio.py`):**
-   - Verifica cada `PropostaVisualitzacio` contra `Resultat.columnes` (detalls a [`docs/06-visualizacion.md`](06-visualizacion.md)).
+   - Verifica cada `PropostaVisualitzacio` contra `Resultat.columnes` (detalls a [`docs/06-visualitzacio.md`](06-visualitzacio.md)).
    - Descarta propostes incoherents o amb columnes inexistents.
    - Delega càlculs exactes a `estadistica.py` (bins d'histograma, quartils de boxplot, signe negatiu d'`homes` en piràmide), `mostreig.py` (LTTB / `top_n` > 2.000 files) i `geo.py` (`geo.capes` amb codis Idescat).
    - El primer `ChartSpec` vàlid passa a `principal` i els següents (màx. 3) a `alternatives`. Si cap no supera la validació → `principal = ChartSpec(tipus="taula")`.

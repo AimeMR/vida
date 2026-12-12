@@ -1,6 +1,6 @@
 # 11 · Pla d'implementació
 
-VIDA es construeix en **16 parts**, cadascuna amb **un únic propietari de punta a punta** (backend, frontend i fixture). Les tasques concretes, els fitxers de cada persona i l'ordre són a [`12-tareas-por-persona.md`](12-tareas-por-persona.md).
+VIDA es construeix en **16 parts**, cadascuna amb **un únic propietari de punta a punta** (backend, frontend i fixture). Les tasques concretes, els fitxers de cada persona i l'ordre són a [`12-tasques-per-persona.md`](12-tasques-per-persona.md).
 
 - **Tall de l'MVP: 8:00 del 12 de desembre (D51).** Si h 0 = 10:00, el tall és a la h 22. Primer s'acaba i s'integra l'MVP; els extres només quan l'MVP propi ja és a la fase.
 - **L'informe PDF és MVP; Power BI és extra (D52).**
@@ -53,7 +53,7 @@ P5 és el coll d'ampolla: necessita dades, agent i guarda SQL abans de la h 9. M
 
 ## Fases i integracions
 
-Branques per fase (D45, D54): `main` ← `fase/<integració>` ← `pNN-<part>/<tasca>`. Regles completes a [`10-flujo-de-trabajo.md`](10-flujo-de-trabajo.md).
+Branques per fase (D45, D54): `main` ← `fase/<integració>` ← `pNN-<part>/<tasca>`. Regles completes a [`10-flux-de-treball.md`](10-flux-de-treball.md).
 
 | Fase | Hores | Hi entra | Es comprova en fusionar a `main` |
 | --- | --- | --- | --- |

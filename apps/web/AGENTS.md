@@ -1,8 +1,8 @@
 # apps/web · Frontend
 
-Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tareas-por-persona.md` que és de la persona que et fa servir.
+Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tasques-per-persona.md` que és de la persona que et fa servir.
 
-React 19 + TypeScript strict + Vite. Doc complet: `docs/04-frontend.md`. Gràfics i mapes: `docs/06-visualizacion.md`. Orbe i flux: `docs/02-arquitectura.md` §4–6.
+React 19 + TypeScript strict + Vite. Doc complet: `docs/04-frontend.md`. Gràfics i mapes: `docs/06-visualitzacio.md`. Orbe i flux: `docs/02-arquitectura.md` §4–6.
 
 ## On va cada cosa
 

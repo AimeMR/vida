@@ -1,8 +1,8 @@
 # packages/contracts · Contracte API
 
-Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tareas-por-persona.md` que és de la persona que et fa servir.
+Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tasques-per-persona.md` que és de la persona que et fa servir.
 
-`openapi.yaml` (OpenAPI 3.1, v1.1) és la **font de veritat** entre `apps/api` i `apps/web`. Resum llegible: `docs/05-contrato-api.md`. Gràfics: `docs/06-visualizacion.md`.
+`openapi.yaml` (OpenAPI 3.1, v1.1) és la **font de veritat** entre `apps/api` i `apps/web`. Resum llegible: `docs/05-contracte-api.md`. Gràfics: `docs/06-visualitzacio.md`.
 
 ## Regles
 

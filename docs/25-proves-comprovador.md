@@ -1,7 +1,7 @@
 # 25 · Informe de validació del mode comprovador (`p17-comprovador/validacio`)
 
 > **Branca:** `p17-comprovador/validacio` (base `fase/i4-visual`, commit `034f0f4`) · **Data:** 12 des. 2026 (07:40–07:57)
-> **Metodologia:** [`docs/24-validacion-comprobador.md`](24-validacion-comprobador.md) — **Nivell 0** determinista (`N0-C01`–`N0-C12`, 0 API) + **Nivell 2** complet contra Aina real sobre `data/vida.duckdb` complet (**12 taules i vistes** de Catalunya + Espanya després de la ingesta): **39 subcasos** (`C01`–`C30c`), **repetició adaptativa `pass^3`** (6 casos × 3 passades = 12 execucions extra), **6 grups metamòrfics** (`MC01`–`MC06`, 18 execucions), **veu E2E real** (`C30a`–`C30c`: WAV `matxa-tts-ca` → `POST /consultes/veu` / `whisper-large-v3-ca` → pipeline → `matxa-tts-ca` MP3) i **LLM-as-a-Judge selectiu** (`JC1`–`JC4`).
+> **Metodologia:** [`docs/24-validacio-comprovador.md`](24-validacio-comprovador.md) — **Nivell 0** determinista (`N0-C01`–`N0-C12`, 0 API) + **Nivell 2** complet contra Aina real sobre `data/vida.duckdb` complet (**12 taules i vistes** de Catalunya + Espanya després de la ingesta): **39 subcasos** (`C01`–`C30c`), **repetició adaptativa `pass^3`** (6 casos × 3 passades = 12 execucions extra), **6 grups metamòrfics** (`MC01`–`MC06`, 18 execucions), **veu E2E real** (`C30a`–`C30c`: WAV `matxa-tts-ca` → `POST /consultes/veu` / `whisper-large-v3-ca` → pipeline → `matxa-tts-ca` MP3) i **LLM-as-a-Judge selectiu** (`JC1`–`JC4`).
 > **Abast:** només mesura i documenta; no modifica codi d'aplicació ni afegeix fitxers de test al repo (`AGENTS.md` §2.8). Traces JSONL completes desades a `apps/api/scratch/evals/comprovador_20261212_0743_p17-comprovador-validacio_L2.jsonl` i `comprovador_level0_last.json` (ignorades per git).
 
 ---

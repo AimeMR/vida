@@ -1,7 +1,7 @@
 # 20 · Proves de punta a punta · Millores experimentals (`exp/mejoras-experimentales`)
 
 > **Branca:** `exp/mejoras-experimentales` (aïllada de `fase/i4-visual`, commit base `c739ca9`) · **Data:** 12 des. 2026 (05:26–05:56)
-> **Metodologia:** [`docs/17-validacion-pipeline.md`](17-validacion-pipeline.md) — exactament el mateix arnès (`apps/api/scratch/evals/run_evals.py`) i banc de casos que [`docs/19-proves-e2e.md`](19-proves-e2e.md) per a una comparativa **A/B directa**: Nivell 0 determinista + **2 passades completes Nivell 2** contra Aina real (`37` casos `E01`–`E30b`, `5` grups metamòrfics `M01`–`M05`, `4` proves de veu E2E `STT → Pipeline → TTS` i `3` casos de fitxes de client objectiu `Marta` / `Jordi`).
+> **Metodologia:** [`docs/17-validacio-pipeline.md`](17-validacio-pipeline.md) — exactament el mateix arnès (`apps/api/scratch/evals/run_evals.py`) i banc de casos que [`docs/19-proves-e2e.md`](19-proves-e2e.md) per a una comparativa **A/B directa**: Nivell 0 determinista + **2 passades completes Nivell 2** contra Aina real (`37` casos `E01`–`E30b`, `5` grups metamòrfics `M01`–`M05`, `4` proves de veu E2E `STT → Pipeline → TTS` i `3` casos de fitxes de client objectiu `Marta` / `Jordi`).
 > **Estat de la branca:** experimental i aïllada (sense fusionar amb `fase/i4-visual` ni `main`). Traces JSONL completes desades a `apps/api/scratch/evals/20261212_0526_exp-mejoras-experimentales_p1.jsonl`, `20261212_0542_exp-mejoras-experimentales_p2.jsonl` i `exp_personas.json` (ignorades per git).
 
 ---

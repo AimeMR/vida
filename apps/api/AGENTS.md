@@ -1,8 +1,8 @@
 # apps/api · Backend
 
-Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tareas-por-persona.md` que és de la persona que et fa servir.
+Regles per a persones i IA en aquesta carpeta. Les generals són a `/AGENTS.md`. Abans de tocar un fitxer, comprova a `docs/12-tasques-per-persona.md` que és de la persona que et fa servir.
 
-Python 3.12 + FastAPI, hexagonal. Doc complet: `docs/03-backend.md`. IA: `docs/08-ia-y-agente.md`. Visualització: `docs/06-visualizacion.md`. Seguretat: `docs/09-seguridad.md`.
+Python 3.12 + FastAPI, hexagonal. Doc complet: `docs/03-backend.md`. IA: `docs/08-ia-i-agent.md`. Visualització: `docs/06-visualitzacio.md`. Seguretat: `docs/09-seguretat.md`.
 
 ## On va cada cosa
 

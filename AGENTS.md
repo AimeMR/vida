@@ -7,7 +7,7 @@ VIDA (Visualització Intel·ligent de Dades Analítiques) és un assistent de da
 ## 0. Abans d'escriure codi
 
 1. **Pregunta qui et fa servir** (Aimé, Jose, Gerard o Enric) i **quina tasca** (`A6`, `P9-2`…), si no t'ho han dit.
-2. Obre `docs/12-tareas-por-persona.md`. Cerca la tasca: allà hi ha la branca, **els fitxers que pots tocar** i de què depèn.
+2. Obre `docs/12-tasques-per-persona.md`. Cerca la tasca: allà hi ha la branca, **els fitxers que pots tocar** i de què depèn.
 3. Llegeix l'`AGENTS.md` de la carpeta on treballaràs (`apps/api/`, `apps/web/`, `packages/contracts/`).
 4. Si la tasca demana tocar un fitxer que no és d'aquesta persona, **no l'editis**: redacta la petició per al propietari (format a `docs/12`, §3) i continua amb un fake o un mock.
 
@@ -18,12 +18,12 @@ apps/api/            Backend · Python 3.12 + FastAPI, hexagonal        → apps
 apps/web/            Frontend · React 19 + TS + Vite                   → apps/web/AGENTS.md
 packages/contracts/  openapi.yaml (FONT DE VERITAT) + fixtures         → packages/contracts/AGENTS.md
 data/                catalog/*.yaml · scripts/ · (raw/, *.duckdb, *.sqlite: ignorats per git)
-docs/                Documentació (comença per docs/00-indice.md)
+docs/                Documentació (comença per docs/00-index.md)
 ```
 
-Documents clau: `docs/11-plan-de-implementacion.md` (parts, MVP, fases), `docs/12-tareas-por-persona.md` (tasques i propietat de fitxers), `docs/08-ia-y-agente.md` (pipeline agèntic definitiu), `docs/13-referencia-api-aina.md` (com cridar els models d'Aina al BSC), `docs/decisiones.md` (D01–D60).
+Documents clau: `docs/11-pla-implementacio.md` (parts, MVP, fases), `docs/12-tasques-per-persona.md` (tasques i propietat de fitxers), `docs/08-ia-i-agent.md` (pipeline agèntic definitiu), `docs/13-referencia-api-aina.md` (com cridar els models d'Aina al BSC), `docs/decisions.md` (D01–D60).
 
-**Ordre d'autoritat si alguna cosa no quadra:** `packages/contracts/openapi.yaml` > `docs/decisiones.md` > `docs/12` > la resta de `docs/`.
+**Ordre d'autoritat si alguna cosa no quadra:** `packages/contracts/openapi.yaml` > `docs/decisions.md` > `docs/12` > la resta de `docs/`.
 
 ## 2. Regles que no es trenquen
 
@@ -53,7 +53,7 @@ main  ←  fase/<integració>  ←  pNN-<part>/<tasca>
 - Commits amb l'ID de la tasca al davant: `P9-2: TTS per frases`. Un canvi de contracte va sol al seu commit.
 - No pugis `.env`, `data/raw/`, `*.duckdb`, `*.sqlite`, `apps/api/scratch/`.
 
-Detall a `docs/10-flujo-de-trabajo.md`.
+Detall a `docs/10-flux-de-treball.md`.
 
 ## 4. Ordres
 
@@ -78,4 +78,4 @@ make check      # ruff + mypy · tsc + eslint · contract
 
 ## 6. Decisions
 
-Són a `docs/decisiones.md`. Si la tasca contradiu una decisió, digues-ho abans d'implementar.
+Són a `docs/decisions.md`. Si la tasca contradiu una decisió, digues-ho abans d'implementar.

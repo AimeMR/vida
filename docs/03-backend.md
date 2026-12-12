@@ -1,6 +1,6 @@
 # 03 · Backend (`apps/api`)
 
-Python 3.12 + FastAPI, arquitectura hexagonal. Qui és propietari de cada fitxer: `docs/12-tareas-por-persona.md`. Substitueix la «guia tècnica del backend» i aplica les decisions D25–D60 ([decisions](decisiones.md)).
+Python 3.12 + FastAPI, arquitectura hexagonal. Qui és propietari de cada fitxer: `docs/12-tasques-per-persona.md`. Substitueix la «guia tècnica del backend» i aplica les decisions D25–D60 ([decisions](decisions.md)).
 
 ## Capes i regles d'importació
 
@@ -71,7 +71,7 @@ Si una biblioteca apareix fora de la seva capa, és un error d'arquitectura. L'a
   - Nivell `2` (`complexa` o suport després de fallades a `P(r)`): `alia-40b` amb raonament (`temp=0.1`, `frequency_penalty=0.2`, `max_tokens=16384`, `stream=True`) + tools.
 - **Doble barrera de BD acotada:** l'esquema injectat inclou metadades de cobertura (anys, àmbit, llindars). Si la dada demanada no existeix a la BD, l'agent declara `fora_cobertura` sense inventar SQL; davant de 0 files a DuckDB, es fa com a màxim 1 verificació de filtre/topònim abans de respondre `estat = sense_dades` explicant la cobertura disponible.
 - **Post-SQL (1 crida JSON a `alia-40b` ràpid):** rep esquema + `fets` + mostra (≤ 20 files) —mai la taula sencera— i retorna `text_resposta`, `explicacio`, `frases_veu` (sense Markdown) i `visualitzacions` (principal + 0–3 alternatives). Python valida i assembla els `ChartSpec` finals (1 reintent si JSON invàlid; fallback a resum `fets` + plantilla `sqlglot` + `taula`).
-- **Prompts:** `adapters/outbound/aina/prompts/*.md`, en català. Especificació completa a [08](08-ia-y-agente.md) i [13](13-referencia-api-aina.md).
+- **Prompts:** `adapters/outbound/aina/prompts/*.md`, en català. Especificació completa a [08](08-ia-i-agent.md) i [13](13-referencia-api-aina.md).
 
 ## Estructura de carpetes
 

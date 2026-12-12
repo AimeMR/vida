@@ -1,6 +1,6 @@
 # 02 · Arquitectura
 
-Visió de conjunt. El detall de cada banda és a [03-backend](03-backend.md) i [04-frontend](04-frontend.md); el format de les dades, a [05-contrato-api](05-contrato-api.md).
+Visió de conjunt. El detall de cada banda és a [03-backend](03-backend.md) i [04-frontend](04-frontend.md); el format de les dades, a [05-contracte-api](05-contracte-api.md).
 
 ## 1. Context
 
@@ -34,7 +34,7 @@ flowchart LR
     API -. "xlsx · csv · pbids" .-> PBI["Power BI Desktop"]
 ```
 
-**Què queda fora del dibuix expressament:** autenticació, PostgreSQL, Redis, S3, WebRTC, deck.gl, Arrow. Són al full de ruta de producció ([01-vision-y-alcance](01-vision-y-alcance.md#roadmap-posterior)).
+**Què queda fora del dibuix expressament:** autenticació, PostgreSQL, Redis, S3, WebRTC, deck.gl, Arrow. Són al full de ruta de producció ([01-visio-i-abast](01-visio-i-abast.md#roadmap-posterior)).
 
 ## 2. Les tres regles que ho sostenen tot
 

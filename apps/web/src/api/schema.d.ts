@@ -558,7 +558,7 @@ export interface components {
             columnes: components["schemas"]["Camp"][];
             files: components["schemas"]["Fila"][];
         };
-        /** @description Quin camp de `dades` va a cada canal. Vegeu docs/06-visualizacion.md per a cada tipus. */
+        /** @description Quin camp de `dades` va a cada canal. Vegeu docs/06-visualitzacio.md per a cada tipus. */
         Codificacio: {
             x?: components["schemas"]["Camp"] | null;
             y?: components["schemas"]["Camp"][];

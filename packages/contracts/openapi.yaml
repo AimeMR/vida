@@ -729,7 +729,7 @@ components:
 
     Codificacio:
       type: object
-      description: Quin camp de `dades` va a cada canal. Vegeu docs/06-visualizacion.md per a cada tipus.
+      description: Quin camp de `dades` va a cada canal. Vegeu docs/06-visualitzacio.md per a cada tipus.
       properties:
         x: { oneOf: [{ $ref: "#/components/schemas/Camp" }, { type: "null" }] }
         y:

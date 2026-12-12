@@ -1,6 +1,6 @@
 # 04 · Frontend (`apps/web`)
 
-SPA en React 19 + TypeScript (strict) + Vite (propietari de cada fitxer: `docs/12-tareas-por-persona.md`), només escriptori (Chrome, Edge, Firefox, Safari), sense SSR. Substitueix la «guia tècnica del frontend» i el «document d'en Jose» en allò que no coincideixin.
+SPA en React 19 + TypeScript (strict) + Vite (propietari de cada fitxer: `docs/12-tasques-per-persona.md`), només escriptori (Chrome, Edge, Firefox, Safari), sense SSR. Substitueix la «guia tècnica del frontend» i el «document d'en Jose» en allò que no coincideixin.
 
 ## Capes
 

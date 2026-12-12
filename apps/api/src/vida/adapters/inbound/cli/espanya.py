@@ -1,4 +1,4 @@
-"""Dades d'Espanya de l'INE (A19, `docs/21-datos-ine.md`): territori, padró i renda.
+"""Dades d'Espanya de l'INE (A19, `docs/21-dades-ine.md`): territori, padró i renda.
 
 Codis INE com a text: municipi amb 5 dígits (`"08019"`), província i CCAA amb 2. Són els
 mateixos que porten les geometries d'`apps/web/public/geo/espanya-*.topo.json`, i els noms
