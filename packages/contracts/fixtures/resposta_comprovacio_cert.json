@@ -1,0 +1,148 @@
+{
+  "consulta_id": "cq_0102",
+  "conversa_id": "cv_05",
+  "estat": "ok",
+  "pregunta": "Madrid té el doble d'habitants que Barcelona",
+  "text_resposta": "**És correcte.** Madrid tenia **3.506.730** habitants el 2025 i Barcelona **1.731.649**: unes 2,03 vegades més.",
+  "audio_url": null,
+  "consulta": {
+    "sql": "SELECT municipi, poblacio\nFROM poblacio_municipis_espanya\nWHERE municipi IN ('Madrid', 'Barcelona') AND periode = 2025",
+    "explicacio": "He buscat la població de Madrid i de Barcelona al padró de l'INE del 2025 i n'he calculat la proporció.",
+    "origen_explicacio": "plantilla"
+  },
+  "visualitzacio": {
+    "principal": {
+      "id": "c1",
+      "tipus": "barres",
+      "titol": "Població de Madrid i Barcelona",
+      "subtitol": "Padró de l'INE · 2025",
+      "puntuacio": 0.92,
+      "motiu": "Dos territoris i una mesura: barres per comparar-los",
+      "codificacio": {
+        "x": {
+          "camp": "municipi",
+          "etiqueta": "Municipi",
+          "tipus": "text",
+          "unitat": null
+        },
+        "y": [
+          {
+            "camp": "poblacio",
+            "etiqueta": "Població",
+            "tipus": "enter",
+            "unitat": "habitants"
+          }
+        ],
+        "serie": null,
+        "mida": null,
+        "jerarquia": []
+      },
+      "opcions": {
+        "orientacio": "vertical",
+        "apilat": false,
+        "ordre": "desc",
+        "mode_mapa": null
+      },
+      "dades": {
+        "columnes": [
+          {
+            "camp": "municipi",
+            "etiqueta": "Municipi",
+            "tipus": "text",
+            "unitat": null
+          },
+          {
+            "camp": "poblacio",
+            "etiqueta": "Població",
+            "tipus": "enter",
+            "unitat": "habitants"
+          }
+        ],
+        "files": [
+          {
+            "municipi": "Madrid",
+            "poblacio": 3506730
+          },
+          {
+            "municipi": "Barcelona",
+            "poblacio": 1731649
+          }
+        ]
+      }
+    },
+    "alternatives": []
+  },
+  "taula": {
+    "columnes": [
+      {
+        "camp": "municipi",
+        "etiqueta": "Municipi",
+        "tipus": "text",
+        "unitat": null
+      },
+      {
+        "camp": "poblacio",
+        "etiqueta": "Població",
+        "tipus": "enter",
+        "unitat": "habitants"
+      }
+    ],
+    "files": [
+      {
+        "municipi": "Madrid",
+        "poblacio": 3506730
+      },
+      {
+        "municipi": "Barcelona",
+        "poblacio": 1731649
+      }
+    ],
+    "files_totals": 2,
+    "truncada": false
+  },
+  "fonts": [
+    {
+      "id": "ine_padro",
+      "nom": "INE · Xifres oficials del padró per municipi",
+      "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=29005",
+      "data_actualitzacio": "2025-01-01",
+      "taules": [
+        "poblacio_municipis_espanya"
+      ]
+    }
+  ],
+  "aclariment": null,
+  "guio": null,
+  "informe_id": null,
+  "temps_ms": {
+    "llm": 11200,
+    "sql": 55,
+    "grafic": 3
+  },
+  "creada": "2026-12-12T10:01:00Z",
+  "comprovacio": {
+    "afirmacio": "Madrid té el doble d'habitants que Barcelona",
+    "tipus": "comparacio",
+    "veredicte": "cert",
+    "valor_afirmat": 2,
+    "valor_real": 2.03,
+    "unitat": "vegades",
+    "diferencia_pct": -1.2,
+    "diferencia_punts": null,
+    "any": 2025,
+    "font": "ine_padro",
+    "valors": [
+      {
+        "territori": "Madrid",
+        "nivell": "municipi",
+        "valor": 3506730
+      },
+      {
+        "territori": "Barcelona",
+        "nivell": "municipi",
+        "valor": 1731649
+      }
+    ],
+    "motiu": null
+  }
+}

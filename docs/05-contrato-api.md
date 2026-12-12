@@ -132,6 +132,12 @@ Con `ambit: espanya` los códigos son del INE: municipio de 5 dígitos (`"08019"
 
 `ChartSpec`, `Geo` y las reglas de cada tipo: [06-visualizacion](06-visualizacion.md).
 
+### Modo comprobador (D65, `docs/23`)
+
+- `NovaConsulta.mode?`: `preguntar` (por defecto) o `comprovar` (botón «Comprova-ho»).
+- `Resposta.comprovacio?`: veredicto (`cert`, `aproximat`, `fals`, `no_comprovable`), valor afirmado y real, diferencia, año, fuente y `valors` por territorio. Lo decide el backend; el `estat` no cambia.
+- Fixtures: `resposta_comprovacio.json` y `resposta_comprovacio_cert.json`.
+
 ## Errores
 
 Siempre `{"error": {"codi", "missatge", "consulta_id?"}}`, con `missatge` en catalán y listo para enseñarlo.

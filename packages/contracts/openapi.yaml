@@ -481,6 +481,8 @@ components:
           description: >-
             Ausente = true. false = no preguntar por niveles; responder al nivel demanat o a
             `nivells`
+        mode:
+          $ref: "#/components/schemas/ModeConsulta"
 
     ConsultaCreada:
       type: object
@@ -571,6 +573,65 @@ components:
             Niveles con datos para esta pregunta (D62), incluidos los ya mostrados. El cliente
             ofrece los no elegidos como chips «Afegeix nivells».
           items: { $ref: "#/components/schemas/DimensioNivells" }
+        comprovacio:
+          description: >-
+            Veredicto del modo comprobador (docs/23, D65). Solo cuando la pregunta era una
+            afirmación con un dato o `mode: comprovar`. El `estat` sigue siendo `ok`,
+            `aclariment` o `sense_dades`; un cliente que no lo conozca ve una respuesta normal.
+          oneOf:
+            - $ref: "#/components/schemas/Comprovacio"
+            - type: "null"
+
+    ModeConsulta:
+      type: string
+      enum: [preguntar, comprovar]
+      default: preguntar
+      description: >-
+        `comprovar` = tratar la frase como una afirmación y comprobarla con datos (botón
+        «Comprova-ho», docs/23). Ausente = `preguntar`; el backend también detecta afirmaciones.
+
+    Comprovacio:
+      type: object
+      required: [afirmacio, tipus, veredicte]
+      properties:
+        afirmacio:
+          type: string
+          description: La afirmación tal como se ha entendido, en catalán
+          examples: ["Barcelona té 2 milions d'habitants"]
+        tipus: { type: string, enum: [valor, comparacio, ranquing, tendencia] }
+        veredicte:
+          type: string
+          enum: [cert, aproximat, fals, no_comprovable]
+          description: Lo decide el backend con reglas fijas (docs/23 §4), nunca el LLM
+        valor_afirmat: { type: [number, "null"], description: "El número que dice el usuario, normalizado" }
+        valor_real: { type: [number, "null"] }
+        unitat: { type: [string, "null"], examples: [habitants, "€", "%"] }
+        diferencia_pct:
+          type: [number, "null"]
+          description: (valor_afirmat − valor_real) / valor_real × 100. En porcentajes, la diferencia va en `diferencia_punts`
+        diferencia_punts: { type: [number, "null"], description: "Solo si la medida es un porcentaje" }
+        any: { type: [integer, "null"], description: "Año de los datos usados" }
+        font: { type: [string, "null"], description: "id de `Font` de los datos usados" }
+        valors:
+          type: array
+          description: >-
+            Valor real de cada territorio en `comparacio` (o del territorio comprobado y del
+            nivel alternativo: ciudad y provincia)
+          items: { $ref: "#/components/schemas/ValorComprovat" }
+        motiu:
+          type: [string, "null"]
+          description: >-
+            Aviso o motivo en catalán: año sustituido, territorio ambiguo o por qué es
+            `no_comprovable`
+          examples: ["No tinc el 2026; he fet servir el 2025."]
+
+    ValorComprovat:
+      type: object
+      required: [territori, valor]
+      properties:
+        territori: { type: string }
+        nivell: { type: [string, "null"], examples: [municipi, provincia] }
+        valor: { type: [number, "null"] }
 
     ConsultaExplicada:
       type: object
