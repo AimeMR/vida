@@ -14,6 +14,34 @@ import polars as pl
 from vida.adapters.inbound.cli.fonts import llegir
 
 PROVINCIES = {"08": "Barcelona", "17": "Girona", "25": "Lleida", "43": "Tarragona"}
+
+# Artículos que Idescat e INE ponen detrás («Hospitalet de Llobregat, l'», «Rozas de Madrid,
+# Las», «Vila Joiosa, la/Villajoyosa»). Solo se mueven estos: «Saus, Camallera i Llampaies»
+# es un nombre con coma y se queda igual.
+_ARTICLES = "l'|la|el|les|els|es|sa|ses|los|las|a|o|as|os"
+_RE_ARTICLE_DARRERE = rf"(?i)^(.+), ({_ARTICLES})(/.*)?$"
+
+
+def nom_natural(columna: str) -> pl.Expr:
+    """«Hospitalet de Llobregat, l'» → «L'Hospitalet de Llobregat» (F4 de G13).
+
+    El usuario y el agente escriben el nombre con el artículo delante; con el artículo
+    detrás, `WHERE municipi = 'L''Hospitalet de Llobregat'` daba 0 filas.
+    """
+    c = pl.col(columna)
+    nom = c.str.extract(_RE_ARTICLE_DARRERE, 1)
+    article = c.str.extract(_RE_ARTICLE_DARRERE, 2)
+    resta = c.str.extract(_RE_ARTICLE_DARRERE, 3).fill_null("")
+    inicial = article.str.slice(0, 1).str.to_uppercase() + article.str.slice(1).str.to_lowercase()
+    separador = pl.when(article.str.ends_with("'")).then(pl.lit("")).otherwise(pl.lit(" "))
+    return (
+        pl.when(nom.is_not_null())
+        .then(inicial + separador + nom + resta)
+        .otherwise(c)
+        .alias(columna)
+    )
+
+
 COLS_TERRITORI = ["codi_municipi", "municipi", "codi_comarca", "comarca"]
 
 
