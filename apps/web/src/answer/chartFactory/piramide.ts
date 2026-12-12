@@ -15,7 +15,7 @@ import {
 } from './shared';
 
 // Piràmide d'edats: homes en negatiu (esquerra), dones en positiu (dreta).
-// Combina eix simètric centrat al 0, marques mirall d'asimetria del sexe oposat i xifres directes a cada barra.
+// Combina eix simètric centrat al 0 i marques mirall d'asimetria del sexe oposat.
 export const buildPiramide: ChartBuilder = (spec, ctx) => {
   const files = spec.dades.files;
   const groups = files.map((r) => String(r['grup_edat'] ?? '—'));
@@ -42,8 +42,8 @@ export const buildPiramide: ChartBuilder = (spec, ctx) => {
     }
   }
 
-  // Marges simètrics al voltant de 0 amb espai extra als extrems per a les etiquetes directes.
-  const axisBound = computeNiceAxisMax(maxSingleSide * 1.16);
+  // Marges simètrics al voltant de 0.
+  const axisBound = computeNiceAxisMax(maxSingleSide);
   const timing = computeStaggerTiming(totalGroups);
   const { palette, fontScale } = ctx;
 
@@ -70,10 +70,7 @@ export const buildPiramide: ChartBuilder = (spec, ctx) => {
     ? `${TEXTOS_COMU.grafic.dones} (${donesPct})`
     : TEXTOS_COMU.grafic.dones;
 
-  const showDirectLabels = totalGroups <= 22;
-  const labelFontSize = Math.round((totalGroups > 12 ? 10.5 : 11.5) * fontScale);
   const mirrorMarkHeight = totalGroups > 14 ? 9 : totalGroups > 10 ? 11 : 14;
-  const labelBg = colorWithAlpha(palette.surface, 0.86);
 
   const hoverBandColor = palette.isDark
     ? 'rgba(255, 255, 255, 0.045)'
@@ -213,23 +210,7 @@ export const buildPiramide: ChartBuilder = (spec, ctx) => {
         type: 'bar' as const,
         stack: 'piramide',
         barMaxWidth: 20,
-        data: homesNeg.map((val, idx) => ({
-          value: val,
-          label: showDirectLabels
-            ? {
-                show: true,
-                position: 'left' as const,
-                distance: 6,
-                formatter: () => formatCompacte(Math.abs(val)),
-                color: idx === maxCohortIdx ? palette.textPrimary : palette.textSecondary,
-                fontWeight: idx === maxCohortIdx ? 700 : 500,
-                fontSize: labelFontSize,
-                backgroundColor: labelBg,
-                padding: [1, 3],
-                borderRadius: 3,
-              }
-            : { show: false },
-        })),
+        data: homesNeg,
         itemStyle: {
           color: homesFill,
           borderRadius: [6, 0, 0, 6],
@@ -247,23 +228,7 @@ export const buildPiramide: ChartBuilder = (spec, ctx) => {
         type: 'bar' as const,
         stack: 'piramide',
         barMaxWidth: 20,
-        data: donesAbs.map((val, idx) => ({
-          value: val,
-          label: showDirectLabels
-            ? {
-                show: true,
-                position: 'right' as const,
-                distance: 6,
-                formatter: () => formatCompacte(val),
-                color: idx === maxCohortIdx ? palette.textPrimary : palette.textSecondary,
-                fontWeight: idx === maxCohortIdx ? 700 : 500,
-                fontSize: labelFontSize,
-                backgroundColor: labelBg,
-                padding: [1, 3],
-                borderRadius: 3,
-              }
-            : { show: false },
-        })),
+        data: donesAbs,
         itemStyle: {
           color: donesFill,
           borderRadius: [0, 6, 6, 0],
