@@ -1,6 +1,6 @@
 # 21 · Datos de España (INE y SEPE) · investigación de A19
 
-> **Estado (12 dic):** fase 1 hecha en `p03-datos/espanya` (contrato en `contract/geo-espanya`): `ine_padro` e `ine_renda` en `make ingest`, cuatro tablas nuevas con su catálogo y `geo.py` con `ambit`. El mapa ya pinta `provincia` y `ccaa` con `ambit: espanya` (Enric, E14, PR #64). Faltan los niveles de D62 para España (§5.4). Fases 2 y 3 sin empezar.
+> **Estado (12 dic):** fase 1 hecha en `p03-datos/espanya` (contrato en `contract/geo-espanya`): `ine_padro` e `ine_renda` en `make ingest`, cuatro tablas nuevas con su catálogo y `geo.py` con `ambit`. El mapa ya pinta `provincia` y `ccaa` con `ambit: espanya` (Enric, E14, PR #64). Los niveles de D62 para España también están hechos (`docs/16` §5.5). Fases 2 y 3 sin empezar.
 
 Primer paso de A19: qué datos sirven para el ámbito Espanya, cómo se descargan y cómo encajan con lo que ya tenemos. Todo lo de abajo está probado el 12 dic 2026 con descargas reales; las cifras son de esas descargas.
 
