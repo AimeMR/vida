@@ -11,6 +11,7 @@ from vida.domain.models import (
     Afirmacio,
     Camp,
     Comanda,
+    Comprovacio,
     ConsultaBloquejada,
     Conversa,
     ConversaResum,
@@ -80,6 +81,15 @@ class AgentLLMPort(Protocol):
 
         `extreure_afirmacio.md` con `alia-40b` rápido. Lanza `ValueError` si no sale JSON.
         """
+        ...
+
+    async def sintetitzar_comprovacio(
+        self,
+        comprovacio: Comprovacio,
+        fets: list[Fet],
+        mostra: list[Fila],
+    ) -> SintesiResposta:
+        """Fase 4 ligera del comprobador: solo 1–2 frases en catalán con `alia-40b (nr)`."""
         ...
 
     async def resumir(self, fets: list[Fet]) -> str: ...

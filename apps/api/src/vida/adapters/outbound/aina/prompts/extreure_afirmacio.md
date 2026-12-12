@@ -8,8 +8,8 @@ L'usuari ha escrit o dit una afirmació amb una dada («Barcelona té 2 milions 
   - `comparacio`: dos territoris comparats («Madrid té el doble d'habitants que Barcelona», «A Catalunya es cobra més que a Madrid»).
   - `ranquing`: una posició («València és la tercera ciutat d'Espanya»).
   - `tendencia`: una evolució («La població de Girona baixa cada any»).
-- `territoris`: els territoris, amb el nom oficial i l'article davant («L'Hospitalet de Llobregat», «Barcelona», «Catalunya», «Espanya»). Comunitats en castellà si és el nom oficial («Comunidad de Madrid», «Andalucía»). En una comparació, el primer és el que se suposa més gran.
-- `mesura`: `poblacio`, `renda` o `atur` (si no és cap d'aquestes, la paraula de l'usuari).
+- `territoris`: els territoris esmentats explícitament a la frase, amb el nom oficial i l'article davant («L'Hospitalet de Llobregat», «Barcelona», «Catalunya», «Espanya»). Comunitats en castellà si és el nom oficial («Comunidad de Madrid», «Andalucía», «País Vasco», «Aragón»). En una comparació, el primer és el que se suposa més gran. **IMPORTANT: si la frase NO esmenta cap territori, retorna `"territoris": []`; mai n'inventis ni en copiis cap dels exemples.**
+- `mesura`: `poblacio`, `renda` o `atur` **només** si la frase parla realment d'aquestes mesures. Si parla d'un altre tema (ex. `lloguer`, `habitatge`, `preu`, `qualitat_de_vida`, `turisme`, `sanitat`), posa aquesta paraula exacta i **MAI** ho converteixis en `renda` ni `poblacio`.
 - `any`: l'any que diu l'usuari, o `null`.
 - `valor`: el número normalitzat (2 milions → 2000000; el 20 % → 20; el doble → 2; la meitat → 0.5), o `null` si no n'hi ha.
 - `unitat`: `habitants`, `€`, `%`, `vegades` (doble, triple…) o `null`.
