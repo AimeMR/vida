@@ -140,7 +140,7 @@ def _ms(inici: float) -> int:
 
 
 def _seleccionar_mostra(resultat: Resultat) -> list[dict[str, str | int | float | bool | None]]:
-    """Prepara ≤ 20 filas ordenadas para Fase 4: extremos (top 12 + bottom 8) en rankings/mapas."""
+    """Prepara ≤ 12 filas compactas para Fase 4 (en rankings/mapas: top 8 + mínimo)."""
     files = resultat.files
     if not files:
         return []
@@ -148,15 +148,15 @@ def _seleccionar_mostra(resultat: Resultat) -> list[dict[str, str | int | float 
     es_piramide = "grup_edat" in camps and "sexe" in camps
     es_temporal = any(c.tipus in _TEMPS_MOSTRA for c in resultat.columnes)
     if es_piramide:
-        return files[:MAX_MOSTRA_LLM]
+        return files[:12]
     if es_temporal:
-        if len(files) <= MAX_MOSTRA_LLM:
+        if len(files) <= 12:
             return files
-        return files[:10] + files[-10:]
+        return files[:6] + files[-6:]
 
     mesura = next((c for c in resultat.columnes if c.tipus in _MESURES_MOSTRA), None)
     if mesura is None:
-        return files[:MAX_MOSTRA_LLM]
+        return files[:10]
 
     def _clau(f: dict[str, str | int | float | bool | None]) -> tuple[int, float]:
         v = f.get(mesura.camp)
@@ -165,9 +165,9 @@ def _seleccionar_mostra(resultat: Resultat) -> list[dict[str, str | int | float 
         return (0, -float(v))
 
     ordenades = sorted(files, key=_clau)
-    if len(ordenades) <= MAX_MOSTRA_LLM:
+    if len(ordenades) <= 10:
         return ordenades
-    return ordenades[:12] + ordenades[-8:]
+    return ordenades[:8] + ordenades[-1:]
 
 
 def _frases_cobertura() -> list[str]:

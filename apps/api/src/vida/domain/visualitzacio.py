@@ -47,7 +47,8 @@ def _num(v: Valor) -> float | None:
 
 
 def _es_mesura(c: Camp) -> bool:
-    return c.tipus in _MESURES
+    """F3: una edad en años (`edat_inici_grup`, `edat`) es una categoría, no una medida."""
+    return c.tipus in _MESURES and c.unitat != "anys"
 
 
 def _es_valor(c: Camp) -> bool:
@@ -761,12 +762,14 @@ def _rescat_determinista(
 
     # 4. Codis territorials amb ≥ 3 territoris → Mapa (+ barres com alternativa)
     if camp_geo is not None and len(territoris) >= geo.MIN_TERRITORIS:
+        opc_mapa = OpcionsGrafic(mode_mapa="comparativa") if len(mesures) >= 2 else OpcionsGrafic()
         prop_mapa = PropostaVisualitzacio(
             tipus="mapa",
             titol=titol,
             puntuacio=0.9,
             motiu="Distribució territorial per comarques o municipis",
             codificacio=CodificacioProposta(x=camp_geo.camp, y=[m.camp for m in mesures[:2]]),
+            opcions=opc_mapa,
         )
         spec_m = _muntar_proposta(resultat, prop_mapa, cols, spec_id="c_mapa")
         if spec_m is not None:
@@ -918,7 +921,6 @@ def ensamblar_visualitzacio(
                 specs, tipus_explicit, resultat, cols, titol_defecte, posicio=0
             )
 
-        idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
         nivell_pregunta = nivell_demanat(titol_defecte)
         # Las 4 provincias de Catalunya se leen mejor en barras que en el mapa de España.
         es_territorial = (
@@ -926,14 +928,16 @@ def ensamblar_visualitzacio(
             or (nivell_pregunta == "provincia" and len(resultat.files) > _PROVINCIES_CATALUNYA)
         ) and not es_ranquing_top_n(titol_defecte)
         if not respectat and es_territorial:
-            # Desglose territorial pedido: el mapa delante, aunque el modelo no lo haya propuesto
-            # (se construye si los datos tienen códigos y ≥ MIN_TERRITORIS territorios).
+            # F11 / G11(3.2): promover o insertar `mapa` en consultas territoriales.
             _promoure_o_inserir(specs, "mapa", resultat, cols, titol_defecte, posicio=0)
-        elif not respectat and idx_mapa is not None:
-            if idx_mapa > 1:
+        else:
+            idx_mapa = next((i for i, s in enumerate(specs) if s.tipus == "mapa"), None)
+            if (
+                idx_mapa is not None
+                and idx_mapa > 1
+                and (not respectat or tipus_explicit != "mapa")
+            ):
                 specs.insert(1, specs.pop(idx_mapa))
-        elif respectat and tipus_explicit != "mapa" and idx_mapa is not None and idx_mapa > 1:
-            specs.insert(1, specs.pop(idx_mapa))
 
         if (
             not respectat
@@ -964,6 +968,18 @@ def ensamblar_visualitzacio(
             if grafic_idx is not None:
                 grafic = specs.pop(grafic_idx)
                 specs.insert(0, grafic)
+
+    # L1: completar alternativas deterministas en < 1 ms (el LLM solo genera el gráfico principal).
+    if len(specs) < 1 + MAX_ALTERNATIVES:
+        tipus_presents = {s.tipus for s in specs}
+        for spec_r in _rescat_determinista(resultat, cols, titol_defecte):
+            if spec_r.tipus not in tipus_presents:
+                specs.append(spec_r)
+                tipus_presents.add(spec_r.tipus)
+            if len(specs) >= 1 + MAX_ALTERNATIVES:
+                break
+        if "taula" not in tipus_presents and len(specs) < 1 + MAX_ALTERNATIVES:
+            specs.append(spec_taula(resultat, titol_defecte))
 
     return Visualitzacio(principal=specs[0], alternatives=specs[1 : 1 + MAX_ALTERNATIVES])
 

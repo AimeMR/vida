@@ -80,13 +80,22 @@ def calcular_fets(resultat: Resultat) -> list[Fet]:
                 )
             )
 
+    # En pirámides (`grup_edat` + `sexe`), incluir `sexe` en la etiqueta para no mezclar sexos (R5).
+    sexe = next((c for c in resultat.columnes if c.camp == "sexe"), None)
+    if sexe is categoria:
+        sexe = None
+
     for mesura in mesures:
-        fets.extend(_fets_mesura(resultat.files, mesura, categoria, temps))
+        fets.extend(_fets_mesura(resultat.files, mesura, categoria, temps, sexe))
     return fets
 
 
 def _fets_mesura(
-    files: list[Fila], mesura: Camp, categoria: Camp | None, temps: Camp | None
+    files: list[Fila],
+    mesura: Camp,
+    categoria: Camp | None,
+    temps: Camp | None,
+    sexe: Camp | None = None,
 ) -> list[Fet]:
     punts: list[tuple[float, Fila]] = []
     for f in files:
@@ -97,7 +106,7 @@ def _fets_mesura(
         return []
 
     def etiqueta(f: Fila) -> str | None:
-        parts = [_text(f.get(c.camp)) for c in (categoria, temps) if c is not None]
+        parts = [_text(f.get(c.camp)) for c in (categoria, sexe, temps) if c is not None]
         text = " · ".join(p for p in parts if p)
         return text or None
 
