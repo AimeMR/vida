@@ -5,8 +5,14 @@
 /** Fons blau marí per contrastar clarament la costa, les illes i els territoris. */
 export const FONS_MAR_BLAU_MARI = '#0f2544';
 
+/** Fons blau marí profund en mode fosc. */
+export const FONS_MAR_FOSC = '#0a1628';
+
 /** Color neutre de terra per a territoris sense dada sobre el fons blau marí. */
 export const TERRA_SENSE_DADA = '#d4dde8';
+
+/** Color neutre de terra per a territoris sense dada en mode fosc. */
+export const TERRA_SENSE_DADA_FOSC = '#334155';
 
 /** Color de terra fosca en mode calor perquè els punts groc→vermell destaquin amb nitidesa. */
 export const TERRA_CALOR = '#1b3459';

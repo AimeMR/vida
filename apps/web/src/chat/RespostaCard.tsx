@@ -6,14 +6,16 @@ import remarkGfm from 'remark-gfm';
 
 import { DataTable } from '@/answer/DataTable';
 import { FontBadge } from '@/answer/FontBadge';
+import { esRespostaNomesText } from '@/answer/graficsConversa';
 import { AddLevelChips, LevelTabs } from '@/answer/LevelTabs';
 import { resolveVistaActiva } from '@/answer/nivells';
 import { QueryExplainer } from '@/answer/QueryExplainer';
 import { type VizExportHandle, VizRenderer } from '@/answer/VizRenderer';
 import { VizSwitcher } from '@/answer/VizSwitcher';
-import type { Camp, Resposta } from '@/api/types';
+import type { Resposta } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DownloadMenu } from '@/export/DownloadMenu';
+import { PowerBiMenu } from '@/export/PowerBiMenu';
 import { useVida } from '@/state/store';
 import { TEXTOS_COMU } from '@/theme/textos/comu';
 import { TEXTOS_INFORME } from '@/theme/textos/informe';
@@ -21,62 +23,13 @@ import { TEXTOS_INFORME } from '@/theme/textos/informe';
 import { Aclariment } from './Aclariment';
 
 const ALLOWED_MARKDOWN_ELEMENTS = ['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'code'];
-const TIPUS_MESURA = new Set<Camp['tipus']>(['enter', 'decimal', 'percentatge']);
-
-function esColumnaMesura(camp: Camp): boolean {
-  if (!TIPUS_MESURA.has(camp.tipus)) return false;
-  const nom = camp.camp.toLowerCase();
-  return nom !== 'any' && nom !== 'periode' && !nom.startsWith('codi_');
-}
-
-/**
- * Detecta respostes `ok` d'una única xifra (1 fila i 1 sola mesura numèrica, sense gràfics
- * alternatius reals ni múltiples nivells) o purament informatives (sense visualització ni taula)
- * per mostrar-les en mode només text: sense caixa gràfica ni fila d'exportació.
- */
-function esRespostaNomesText(resposta: Resposta): boolean {
-  if (resposta.estat !== 'ok') return false;
-
-  const viz = resposta.visualitzacio;
-  const taula = resposta.taula;
-
-  if (!viz && !taula) return true;
-
-  if (viz?.per_nivell && viz.per_nivell.length >= 2) {
-    return false;
-  }
-
-  if (viz) {
-    const totsSpecs = [viz.principal, ...viz.alternatives];
-    if (totsSpecs.some((spec) => spec.tipus !== 'kpi' && spec.tipus !== 'taula')) {
-      return false;
-    }
-  }
-
-  if (taula && (taula.files.length !== 1 || taula.files_totals !== 1)) {
-    return false;
-  }
-
-  if (viz?.principal.tipus === 'kpi') {
-    const spec = viz.principal;
-    if (spec.dades.files.length !== 1) return false;
-    const mesuresKpi =
-      spec.codificacio.y && spec.codificacio.y.length > 0
-        ? spec.codificacio.y.filter(esColumnaMesura)
-        : spec.dades.columnes.filter(esColumnaMesura);
-    return mesuresKpi.length === 1;
-  }
-
-  const dadesTaula = taula ?? viz?.principal.dades;
-  if (!dadesTaula || dadesTaula.files.length !== 1) return false;
-  return dadesTaula.columnes.filter(esColumnaMesura).length === 1;
-}
 
 export interface RespostaCardProps {
   resposta: Resposta;
+  highlighted?: boolean;
 }
 
-export function RespostaCard({ resposta }: RespostaCardProps) {
+export function RespostaCard({ resposta, highlighted = false }: RespostaCardProps) {
   const vizRef = useRef<VizExportHandle>(null);
   const [vistaTaula, setVistaTaula] = useState(false);
 
@@ -98,13 +51,17 @@ export function RespostaCard({ resposta }: RespostaCardProps) {
   const mostraPeu = !esEstatEspecial && (teMetadadesPeu || mostraAccionsExport);
 
   return (
-    <article className="flex items-start gap-3">
+    <article id={`resposta-${resposta.consulta_id}`} className="flex scroll-mt-6 items-start gap-3">
       {/* Columna dreta fluida amb la resposta completa */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="min-w-0 flex-1 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xs"
+        className={`min-w-0 flex-1 rounded-[20px] border bg-[var(--bg-surface)] p-5 shadow-2xs transition-shadow ${
+          highlighted
+            ? 'border-[var(--orb-shadow)] ring-2 ring-[var(--accent-primary)] ring-offset-2 ring-offset-[var(--bg-canvas)]'
+            : 'border-[var(--border-subtle)]'
+        }`}
       >
         <div className="flex flex-col gap-4">
           {/* 1. Encapçalament de text en Markdown limitat (D35: sense HTML ni taules) */}
@@ -210,6 +167,7 @@ export function RespostaCard({ resposta }: RespostaCardProps) {
                     consultaId={resposta.consulta_id}
                     conversaId={resposta.conversa_id}
                   />
+                  <PowerBiMenu consultaId={resposta.consulta_id} />
                   <Button
                     variant="secondary"
                     size="sm"

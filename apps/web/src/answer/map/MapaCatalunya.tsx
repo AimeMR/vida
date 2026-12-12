@@ -17,6 +17,7 @@ import {
   rangsLlegenda,
   TERRA_CALOR,
   TERRA_SENSE_DADA,
+  TERRA_SENSE_DADA_FOSC,
 } from './escala';
 import {
   type AmbitMapa,
@@ -80,7 +81,12 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
     (s) => s.artefactes[consultaId]?.modeMapa ?? spec.opcions?.mode_mapa ?? 'coropleta',
   );
   const setModeMapa = useVida((s) => s.setModeMapa);
-  const palette = useMemo(() => readPaletteTokens(), []);
+  const tema = useVida((s) => s.tema);
+  const esFosc = tema === 'dark';
+  const palette = useMemo(() => {
+    void tema;
+    return readPaletteTokens();
+  }, [tema]);
 
   const geoBase = spec.geo;
   // Amb `visualitzacio.per_nivell` (D62) el nivell el trien les pestanyes de la card
@@ -414,6 +420,7 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
                   mode={comparativa ? 'coropleta' : activeMode}
                   escala={escala}
                   palette={palette}
+                  esFosc={esFosc}
                   height={alcadaMapa}
                   cameraCommand={cameraCommand}
                   onReenquadra={enReenquadrar}
@@ -479,7 +486,12 @@ export function MapaCatalunya({ consultaId, spec, height }: MapaCatalunyaProps) 
             <span
               className="inline-block h-2.5 w-4 rounded-sm border border-[var(--border-subtle)]"
               style={{
-                backgroundColor: activeMode === 'calor' ? TERRA_CALOR : TERRA_SENSE_DADA,
+                backgroundColor:
+                  activeMode === 'calor'
+                    ? TERRA_CALOR
+                    : esFosc
+                      ? TERRA_SENSE_DADA_FOSC
+                      : TERRA_SENSE_DADA,
               }}
             />
             {TEXTOS_MAPA.senseValor}
