@@ -64,6 +64,9 @@ class NovaConsulta(Model):
     resposta_veu: bool = False
     tipus_preferit: TipusGrafic | None = None
     font_preferida: str | None = None
+    nivells: dict[str, list[str]] | None = None
+    consulta_origen_id: str | None = None
+    preguntar_nivells: bool = True
 
 
 class ConsultaCreada(Model):
@@ -159,9 +162,21 @@ class ChartSpec(Model):
     mostreig: Mostreig | None = None
 
 
+class VistaNivell(Model):
+    """Una vista de `Visualitzacio.per_nivell` (D62): el gráfico de un nivel."""
+
+    dimensio: str
+    nivell: str
+    etiqueta: str
+    principal: ChartSpec
+    alternatives: list[ChartSpec] = Field(default=[], max_length=3)
+
+
 class Visualitzacio(Model):
     principal: ChartSpec
     alternatives: list[ChartSpec] = Field(default=[], max_length=3)
+    # vacío = un solo nivel; si no, ≥ 2 vistas y la primera es la del nivel principal
+    per_nivell: list[VistaNivell] = []
 
 
 class Taula(Model):
@@ -185,9 +200,25 @@ class ConsultaExplicada(Model):
     origen_explicacio: Literal["llm", "plantilla"]
 
 
+class OpcioNivell(Model):
+    id: str
+    etiqueta: str
+    demanat: bool
+    nota: str | None = None
+
+
+class DimensioNivells(Model):
+    id: str
+    etiqueta: str
+    multiple: bool
+    nivells: list[OpcioNivell] = Field(min_length=1)
+
+
 class Aclariment(Model):
     pregunta: str
     opcions: list[str]
+    tipus: Literal["text", "nivells"] = "text"
+    dimensions: list[DimensioNivells] = []  # solo con tipus = nivells
 
 
 class PasGuio(Model):
@@ -229,6 +260,7 @@ class Resposta(Model):
     informe_id: str | None = None
     temps_ms: TempsMs
     creada: datetime | None = None
+    nivells_disponibles: list[DimensioNivells] = []
 
 
 class ErrorDetall(Model):
