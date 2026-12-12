@@ -1,4 +1,4 @@
-.PHONY: setup dev dev-api dev-web fakes mocks ingest types contract check check-api check-web
+.PHONY: setup dev dev-api dev-web demo demo-api demo-historial fakes mocks ingest types contract check check-api check-web
 
 setup:
 	cd apps/api && uv sync
@@ -12,6 +12,16 @@ dev-api:
 
 dev-web:
 	cd apps/web && pnpm dev
+
+# Demo (A12, docs/24): historial aparte con las tres conversaciones de la demo
+demo:
+	$(MAKE) -j2 demo-api dev-web
+
+demo-api:
+	cd apps/api && SQLITE_PATH=../../data/vida_demo.sqlite TMP_DIR=../../data/demo_tmp uv run uvicorn vida.main:app --port 8000
+
+demo-historial:
+	cd apps/api && uv run python ../../data/scripts/crear_demo.py
 
 fakes:
 	cd apps/api && USE_FAKES=true uv run uvicorn vida.main:app --reload --port 8000
