@@ -356,9 +356,12 @@ async def _reescriure(
     inclou = f" Inclou les columnes {columnes[0]} i {columnes[1]}." if columnes else ""
     instruccio = (
         f"{pregunta}\n\n"
-        f"Reescriu aquesta consulta SQL perquè doni el mateix resultat per "
+        f"Reescriu aquesta consulta SQL perquè doni el mateix resultat a nivell de "
         f"{ETIQUETES[desti].lower()}, amb els mateixos filtres, mesures i anys i sense LIMIT."
-        f"{inclou} Si la taula no té aquest nivell, fes servir la taula equivalent del catàleg."
+        f"{inclou} Substitueix les columnes territorials del SELECT/GROUP BY per "
+        f"{', '.join(columnes) if columnes else desti} (si la taula ja té 1 fila per municipi "
+        f"i any, selecciona directament `{', '.join(columnes) if columnes else desti}` sense "
+        f"agrupar per comarca). Si la taula no té aquest nivell, usa la taula equivalent."
         f"\n\nSQL original:\n{sql_base}"
     )
     try:
@@ -366,9 +369,8 @@ async def _reescriure(
             llm.generar_sql_directa(instruccio, cataleg.esquema_complet(), []),
             timeout=TEMPS_REESCRIPTURA_S,
         )
-    except (TimeoutError, ErrorVida, ValueError) as e:
-        # ValueError: el modelo devolvió SQL suelta en vez de JSON (pydantic ValidationError).
-        # Se pierde solo este nivel; los demás se sirven igual.
+    except Exception as e:
+        # Si el modelo devuelve SQL suelta o falla la reescritura, se descarta solo este nivel.
         log.warning("[%s] reescriptura a %s fallida: %s", consulta_id, desti, str(e)[:200])
         return None
     if directa.estat != "sql" or not directa.sql:

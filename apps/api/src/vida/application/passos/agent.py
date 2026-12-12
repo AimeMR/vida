@@ -40,8 +40,11 @@ MAX_TORNS_BUCLE = 8
 MAX_VERIFICACIONS_ZERO = 1
 
 _MISSATGE_ZERO_FILES = (
-    "La consulta és vàlida però ha retornat 0 files. Comprova accents, majúscules "
-    "(fes servir ILIKE), codis amb zeros o si el període/municipi no existeix a la cobertura."
+    "La consulta és vàlida però ha retornat 0 files. Comprova accents, majúscules (ILIKE), "
+    "el `periode`, que no filtris per `codi_comarca`/`codi_municipi`, i recorda que els municipis "
+    "amb article (`l'`, `el`, `la`, `les`) es guarden amb article posposat "
+    "(`'Hospitalet de Llobregat, l'''`, `'Garriga, la'` → "
+    "usa `municipi ILIKE 'Hospitalet de Llobregat%'`)."
 )
 _MOTIU_FORA_COBERTURA_DEFECTE = (
     "La dada o període sol·licitat no es troba dins la cobertura disponible de la base de dades."
@@ -103,7 +106,14 @@ def _formatar_mostra_eina(resultat: Resultat) -> str:
     )
 
 
-_TAULES_MULTIANY = ("poblacio_municipis", "atur_municipis", "renda_municipis")
+_TAULES_MULTIANY = (
+    "poblacio_municipis",
+    "atur_municipis",
+    "renda_municipis",
+    "poblacio_municipis_espanya",
+    "renda_provincies_espanya",
+    "renda_ccaa_espanya",
+)
 
 
 _TAULES_DADES = (
@@ -114,6 +124,37 @@ _TAULES_DADES = (
     "v_poblacio_any",
     "v_atur_comarques",
     "v_piramide_edats",
+    "poblacio_municipis_espanya",
+    "renda_provincies_espanya",
+    "renda_ccaa_espanya",
+)
+
+_RE_FILTRE_CODI_INVENTAT = re.compile(
+    r"\b(?:WHERE|HAVING)\b[\s\S]*?\b(?:codi_comarca|codi_municipi)\s*"
+    r"(?:=|<>|!=|\bIN\b|\bNOT\s+IN\b|\bILIKE\b|\bLIKE\b)\s*(?:'[^']*'|\d+|\()",
+    re.IGNORECASE,
+)
+_RE_CODI_A_PREGUNTA = re.compile(r"\b(?:0\d{1,5}|\d{5,6})\b")
+_RE_PREGUNTA_TERRITORI_DIRECTA = re.compile(
+    r"\b(?:a\s+quina\s+(?:comarca|prov[ií]ncia)|pertany|quants?\s+municipis|"
+    r"quantes\s+comarques|coordenades|latitud|longitud)\b",
+    re.IGNORECASE,
+)
+_RE_PREGUNTA_CONTEO = re.compile(
+    r"\b(?:quants?|quantes|nombre\s+de|n[uú]mero\s+de|total\s+de)\b",
+    re.IGNORECASE,
+)
+_RE_ESPANYA = re.compile(
+    r"\b(?:espany|estat|comunitats?\s+aut[òo]nom|ccaa|madrid|andalusia|val[èe]ncia|"
+    r"sevilla|bilbao|gal[ií]cia|euskadi|pa[ií]s\s+basc|arag[óo]|m[úu]rcia|can[àa]ries|"
+    r"balears|navarra|ast[úu]ries|cant[àa]bria|extremadura|castella|rioja|ceuta|melilla)\b",
+    re.IGNORECASE,
+)
+_MISSATGE_CODI_INVENTAT = (
+    "Error crític: MAI filtris per `codi_comarca` ni `codi_municipi` amb codis inventats "
+    "(els codis són interns i et pots equivocar de comarca/municipi!). Filtra SEMPRE pel nom de "
+    "text amb `comarca ILIKE '...'` (o `comarca NOT ILIKE '...'`) o `municipi = '...'`. "
+    "Mantén `codi_comarca`/`codi_municipi` NOMÉS al `SELECT` i `GROUP BY`."
 )
 
 
@@ -127,9 +168,124 @@ _RE_PREGUNTA_TERRITORI = re.compile(
     re.IGNORECASE,
 )
 
+_RE_RANG_ANYS_PREGUNTA = re.compile(r"\b(20\d{2})\s*(?:[-–—]|al|a|i)\s*(20\d{2})\b", re.IGNORECASE)
+_RE_EXCLUSIO_PREGUNTA = re.compile(
+    r"\b(?:sense\s+comptar|sense\s+incloure|excepte|excloent)\b", re.IGNORECASE
+)
+_RE_EXCLUSIO_SQL = re.compile(r"<>|!=|\bNOT\s+(?:ILIKE|LIKE|IN)\b|\bNOT\s*\(", re.IGNORECASE)
+_RE_BAIXADA_PREGUNTA = re.compile(
+    r"\b(?:baixat|baixada|redu[ïi]|disminu[ïi]|caigut)\b", re.IGNORECASE
+)
+_RE_VARIACIO_DESC = re.compile(r"\bORDER\s+BY\s+[\w.]*variacio_punts\s+DESC\b", re.IGNORECASE)
+
+
+def _falta_exclusio(pregunta: str, sql: str) -> str | None:
+    """R6: detecta exclusiones («sense comptar», «excepte») omitidas en la SQL."""
+    if not _RE_EXCLUSIO_PREGUNTA.search(pregunta):
+        return None
+    if _RE_EXCLUSIO_SQL.search(sql):
+        return None
+    return (
+        "La pregunta demana excloure una entitat («sense comptar» / «excepte»), però la SQL "
+        "no té cap filtre negatiu (`NOT ILIKE`, `<>`, `NOT IN`). Afegeix "
+        "`AND comarca NOT ILIKE '...'` (o `municipi NOT ILIKE '...'`) i torna a cridar "
+        "`executa_sql`."
+    )
+
+
+def _ordre_variacio_invertit(pregunta: str, sql: str) -> str | None:
+    """R6: detecta `ORDER BY variacio_punts DESC` cuando se pregunta dónde ha bajado más."""
+    if not _RE_BAIXADA_PREGUNTA.search(pregunta):
+        return None
+    if not _RE_VARIACIO_DESC.search(sql):
+        return None
+    return (
+        "La pregunta demana on ha BAIXAT més (variació negativa), però la SQL ordena "
+        "`ORDER BY variacio_punts DESC` (mostra les pujades). Canvia-ho a "
+        "`ORDER BY variacio_punts ASC` i torna a cridar `executa_sql`."
+    )
+
+
+def _falta_rang_anys(pregunta: str, sql: str) -> str | None:
+    """Detecta si la pregunta pide un rango explícito (p. ej. 2015–2023) y la SQL no lo filtra."""
+    m = _RE_RANG_ANYS_PREGUNTA.search(pregunta)
+    if not m:
+        return None
+    any1, any2 = m.group(1), m.group(2)
+    if any1 in sql and any2 in sql:
+        return None
+    return (
+        f"La pregunta demana el rang {any1}–{any2}, però la SQL no filtra aquests anys. "
+        f"Afegeix `WHERE periode BETWEEN {any1} AND {any2}`."
+    )
+
+
+def _te_filtre_codi_inventat(pregunta: str, sql: str) -> bool:
+    """F2: bloquea WHERE/HAVING sobre `codi_comarca`/`codi_municipi` si el usuario no dio código."""
+    if _RE_CODI_A_PREGUNTA.search(pregunta):
+        return False
+    return bool(_RE_FILTRE_CODI_INVENTAT.search(sql))
+
+
+def _es_resultat_tot_nul(resultat: Resultat) -> bool:
+    """R3: `SELECT SUM(...)` sobre 0 filas coincidentes devuelve 1 fila con NULL."""
+    return (
+        resultat.files_totals == 1
+        and bool(resultat.files)
+        and all(v is None for v in resultat.files[0].values())
+    )
+
+
+def _falta_filtre_entitat(pregunta: str, sql: str, resultat: Resultat) -> str | None:
+    """R2: si la pregunta no pide desglose territorial (p. ej. «poblacio de lleida») pero
+    la SQL devuelve > 100 filas sin filtrar por municipi/comarca, exige filtrar."""
+    if resultat.files_totals <= 100 or nivell_demanat(pregunta) is not None:
+        return None
+    q_min = pregunta.lower()
+    if any(w in q_min for w in ("tots", "totes", "llista", "distribuci", "histogram")):
+        return None
+    sql_min = sql.lower()
+    if any(k in sql_min for k in ("municipi =", "municipi ilike", "comarca =", "comarca ilike")):
+        return None
+    return (
+        f"La pregunta demana una dada concreta però la SQL retorna {resultat.files_totals} files "
+        "sense filtrar pel municipi o comarca. Afegeix `WHERE municipi = '...'` "
+        "(o `comarca ILIKE '...'`) i torna a cridar `executa_sql`."
+    )
+
+
+def _es_count_zero_fals(pregunta: str, sql: str, resultat: Resultat) -> bool:
+    """F10: `SELECT COUNT(*)` que devuelve 0 cuando el usuario no preguntó «quants?»."""
+    if "count(" not in sql.lower() or _RE_PREGUNTA_CONTEO.search(pregunta):
+        return False
+    if resultat.files_totals != 1 or len(resultat.columnes) != 1 or not resultat.files:
+        return False
+    val = resultat.files[0].get(resultat.columnes[0].camp)
+    return isinstance(val, int | float) and not isinstance(val, bool) and val == 0
+
+
+def _podar_esquema_ambit(esquema: str, pregunta: str, historial: list[MissatgeAgent]) -> str:
+    """L3: si hay tablas `*_espanya` en el esquema pero la consulta es de Catalunya, las poda."""
+    if "_espanya" not in esquema:
+        return esquema
+    context = pregunta + " " + " ".join(m.contingut for m in historial[-2:])
+    if _RE_ESPANYA.search(context):
+        return esquema
+    blocs = esquema.split("\n\n")
+    filtrats = [b for b in blocs if not b.startswith("### ") or "_espanya" not in b.splitlines()[0]]
+    return "\n\n".join(filtrats)
+
+
+def _es_error_xarxa(exc: Exception) -> bool:
+    nom = type(exc).__name__.lower()
+    msg = str(exc).lower()
+    return isinstance(exc, ModelNoDisponible | TimeoutError | ConnectionError) or any(
+        k in nom or k in msg for k in ("connection", "timeout", "connect", "502", "503", "504")
+    )
+
 
 def _es_consulta_auxiliar(sql: str, resultat: Resultat, pregunta: str = "") -> str | None:
-    """Detecta consultas exploratorias (`dim_territori` o `SELECT MAX(periode)`) sin datos."""
+    """Detecta consultas exploratorias (`dim_territori`, `SELECT DISTINCT`, `MAX(periode)`)."""
     sql_min = sql.lower()
     if (
         "dim_territori" in sql_min
@@ -137,9 +293,22 @@ def _es_consulta_auxiliar(sql: str, resultat: Resultat, pregunta: str = "") -> s
         and "count(" not in sql_min
         and not any(t in sql_min for t in _TAULES_DADES)
     ):
+        # F5: permitir consultas directas de pertenencia («A quina comarca pertany Cardona?»).
+        if resultat.files_totals == 1 or _RE_PREGUNTA_TERRITORI_DIRECTA.search(pregunta):
+            return None
         return (
             f"Resultat auxiliar sobre dim_territori:\n{_formatar_mostra_eina(resultat)}\n"
             "Ara executa la consulta definitiva sobre la taula de dades amb `executa_sql`."
+        )
+    if (
+        "select distinct" in sql_min
+        and len(resultat.columnes) == 1
+        and resultat.columnes[0].tipus == "text"
+        and not _RE_PREGUNTA_TERRITORI_DIRECTA.search(pregunta)
+    ):
+        return (
+            f"Consulta exploratòria (`SELECT DISTINCT`):\n{_formatar_mostra_eina(resultat)}\n"
+            "Ara executa la consulta definitiva amb les dades numèriques via `executa_sql`."
         )
     if (
         resultat.files_totals == 1
@@ -249,13 +418,14 @@ async def executar_agent_escalonat(
     nivell_inicial: NivellSQL = "estandard",
 ) -> ResultatAgent:
     """Ejecuta Fase 3 (D56): escalado `A(nr) → P(r) → A(r)`, máx. 4 intentos y Barrera 2."""
-    esquema = cataleg.esquema_complet()
+    esquema = _podar_esquema_ambit(cataleg.esquema_complet(), pregunta, historial)
     missatges: list[MissatgeAgent] = [*historial, MissatgeAgent(rol="user", contingut=pregunta)]
 
     intents = 0
     intents_sql_provats = 0
     intents_bloquejats = 0
     intents_zero_files = 0
+    errors_xarxa = 0
     ultima_bloquejada: SqlBloquejada | None = None
     ultima_sql: str | None = None
     ultim_resultat_buit: Resultat | None = None
@@ -263,8 +433,6 @@ async def executar_agent_escalonat(
     nivell_dem = nivell_demanat(pregunta)
     reintent_granularitat_fet = False
     respatller_granularitat: tuple[Resultat, str, str] | None = None
-    # F7 de G13: si Aina está caída, «no hay datos» engaña; se cuenta y al final se propaga.
-    errors_connexio = 0
 
     # ------------------------------------------------------------ Nivel 0: A(nr) 1-shot
     if nivell_inicial == "trivial":
@@ -272,9 +440,9 @@ async def executar_agent_escalonat(
         try:
             directa = await llm.generar_sql_directa(pregunta, esquema, historial)
         except Exception as exc:
-            if isinstance(exc, ModelNoDisponible):
-                errors_connexio += 1
-            log.warning("[%s] A(nr) 1-shot fallit, escalant a P(r): %s", consulta_id, exc)
+            if _es_error_xarxa(exc):
+                errors_xarxa += 1
+            log.warning("[%s] A(nr) 1-shot fallit, escalant a A(r): %s", consulta_id, exc)
             missatges.append(
                 MissatgeAgent(
                     rol="user",
@@ -286,18 +454,36 @@ async def executar_agent_escalonat(
             )
         else:
             if directa.estat == "fora_cobertura":
-                # A(nr) sin razonamiento puede falsamente descartar cobertura; confirmamos con P(r).
+                motiu_fc = (directa.motiu or "").strip() or _MOTIU_FORA_COBERTURA_DEFECTE
+                # Aceptar en 1.3 s los descartes claros (año fuera de rango, territorio no en BD);
+                # solo verificar con A(r) si parece falso positivo por agregación comarcal/pirámide.
+                motiu_min = motiu_fc.lower()
+                sospitos = any(
+                    k in motiu_min for k in ("comarc", "piràmid", "piramid", "mitjan", "agrega")
+                )
+                if not sospitos:
+                    log.info(
+                        "[%s] A(nr) fora_cobertura acceptat en 1 intent: %s", consulta_id, motiu_fc
+                    )
+                    return ResultatAgent(
+                        estat="fora_cobertura",
+                        resultat=None,
+                        sql=None,
+                        motiu=motiu_fc,
+                        model="alia-40b",
+                        intents=intents,
+                    )
                 log.info(
-                    "[%s] A(nr) suggereix fora_cobertura, verificant amb P(r): %s",
+                    "[%s] A(nr) suggereix fora_cobertura sospitós, verificant amb A(r): %s",
                     consulta_id,
-                    directa.motiu,
+                    motiu_fc,
                 )
                 missatges.append(
                     MissatgeAgent(
                         rol="user",
                         contingut=(
                             "Comprova atentament l'esquema i la cobertura real (recorda que "
-                            "`v_piramide_edats` té tots els municipis i comarques del 2026). "
+                            "agregar per comarques i `v_piramide_edats` SÍ són dins la cobertura). "
                             "Si la dada existeix, executa la SQL amb `executa_sql`; si realment "
                             "no existeix, crida `declarar_fora_cobertura`."
                         ),
@@ -339,12 +525,16 @@ async def executar_agent_escalonat(
                     )
                 else:
                     ultima_sql = sql_validada.sql
-                    if _filtra_per_codi_inventat(pregunta, sql_validada.sql):
-                        log.info("[%s] A(nr) filtra per un codi literal, escalant", consulta_id)
+                    if _te_filtre_codi_inventat(
+                        pregunta, sql_validada.sql
+                    ) or _filtra_per_codi_inventat(pregunta, sql_validada.sql):
+                        log.info(
+                            "[%s] A(nr) filtra per codi inventat, escalant a A(r)", consulta_id
+                        )
                         missatges.append(
                             MissatgeAgent(
                                 rol="user",
-                                contingut=f"La SQL `{sql_validada.sql}`: {_MISSATGE_FILTRE_CODI}",
+                                contingut=f"La SQL `{sql_validada.sql}`: {_MISSATGE_CODI_INVENTAT}",
                             )
                         )
                     elif _te_agregacio_ratio_invalida(sql_validada.sql):
@@ -360,10 +550,56 @@ async def executar_agent_escalonat(
                                 ),
                             )
                         )
-                    elif (
-                        resultat.files_totals > 0
-                        and not _falta_periode_multiany(sql_validada.sql, resultat)
-                        and not _recompte_zero_no_demanat(pregunta, sql_validada.sql, resultat)
+                    elif _es_resultat_tot_nul(resultat):
+                        intents_zero_files += 1
+                        ultim_resultat_buit = resultat
+                        log.info("[%s] A(nr) SUM=NULL (0 coincidències), escalant", consulta_id)
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="user",
+                                contingut=(
+                                    f"La SQL directa `{sql_validada.sql}` ha retornat NULL "
+                                    f"(cap fila coincident). {_MISSATGE_ZERO_FILES}"
+                                ),
+                            )
+                        )
+                    elif _es_count_zero_fals(pregunta, sql_validada.sql, resultat):
+                        ultim_resultat_buit = resultat
+                        log.info("[%s] A(nr) COUNT(*)=0 fals, escalant a A(r)", consulta_id)
+                        missatges.append(
+                            MissatgeAgent(
+                                rol="user",
+                                contingut=(
+                                    f"La SQL `{sql_validada.sql}` ha retornat COUNT=0. "
+                                    "No facis COUNT(*) per comprovar existència; consulta dades "
+                                    "o crida `declarar_fora_cobertura` si l'any no existeix."
+                                ),
+                            )
+                        )
+                    elif _es_consulta_auxiliar(sql_validada.sql, resultat, pregunta) is not None:
+                        msg_aux0 = _es_consulta_auxiliar(sql_validada.sql, resultat, pregunta)
+                        log.info("[%s] A(nr) consulta auxiliar, escalant a A(r)", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_aux0 or ""))
+                    elif _falta_rang_anys(pregunta, sql_validada.sql) is not None:
+                        msg_rang = _falta_rang_anys(pregunta, sql_validada.sql) or ""
+                        log.info(
+                            "[%s] A(nr) sense rang d'anys explícit, escalant a A(r)", consulta_id
+                        )
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_rang))
+                    elif _falta_filtre_entitat(pregunta, sql_validada.sql, resultat) is not None:
+                        msg_ent = _falta_filtre_entitat(pregunta, sql_validada.sql, resultat) or ""
+                        log.info("[%s] A(nr) sense filtre d'entitat, escalant a A(r)", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_ent))
+                    elif _falta_exclusio(pregunta, sql_validada.sql) is not None:
+                        msg_exc = _falta_exclusio(pregunta, sql_validada.sql) or ""
+                        log.info("[%s] A(nr) sense filtre d'exclusió, escalant a A(r)", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_exc))
+                    elif _ordre_variacio_invertit(pregunta, sql_validada.sql) is not None:
+                        msg_var = _ordre_variacio_invertit(pregunta, sql_validada.sql) or ""
+                        log.info("[%s] A(nr) variacio_punts DESC invertit, escalant", consulta_id)
+                        missatges.append(MissatgeAgent(rol="user", contingut=msg_var))
+                    elif resultat.files_totals > 0 and not _falta_periode_multiany(
+                        sql_validada.sql, resultat
                     ):
                         motiu_gran = coherent(
                             nivell_dem, nivell_resultat(resultat.columnes, resultat.files)
@@ -413,6 +649,7 @@ async def executar_agent_escalonat(
                             )
                         )
                     else:
+                        intents_zero_files += 1
                         ultim_resultat_buit = resultat
                         log.info("[%s] A(nr) ha retornat 0 files, escalant", consulta_id)
                         missatges.append(
@@ -420,16 +657,17 @@ async def executar_agent_escalonat(
                                 rol="user",
                                 contingut=(
                                     f"La SQL directa `{sql_validada.sql}` ha retornat 0 files. "
-                                    "Revisa els noms de columna (`comarca` vs `codi_comarca`), "
-                                    "accents i el `periode`, i resol-ho amb les eines."
+                                    f"{_MISSATGE_ZERO_FILES}"
                                 ),
                             )
                         )
 
-    # ------------------------------------------------------------ Niveles 1 y 2: P(r) → A(r)
-    # Si A(nr) falló en una pregunta de nivel trivial o vino directo de complexa, vamos a A(r)
-    # tras 1 fallo de P(r) para mantener latencias < 30 s (G10).
-    nivell_actual: NivellSQL = "complexa" if nivell_inicial == "complexa" else "estandard"
+    # -------------------------------------------------------- Niveles 1 y 2: escalado a A(r)
+    # Si A(nr) falló en una pregunta trivial o vino directo de complexa, vamos directo a A(r)
+    # para no gastar un turno extra intermedio en P(r) (L2).
+    nivell_actual: NivellSQL = (
+        "complexa" if nivell_inicial in ("complexa", "trivial") else "estandard"
+    )
     fallades_pr = 0
     torns = 0
 
@@ -439,8 +677,8 @@ async def executar_agent_escalonat(
             pas = await llm.generar_sql(pregunta, esquema, missatges, nivell=nivell_actual)
         except Exception as exc:
             intents += 1
-            if isinstance(exc, ModelNoDisponible):
-                errors_connexio += 1
+            if _es_error_xarxa(exc):
+                errors_xarxa += 1
             log.warning(
                 "[%s] Error LLM a nivell=%s (intent %d/%d): %s",
                 consulta_id,
@@ -581,6 +819,23 @@ async def executar_agent_escalonat(
                     )
                     continue
 
+                if intents < MAX_INTENTS and _te_filtre_codi_inventat(pregunta, sql_validada.sql):
+                    if nivell_actual == "estandard":
+                        fallades_pr += 1
+                    log.info(
+                        "[%s] SQL amb filtre de codi inventat rebutjada (intent %d)",
+                        consulta_id,
+                        intents,
+                    )
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=_MISSATGE_CODI_INVENTAT,
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
+
                 try:
                     resultat = await consulta.executar(sql_validada)
                 except ErrorVida as exc:
@@ -601,9 +856,56 @@ async def executar_agent_escalonat(
                     continue
 
                 ultima_sql = sql_validada.sql
-                if resultat.files_totals > 0 and not _recompte_zero_no_demanat(
-                    pregunta, sql_validada.sql, resultat
-                ):
+                if _es_resultat_tot_nul(resultat):
+                    intents_zero_files += 1
+                    ultim_resultat_buit = resultat
+                    if intents_zero_files > MAX_VERIFICACIONS_ZERO:
+                        return ResultatAgent(
+                            estat="sense_dades",
+                            resultat=resultat,
+                            sql=sql_validada.sql,
+                            motiu=_MOTIU_ZERO_FILES,
+                            model=pas.model,
+                            intents=intents,
+                        )
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=(
+                                f"La consulta ha retornat NULL (cap fila coincident). "
+                                f"{_MISSATGE_ZERO_FILES}"
+                            ),
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
+
+                if _es_count_zero_fals(pregunta, sql_validada.sql, resultat):
+                    intents_zero_files += 1
+                    ultim_resultat_buit = resultat
+                    if intents_zero_files > MAX_VERIFICACIONS_ZERO:
+                        return ResultatAgent(
+                            estat="sense_dades",
+                            resultat=resultat,
+                            sql=sql_validada.sql,
+                            motiu=_MOTIU_ZERO_FILES,
+                            model=pas.model,
+                            intents=intents,
+                        )
+                    missatges.append(
+                        MissatgeAgent(
+                            rol="tool",
+                            contingut=(
+                                "La consulta `COUNT(*)` ha retornat 0. No facis `COUNT(*)` per "
+                                "comprovar existència: consulta la columna de dades o crida "
+                                "`declarar_fora_cobertura` si l'any o municipi no existeix."
+                            ),
+                            crida_id=crida.id,
+                        )
+                    )
+                    continue
+
+                if resultat.files_totals > 0:
                     msg_aux = (
                         _es_consulta_auxiliar(sql_validada.sql, resultat, pregunta)
                         if intents < MAX_INTENTS
@@ -636,9 +938,48 @@ async def executar_agent_escalonat(
                             )
                         )
                         continue
-                    if intents < MAX_INTENTS and _falta_periode_multiany(
-                        sql_validada.sql, resultat
-                    ):
+                    msg_rang_loop = (
+                        _falta_rang_anys(pregunta, sql_validada.sql)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_rang_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_rang_loop, crida_id=crida.id)
+                        )
+                        continue
+                    msg_ent_loop = (
+                        _falta_filtre_entitat(pregunta, sql_validada.sql, resultat)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_ent_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_ent_loop, crida_id=crida.id)
+                        )
+                        continue
+                    msg_exc_loop = (
+                        _falta_exclusio(pregunta, sql_validada.sql)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_exc_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_exc_loop, crida_id=crida.id)
+                        )
+                        continue
+                    msg_var_loop = (
+                        _ordre_variacio_invertit(pregunta, sql_validada.sql)
+                        if intents < MAX_INTENTS
+                        else None
+                    )
+                    if msg_var_loop is not None:
+                        missatges.append(
+                            MissatgeAgent(rol="tool", contingut=msg_var_loop, crida_id=crida.id)
+                        )
+                        continue
+                    # R2: nunca aceptar sumas multi-año sin `periode` (ni en el último intento).
+                    if _falta_periode_multiany(sql_validada.sql, resultat):
                         missatges.append(
                             MissatgeAgent(
                                 rol="tool",
@@ -723,10 +1064,6 @@ async def executar_agent_escalonat(
             log.info("[%s] Fallada a P(r), escalant a A(r)", consulta_id)
             nivell_actual = "complexa"
 
-    if intents_sql_provats == 0 and errors_connexio > 0 and errors_connexio == intents:
-        log.warning("[%s] Aina no respon (%d errors de connexió)", consulta_id, errors_connexio)
-        raise ModelNoDisponible()
-
     if respatller_granularitat is not None:
         res_bk, sql_bk, mod_bk = respatller_granularitat
         log.info(
@@ -757,6 +1094,14 @@ async def executar_agent_escalonat(
             motiu=_MOTIU_BLOQUEJADA_AGENT,
             model=ultim_model,
             intents=intents,
+        )
+
+    # F7: si todos los intentos fallaron por error de red/timeout con Aina sin ejecutar SQL,
+    # propagar ModelNoDisponible (503) en vez de enmascararlo como sense_dades.
+    if intents > 0 and errors_xarxa == intents and intents_sql_provats == 0:
+        raise ModelNoDisponible(
+            "No s'ha pogut connectar amb el servei d'IA d'Aina. Torna-ho a provar en uns segons.",
+            consulta_id=consulta_id,
         )
 
     return ResultatAgent(

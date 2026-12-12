@@ -48,9 +48,11 @@ _MAPA_COMPLEXITAT: dict[str, NivellSQL] = {
 
 _CRITERIS_INTENCIO: dict[str, str] = {
     "dades": (
-        "Consulta concreta de xifres, rànquings, mapes, comparatives o evolucions sobre població, "
-        "piràmide d'edats, taxa d'atur o renda de Catalunya (encara que no indiqui l'any), "
-        "o bé una repregunta que continua, filtra o demana explicar la resposta_anterior."
+        "Consulta concreta de xifres, rànquings, mapes, comparatives o evolucions sobre els temes "
+        "i territoris de dades_disponibles (població, piràmide d'edats, taxa d'atur, renda o "
+        "divisió territorial de municipis, comarques i províncies de Catalunya, encara que no "
+        "indiqui l'any), o bé una repregunta que continua, filtra o demana explicar "
+        "la resposta_anterior."
     ),
     "cobertura": (
         "Pregunta general sobre quines dades, taules, datasets, fonts, temes o anys té "
@@ -60,7 +62,7 @@ _CRITERIS_INTENCIO: dict[str, str] = {
     "fora_abast": (
         "Pregunta sobre un tema concret i clarament aliè a dades_disponibles (com el temps "
         "meteorològic, esports/futbol, trànsit, preus de lloguer, habitatge, sanitat, educació, "
-        "turisme, política o altres països)."
+        "turisme, política o territoris que no apareixen a dades_disponibles)."
     ),
     "ambigua": (
         "Pregunta massa vaga o incompleta sense indicar quin tema ni quin indicador es vol "
@@ -70,50 +72,55 @@ _CRITERIS_INTENCIO: dict[str, str] = {
     "no_ho_diu": "El text no conté cap petició comprensible o és inintel·ligible.",
 }
 
-_CRITERIS_COMPLEXITAT: list[str] = [
-    (
-        "Consulta d'una sola xifra o filtre directe sobre un únic municipi o vista ja preparada "
-        "sense agregació ni joins (ex.: població d'un municipi un any concret)."
-    ),
-    (
-        "Evolució temporal simple d'un sol municipi o repregunta senzilla que només canvia "
-        "el nom del municipi respecte a la consulta anterior."
-    ),
-    (
-        "Qualsevol agregació (GROUP BY), consulta per comarques o províncies, rànquing o top-N, "
-        "mapa, piràmide d'edats, renda ponderada, càlcul de mitjanes/variacions o JOIN."
-    ),
-]
-
-_SENYALS_ALIA: tuple[str, ...] = (
-    "comarc",
+_SENYALS_COMPLEXA: tuple[str, ...] = (
     "provinc",
     "provínc",
-    "mapa",
-    "piramid",
-    "piràmid",
-    "renda",
-    "mitjan",
-    "rànquing",
-    "ranquing",
-    "més ",
+    "sense comptar",
+    "sense incloure",
+    "excepte",
+    "excloent",
+    "comparat amb",
+    "comparada amb",
+    "en comparació",
+    "versus",
+    " vs ",
+    "distribuci",
+    "histogram",
+    "baixat",
+    "redu",
+    "disminu",
+    "caigut",
     "menys ",
-    "top ",
-    "compar",
-    "variaci",
-    "evoluci",
-    "catalunya",
+    "índex",
+    "index",
+)
+
+_SENYALS_RESUM_PREVI: tuple[str, ...] = (
+    "resum",
+    "en una frase",
+    "frase curta",
+    "més breu",
+    "mes breu",
+    "més curt",
+    "mes curt",
+    "poques paraules",
+    "sintetitza",
 )
 
 
-def _promoure_a_alia(pregunta: str, nivell: NivellSQL) -> NivellSQL:
-    """Promociona a `complexa` (`alia-40b`) agregaciones, comarcas, rankings, mapas y pirámides."""
-    if nivell == "complexa":
-        return "complexa"
+def _classificar_complexitat_local(pregunta: str, historial_sql: list[str]) -> NivellSQL:
+    """Router determinista instantáneo (< 1 ms): vía rápida `A(nr)` 1-shot para 1 tabla/vista;
+    `complexa` (`A(r)`) directo solo para JOINs reales, exclusiones o comparativas complejas."""
     q = pregunta.lower()
-    if any(s in q for s in _SENYALS_ALIA):
+    if any(s in q for s in _SENYALS_COMPLEXA):
         return "complexa"
-    return nivell
+    # Renda per comarques o mitjana territorial exige JOIN ponderado con poblacio_municipis.
+    if "renda" in q and any(w in q for w in ("comarc", "mitjan")):
+        return "complexa"
+    # Follow-up sobre una consulta anterior que ya requería JOIN.
+    if historial_sql and " join " in historial_sql[-1].lower():
+        return "complexa"
+    return "trivial"
 
 
 _CRITERIS_COMANDA: dict[str, str] = {
@@ -209,9 +216,10 @@ class AinaDecisio:
             questions["nomes_explicacio_previa"] = {
                 "type": "noul",
                 "instructions": (
-                    "La pregunta demana únicament resumir, reformular o explicar la "
-                    "resposta_anterior amb les mateixes dades, sense canviar de territori, "
-                    "període, filtre ni indicador?"
+                    "La pregunta demana únicament resumir, reformular, fer més breu o explicar "
+                    "la resposta_anterior amb les mateixes dades (per exemple: 'resum-m'ho en "
+                    "una frase', 'explica-ho més curt', 'què vol dir això?'), sense canviar de "
+                    "territori, període, filtre ni indicador?"
                 ),
             }
 
@@ -226,10 +234,22 @@ class AinaDecisio:
 
             nomes_explicacio = False
             decidit_explicacio = False
-            if torn_previ is not None and isinstance(answers.get("nomes_explicacio_previa"), dict):
-                ans_exp = answers["nomes_explicacio_previa"]
-                nomes_explicacio = str(ans_exp.get("choice", "")).strip().lower() == "true"
-                decidit_explicacio = bool(ans_exp.get("decided", False))
+            if torn_previ is not None:
+                if isinstance(answers.get("nomes_explicacio_previa"), dict):
+                    ans_exp = answers["nomes_explicacio_previa"]
+                    nomes_explicacio = str(ans_exp.get("choice", "")).strip().lower() == "true"
+                    # R1: exigir `decided == True` estricto en catdecide-1 para evitar falsos
+                    # atajos cuando el usuario cambia año o entidad (E25, Jordi_2).
+                    decidit_explicacio = bool(ans_exp.get("decided", False))
+                q_min = pregunta.lower()
+                if (
+                    not decidit_explicacio
+                    and any(s in q_min for s in _SENYALS_RESUM_PREVI)
+                    and not any(ch.isdigit() for ch in q_min)
+                    and not any(w in q_min for w in ("compar", "versus", " vs "))
+                ):
+                    nomes_explicacio = True
+                    decidit_explicacio = True
 
             return TriatgeConsulta(
                 intencio=cast(Intencio, eleccio),
@@ -254,34 +274,8 @@ class AinaDecisio:
         taules: str,
         historial_sql: list[str],
     ) -> NivellSQL:
-        state: dict[str, Any] = {
-            "pregunta": pregunta,
-            "taules_disponibles": taules,
-            "historial_sql": historial_sql[-3:],
-        }
-        questions: dict[str, Any] = {
-            "complexitat_sql": {
-                "type": "score",
-                "instructions": (
-                    "Quina complexitat tècnica té la consulta SQL de DuckDB necessària "
-                    "per respondre `pregunta` amb `taules_disponibles`?"
-                ),
-                "criteria": _CRITERIS_COMPLEXITAT,
-            }
-        }
-        try:
-            answers = await self._cridar(state, questions, TIMEOUT_FASE_2B_S)
-            ans_comp = answers.get("complexitat_sql")
-            if not isinstance(ans_comp, dict):
-                raise ValueError("Falta la resposta `complexitat_sql`")
-            idx = str(ans_comp.get("choice", "")).strip()
-            nivell = _MAPA_COMPLEXITAT.get(idx)
-            if nivell is None:
-                raise ValueError(f"Índex de complexitat desconegut: {idx!r}")
-            return _promoure_a_alia(pregunta, nivell)
-        except Exception as exc:
-            log.warning("catdecide-1 Fase 2B fail-open: %s", exc)
-            return _promoure_a_alia(pregunta, "estandard")
+        del taules  # routing determinista sin latencia ni gasto de cuota RPM
+        return _classificar_complexitat_local(pregunta, historial_sql)
 
     async def comanda(self, text: str) -> Comanda:
         state: dict[str, Any] = {"ordre": text}
