@@ -93,9 +93,9 @@ const FALLBACK_PALETTE: PaletteTokens = {
   surface: '#ffffff',
   canvas: '#fffdf7',
   textPrimary: '#1f1d1a',
-  textSecondary: '#8c857a',
+  textSecondary: '#7d776c',
   borderSubtle: '#ece5d5',
-  borderGrid: '#f2ece0',
+  borderGrid: '#ece5d5',
   series: ['#5ac496', '#6eaeeb', '#f29b72', '#eab308', '#84dfba', '#ffc87a'],
   choropleth: ['#fffde6', '#ffe89e', '#fde068', '#f29b72', '#5ac496'],
 };
