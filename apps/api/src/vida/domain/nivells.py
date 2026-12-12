@@ -55,7 +55,7 @@ ETIQUETES_DIMENSIO: dict[str, str] = {
     "temps": "Període",
 }
 
-_NOTES_TERRITORI: dict[str, str] = {
+NOTES_TERRITORI: dict[str, str] = {
     "municipi": "947 municipis",
     "comarca": "43 comarques",
     "provincia": "4 províncies",
@@ -85,6 +85,11 @@ def _index(nivell: str) -> int:
 def _es_mesura(c: Camp) -> bool:
     """Mismo criterio que `fets.py`: una edad en años es una categoría, no una medida."""
     return c.tipus in _MESURES and c.unitat != "anys"
+
+
+def columnes_territori(nivell: str) -> tuple[str, str] | None:
+    """Columnas de código y nombre de un nivel (`codi_comarca`, `comarca`). `None` en Catalunya."""
+    return (_CODI[nivell], _NOM[nivell]) if nivell in _CODI else None
 
 
 def nivell_columnes(columnes: Sequence[Camp]) -> str:
@@ -181,7 +186,7 @@ def nivells_disponibles(
                     id=n,
                     etiqueta=ETIQUETES[n],
                     demanat=n == marcat,
-                    nota=notes.get(n, _NOTES_TERRITORI.get(n)),
+                    nota=notes.get(n, NOTES_TERRITORI.get(n)),
                 )
                 for n in ordre
             ],
