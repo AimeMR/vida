@@ -67,7 +67,7 @@ Fase 2A catdecide-1 ── intencio = "afirmacio" ──┐
 
 Además:
 
-- **Redondeos que se aceptan.** «8 milions» para 8.124.126 es `aproximat`, no `fals`. Si el usuario dice «uns», «gairebé» o «més de», se aplica el comparador (`mes_de`, `menys_de`, `aprox`) antes que la tabla.
+- **Redondeos que se aceptan.** «8 milions» para 8.124.126 es `cert` (1,5 %), y «47 milions» para 49.114.494, `aproximat` (4,3 %). Con «uns», «gairebé»… (`aprox`), `cert` llega hasta la tolerancia de `aproximat`. Con «més de» o «menys de», `cert` si se cumple y `aproximat` si falla por poco.
 - **Año.** Sin año, se usa el último disponible y se dice. Si el año pedido no existe, se usa el más cercano y se avisa («no tinc el 2026; el 2025 era…»).
 - **Fuente.** Si hay dos fuentes con cifras distintas, se usa la del ámbito y se cita: Idescat para Catalunya, INE para España. Ejemplo real: Barcelona 2025 tiene 1.713.247 habitantes según el Idescat y 1.731.649 según el INE.
 - **Ciudad o provincia.** Si el territorio es ambiguo (Barcelona ciudad o provincia), se comprueban los dos niveles. El veredicto es el del que más se acerca, y se menciona el otro: muchos errores vienen de ahí.
@@ -80,7 +80,7 @@ Todos están en la base; las cifras están comprobadas en DuckDB el 12 dic 2026.
 | Afirmación típica | Dato real | Veredicto esperado |
 | --- | --- | --- |
 | «Barcelona té 2 milions d'habitants» | 1.713.247 (2025, Idescat); la provincia, 5.959.941 | `fals` (dice un 16,7 % más), con la provincia mencionada |
-| «Catalunya té 8 milions d'habitants» | 8.124.126 (2025) | `aproximat` |
+| «Catalunya té 8 milions d'habitants» | 8.124.126 (2025) | `cert` (1,5 %) |
 | «Espanya té 47 milions d'habitants» | 49.114.494 (2025) | `aproximat` (cifra antigua, −4 %) |
 | «Madrid té el doble d'habitants que Barcelona» | 3.506.730 frente a 1.731.649 (INE 2025): 2,02 veces | `cert` |
 | «La província de Barcelona és més poblada que la de Madrid» | 5.983.325 frente a 7.137.031 | `fals` |
